@@ -1,0 +1,1160 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BOSS_CYCLE, getCharacterBalance } from './data/balance';
+import {
+  ARENA_BACKGROUNDS,
+  KEYBOARD_CHARACTERS,
+  KEYBOARD_SKINS,
+} from './data/catalog';
+import { buildStarterDeck } from './data/lexicon';
+import { DEFAULT_RANK_POINTS, computeRankedRpDelta, getRankedTier } from './data/ranked';
+import { soundEngine } from './engine/audio';
+import { lanClient } from './engine/lanClient';
+import {
+  CloudUserSession,
+  getCloudSession,
+  onCloudAuthStateChange,
+  syncAndMergeProfileForSession,
+  upsertCloudProfile,
+} from './services/cloudSave';
+import {
+  ensureDailyMissionsOnProfile,
+  loadPlayerProfile,
+  normalizePlayerProfile,
+  savePlayerProfileLocal,
+} from './utils/profileStorage';
+import { getRoomCodeFromUrl } from './utils/roomLink';
+import { ArenaBoard } from './components/ArenaBoard';
+import { CollectionShop } from './components/CollectionShop';
+import { CompendiumModal } from './components/CompendiumModal';
+import { FaceOffLoading } from './components/FaceOffLoading';
+import { InteractiveTutorial } from './components/InteractiveTutorial';
+import { LanLobby } from './components/LanLobby';
+import { MainMenu } from './components/MainMenu';
+import { MatchResult } from './components/MatchResult';
+import { MatchmakingLoading } from './components/MatchmakingLoading';
+import { PlaySetup } from './components/PlaySetup';
+import { ProfileScreen } from './components/ProfileScreen';
+import { SettingsScreen } from './components/SettingsScreen';
+import {
+  applyMatchToDailyMissions,
+  pickRerollMission,
+} from './data/missions';
+import { createSeededRng, getTodayDateKey } from './utils/seededRandom';
+import {
+  ArenaBackgroundId,
+  ArtisanItem,
+  BgmPreset,
+  BossBlindId,
+  GameMode,
+  GameState,
+  KeyboardCharacterId,
+  LanRoomConfig,
+  Language,
+  LeagueId,
+  MatchHistoryEntry,
+  MatchStats,
+  PlayerProfile,
+  QuickbuyItem,
+  RankedOpponent,
+  RoundOption,
+  RoundSummary,
+  SkinId,
+  SoloContractId,
+  SwitchSoundProfile,
+  WordCard,
+} from './types/game';
+
+export default function App() {
+  const [profile, setProfile] = useState<PlayerProfile>(() => loadPlayerProfile());
+  const initialChar =
+    KEYBOARD_CHARACTERS.find((c) => c.id === profile.equippedCharacter) ||
+    KEYBOARD_CHARACTERS[0];
+
+  const [initialRoomCode, setInitialRoomCode] = useState<string | null>(() =>
+    getRoomCodeFromUrl()
+  );
+  const [gameState, setGameState] = useState<GameState>(() =>
+    initialRoomCode ? 'STATE_LAN_LOBBY' : 'STATE_MENU'
+  );
+  const [mode, setMode] = useState<GameMode>('solo_roguelike');
+  const [league, setLeague] = useState<LeagueId>('beginner');
+  const [roundOption, setRoundOption] = useState<RoundOption>(5);
+  const [lang, setLang] = useState<Language>(() => profile.lang ?? 'id');
+  const [skinId, setSkinId] = useState<SkinId>(profile.equippedSkinId || initialChar.skinId);
+  const [backgroundId, setBackgroundId] = useState<ArenaBackgroundId>(
+    profile.equippedBackgroundId || 'cutting_mat_senja'
+  );
+  const [switchProfile, setSwitchProfile] = useState<SwitchSoundProfile>(
+    initialChar.switchProfile
+  );
+  const [collectionTab, setCollectionTab] = useState<
+    'characters' | 'backgrounds' | 'promo'
+  >('characters');
+  const [compendiumOpen, setCompendiumOpen] = useState(false);
+  const [discoveryToast, setDiscoveryToast] = useState<string | null>(null);
+  const [breakReminderOpen, setBreakReminderOpen] = useState(false);
+  const [cloudSession, setCloudSession] = useState<CloudUserSession | null>(null);
+  const [cloudSyncTick, setCloudSyncTick] = useState(0);
+  const profileRef = useRef<PlayerProfile>(profile);
+  profileRef.current = profile;
+
+  // Match Run State
+  const [runId, setRunId] = useState(1);
+  const [currentRound, setCurrentRound] = useState(1);
+  const [totalRounds, setTotalRounds] = useState<number>(5); // 0 = Endless
+  const [deck, setDeck] = useState<WordCard[]>(() => buildStarterDeck('id', 'beginner'));
+  const [artisans, setArtisans] = useState<ArtisanItem[]>([]);
+  const [cash, setCash] = useState(6);
+  const [maxHpBonusPct, setMaxHpBonusPct] = useState(0);
+  const [lanRoom, setLanRoom] = useState<LanRoomConfig | null>(null);
+  const [rankedOpponent, setRankedOpponent] = useState<RankedOpponent | null>(null);
+  const [pinnedQuickbuy, setPinnedQuickbuy] = useState<QuickbuyItem | null>(null);
+  const [runDiscoveredItems, setRunDiscoveredItems] = useState<string[]>([]);
+  const [dailyRunActive, setDailyRunActive] = useState(false);
+  const [activeDailySeed, setActiveDailySeed] = useState<string | null>(null);
+  const [matchStats, setMatchStats] = useState<MatchStats | null>(null);
+  const [rankedReturnState, setRankedReturnState] = useState<
+    'STATE_MENU' | 'STATE_SOLO_SETUP'
+  >('STATE_MENU');
+
+  useEffect(() => {
+    soundEngine.setSwitchProfile(switchProfile);
+  }, [switchProfile]);
+
+  useEffect(() => {
+    soundEngine.setBgmPreset(profile.bgmPreset);
+    soundEngine.setBgmVolume(profile.bgmVolume);
+    soundEngine.setSfxVolume(profile.sfxVolume);
+  }, [profile.bgmPreset, profile.bgmVolume, profile.sfxVolume]);
+
+  // Gentle non-blocking 30-minute break reminder
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setBreakReminderOpen(true);
+    }, 30 * 60 * 1000);
+    return () => clearTimeout(id);
+  }, []);
+
+  // Adaptive BGM scene driver
+  useEffect(() => {
+    if (gameState === 'STATE_BATTLE') {
+      soundEngine.setBgmPaused(false);
+      soundEngine.startBgm('battle', 0.25);
+    } else if (gameState === 'STATE_FACEOFF') {
+      soundEngine.setBgmPaused(false);
+      soundEngine.startBgm('faceoff');
+    } else if (gameState === 'STATE_RESULT') {
+      soundEngine.setBgmPaused(false);
+      soundEngine.stopBgm();
+    } else {
+      soundEngine.setBgmPaused(false);
+      soundEngine.startBgm('menu');
+    }
+  }, [gameState]);
+
+  const updateProfile = useCallback((updater: (prev: PlayerProfile) => PlayerProfile) => {
+    setProfile((prev) => {
+      const next = savePlayerProfileLocal({
+        ...ensureDailyMissionsOnProfile(updater(prev)),
+        updatedAt: Date.now(),
+      });
+      return next;
+    });
+  }, []);
+
+  const applyRestoredProfile = useCallback((restored: PlayerProfile) => {
+    const normalized = savePlayerProfileLocal(
+      normalizePlayerProfile({
+        ...restored,
+        updatedAt: Date.now(),
+      })
+    );
+    setProfile(normalized);
+    profileRef.current = normalized;
+    const nextChar =
+      KEYBOARD_CHARACTERS.find((c) => c.id === normalized.equippedCharacter) ||
+      KEYBOARD_CHARACTERS[0];
+    setLang(normalized.lang ?? 'id');
+    setSkinId(normalized.equippedSkinId || nextChar.skinId);
+    setBackgroundId(normalized.equippedBackgroundId || 'cutting_mat_senja');
+    setSwitchProfile(nextChar.switchProfile);
+  }, []);
+
+  // Restore any existing Guest-First Cloud session on boot and auto-merge silently
+  useEffect(() => {
+    let active = true;
+    void getCloudSession().then(async (session) => {
+      if (!active || !session) return;
+      setCloudSession(session);
+      const { mergedProfile } = await syncAndMergeProfileForSession(
+        session,
+        profileRef.current
+      );
+      if (active) {
+        applyRestoredProfile(mergedProfile);
+      }
+    });
+    const unsubscribe = onCloudAuthStateChange((nextSession) => {
+      if (!active) return;
+      setCloudSession(nextSession);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [applyRestoredProfile]);
+
+  // Auto-sync to Cloud after finalizeMatch and CollectionShop purchases when logged in
+  useEffect(() => {
+    if (cloudSyncTick <= 0 || !cloudSession) return;
+    void upsertCloudProfile(cloudSession.userId, profileRef.current);
+  }, [cloudSyncTick, cloudSession]);
+
+  const handleRerollDailyMission = useCallback(
+    (missionId: string) => {
+      const today = getTodayDateKey();
+      updateProfile((prev) => {
+        const base = ensureDailyMissionsOnProfile(prev);
+        if ((base.dailyRerollsLeft ?? 0) <= 0) return base;
+        const nextMissions = pickRerollMission(
+          base.dailyMissions || [],
+          missionId,
+          today
+        );
+        return {
+          ...base,
+          dailyMissions: nextMissions,
+          dailyRerollsLeft: Math.max(0, (base.dailyRerollsLeft ?? 1) - 1),
+        };
+      });
+    },
+    [updateProfile]
+  );
+
+  const handleChangeLang = useCallback(
+    (nextLang: Language) => {
+      setLang(nextLang);
+      updateProfile((prev) => ({ ...prev, lang: nextLang }));
+    },
+    [updateProfile]
+  );
+
+  const equipCharacter = useCallback(
+    (charId: KeyboardCharacterId, applySignatureSkin = false) => {
+      const ch =
+        KEYBOARD_CHARACTERS.find((c) => c.id === charId) || KEYBOARD_CHARACTERS[0];
+      setSwitchProfile(ch.switchProfile);
+      const savedSkin = profile.equippedSkinByCharacter?.[ch.id];
+      const isValidSaved =
+        savedSkin &&
+        profile.unlockedSkins.includes(savedSkin) &&
+        KEYBOARD_SKINS.some((s) => s.id === savedSkin && s.ownerCharacterId === ch.id);
+      const nextSkinId = applySignatureSkin
+        ? ch.skinId
+        : isValidSaved
+        ? savedSkin
+        : ch.skinId;
+      setSkinId(nextSkinId);
+      updateProfile((prev) => {
+        const prevSaved = prev.equippedSkinByCharacter?.[ch.id];
+        const prevValid =
+          prevSaved &&
+          prev.unlockedSkins.includes(prevSaved) &&
+          KEYBOARD_SKINS.some((s) => s.id === prevSaved && s.ownerCharacterId === ch.id);
+        const resolvedSkin = applySignatureSkin
+          ? ch.skinId
+          : prevValid
+          ? prevSaved
+          : ch.skinId;
+        return {
+          ...prev,
+          equippedCharacter: ch.id,
+          equippedSkinId: resolvedSkin,
+          equippedSkinByCharacter: {
+            ...(prev.equippedSkinByCharacter || {}),
+            [ch.id]: resolvedSkin,
+          },
+          unlockedSkins: prev.unlockedSkins.includes(ch.skinId)
+            ? prev.unlockedSkins
+            : [...prev.unlockedSkins, ch.skinId],
+        };
+      });
+    },
+    [profile.equippedSkinByCharacter, profile.unlockedSkins, updateProfile]
+  );
+
+  const equipSkin = useCallback(
+    (id: SkinId) => {
+      const sk = KEYBOARD_SKINS.find((s) => s.id === id);
+      if (!sk || sk.ownerCharacterId !== profile.equippedCharacter) {
+        return;
+      }
+      setSkinId(id);
+      updateProfile((prev) => ({
+        ...prev,
+        equippedSkinId: id,
+        equippedSkinByCharacter: {
+          ...(prev.equippedSkinByCharacter || {}),
+          [sk.ownerCharacterId]: id,
+        },
+      }));
+    },
+    [profile.equippedCharacter, updateProfile]
+  );
+
+  const equipBackground = useCallback(
+    (id: ArenaBackgroundId) => {
+      setBackgroundId(id);
+      updateProfile((prev) => ({
+        ...prev,
+        equippedBackgroundId: id,
+      }));
+    },
+    [updateProfile]
+  );
+
+  const handleDiscoverItem = useCallback(
+    (itemId: string) => {
+      if (profile.discoveredItems.includes(itemId)) return;
+      updateProfile((prev) => {
+        if (prev.discoveredItems.includes(itemId)) return prev;
+        return {
+          ...prev,
+          keebCoins: prev.keebCoins + 15,
+          discoveredItems: [...prev.discoveredItems, itemId],
+        };
+      });
+      setRunDiscoveredItems((r) => (r.includes(itemId) ? r : [...r, itemId]));
+      setDiscoveryToast(
+        lang === 'id'
+          ? '+15 🪙 Penemuan Item Baru di Buku Montir!'
+          : '+15 🪙 New Item Discovered in Compendium!'
+      );
+      setTimeout(() => setDiscoveryToast(null), 2800);
+    },
+    [lang, profile.discoveredItems, updateProfile]
+  );
+
+  const handleDiscoverMerge = useCallback(
+    (mergeId: string, resultId: string) => {
+      const isNewMerge = !profile.discoveredMerges.includes(mergeId);
+      const isNewItem = !profile.discoveredItems.includes(resultId);
+      const bonusCoins = (isNewMerge ? 15 : 0) + (isNewItem ? 15 : 0);
+      if (bonusCoins === 0) return;
+
+      updateProfile((prev) => {
+        const nextMerges = prev.discoveredMerges.includes(mergeId)
+          ? prev.discoveredMerges
+          : [...prev.discoveredMerges, mergeId];
+        const nextItems = prev.discoveredItems.includes(resultId)
+          ? prev.discoveredItems
+          : [...prev.discoveredItems, resultId];
+        const delta =
+          (!prev.discoveredMerges.includes(mergeId) ? 15 : 0) +
+          (!prev.discoveredItems.includes(resultId) ? 15 : 0);
+        if (delta === 0) return prev;
+        return {
+          ...prev,
+          keebCoins: prev.keebCoins + delta,
+          discoveredMerges: nextMerges,
+          discoveredItems: nextItems,
+        };
+      });
+      if (isNewItem) {
+        setRunDiscoveredItems((r) => (r.includes(resultId) ? r : [...r, resultId]));
+      }
+      setDiscoveryToast(
+        lang === 'id'
+          ? `+${bonusCoins} 🪙 Resep Merge Hybrid Terbuka!`
+          : `+${bonusCoins} 🪙 Hybrid Merge Recipe Unlocked!`
+      );
+      setTimeout(() => setDiscoveryToast(null), 3000);
+    },
+    [lang, profile.discoveredItems, profile.discoveredMerges, updateProfile]
+  );
+
+  const activeChar =
+    KEYBOARD_CHARACTERS.find((c) => c.id === profile.equippedCharacter) ||
+    KEYBOARD_CHARACTERS[0];
+  const activeSkin = KEYBOARD_SKINS.find((s) => s.id === skinId) || KEYBOARD_SKINS[0];
+  const activeBg =
+    ARENA_BACKGROUNDS.find((b) => b.id === backgroundId) || ARENA_BACKGROUNDS[0];
+
+  const getBossBlindForRound = useCallback(
+    (roundNum: number): BossBlindId | null => {
+      if (mode !== 'solo_roguelike' || roundNum < 3 || roundNum % 3 !== 0) return null;
+      return BOSS_CYCLE[(Math.floor(roundNum / 3) - 1) % BOSS_CYCLE.length];
+    },
+    [mode]
+  );
+
+  const startNewMatch = useCallback(
+    (
+      selectedMode: GameMode,
+      lanConfig: LanRoomConfig | null = null,
+      useDailySeed = false
+    ) => {
+      soundEngine.unlock();
+      soundEngine.playKeystroke(3);
+      const isRanked = selectedMode === 'ranked_1v1';
+      const rankedTier = isRanked
+        ? getRankedTier(profile.rankPoints ?? DEFAULT_RANK_POINTS)
+        : null;
+      const effectiveLeague = lanConfig
+        ? lanConfig.league
+        : rankedTier
+        ? rankedTier.league
+        : league;
+      const effectiveLang = lanConfig ? lanConfig.lang : lang;
+      const effectiveTotalRounds =
+        selectedMode === 'solo_roguelike'
+          ? 0
+          : isRanked
+          ? 2
+          : lanConfig
+          ? lanConfig.totalRounds
+          : roundOption;
+      const seedForRun =
+        selectedMode === 'solo_roguelike' && useDailySeed
+          ? `daily_${getTodayDateKey()}`
+          : null;
+
+      setRunId((id) => id + 1);
+      setMode(selectedMode);
+      if (rankedTier) {
+        setLeague(rankedTier.league);
+      }
+      setLanRoom(lanConfig);
+      setRankedOpponent(null);
+      setActiveDailySeed(seedForRun);
+      setCurrentRound(1);
+      setTotalRounds(effectiveTotalRounds);
+      setDeck(
+        buildStarterDeck(
+          effectiveLang,
+          effectiveLeague,
+          seedForRun ? createSeededRng(`${seedForRun}_deck`) : Math.random
+        )
+      );
+      setArtisans([]);
+      setCash(getCharacterBalance(profile.equippedCharacter).startingCash);
+      setMaxHpBonusPct(0);
+      setPinnedQuickbuy(null);
+      setRunDiscoveredItems([]);
+      setMatchStats(null);
+      setGameState(isRanked ? 'STATE_MATCHMAKING' : 'STATE_FACEOFF');
+    },
+    [lang, league, profile.equippedCharacter, profile.rankPoints, roundOption]
+  );
+
+  const handleQuitToMenu = useCallback(() => {
+    if (mode === 'lan_duel' || mode === 'lan_2v2') {
+      lanClient.disconnect();
+    }
+    setGameState('STATE_MENU');
+  }, [mode]);
+
+  const finalizeMatch = useCallback(
+    (
+      history: RoundSummary[],
+      wonMatch: boolean,
+      contractsTaken?: SoloContractId[]
+    ) => {
+      const roundsWon = history.filter((r) => r.won).length;
+      const roundsLost = history.length - roundsWon;
+      const totalDamageDealt = history.reduce((sum, r) => sum + r.damageDealt, 0);
+      const avgWpm =
+        history.length > 0
+          ? Math.round(history.reduce((sum, r) => sum + r.avgWpm, 0) / history.length)
+          : 0;
+      const accuracy =
+        history.length > 0
+          ? Math.round(history.reduce((sum, r) => sum + r.accuracy, 0) / history.length)
+          : 100;
+      const biggestHit = Math.max(0, ...history.map((r) => r.biggestHit));
+      const totalParries = history.reduce((sum, r) => sum + r.parries, 0);
+      const cleanWordsCompleted = history.reduce(
+        (sum, r) => sum + (r.cleanWordsCompleted || 0),
+        0
+      );
+      const mergesDone = history.reduce((sum, r) => sum + (r.mergesDone || 0), 0);
+
+      // Permanent progression rewards earned even on losses & Beginner League
+      const streakBonusCoins = history.reduce((sum, r) => sum + (r.streakBonusCoins || 0), 0);
+      const coinsEarned = 12 + roundsWon * 8 + (wonMatch ? 20 : 5) + streakBonusCoins;
+      const xpEarned = 40 + roundsWon * 25 + (wonMatch ? 50 : 15);
+      const today = getTodayDateKey();
+
+      const prevRp = profile.rankPoints ?? DEFAULT_RANK_POINTS;
+      const wonByKo = wonMatch && history.some((r) => r.won && r.reason === 'KO');
+      const rankedOutcome =
+        mode === 'ranked_1v1'
+          ? computeRankedRpDelta(prevRp, wonMatch, wonByKo, accuracy)
+          : null;
+
+      const draftStats: MatchStats = {
+        mode,
+        league,
+        totalRounds,
+        won: wonMatch,
+        roundsWon,
+        roundsLost,
+        totalDamageDealt,
+        avgWpm,
+        accuracy,
+        biggestHit,
+        totalParries,
+        cleanWordsCompleted,
+        mergesDone,
+        coinsEarned,
+        streakBonusCoins,
+        xpEarned,
+        newlyDiscoveredItems: runDiscoveredItems,
+        isDailyRun: Boolean(activeDailySeed),
+        dailySeed: activeDailySeed || undefined,
+        contractsTaken,
+        rankBefore: rankedOutcome ? prevRp : undefined,
+        rankAfter: rankedOutcome ? rankedOutcome.nextRp : undefined,
+        rankDelta: rankedOutcome ? rankedOutcome.delta : undefined,
+        rankBonusReason: rankedOutcome ? rankedOutcome.bonusReason : undefined,
+        rankedOpponentName: mode === 'ranked_1v1' ? rankedOpponent?.name : undefined,
+        rankedOpponentRp: mode === 'ranked_1v1' ? rankedOpponent?.rp : undefined,
+        roundHistory: history,
+      };
+
+      const missionOutcome = applyMatchToDailyMissions(
+        ensureDailyMissionsOnProfile(profile).dailyMissions || [],
+        draftStats
+      );
+      const finalStats: MatchStats = {
+        ...draftStats,
+        dailyMissionCoins: missionOutcome.newlyClaimedCoins,
+      };
+      setMatchStats(finalStats);
+
+      const historyEntry: MatchHistoryEntry = {
+        id: `mh_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        playedAt: Date.now(),
+        mode,
+        league,
+        won: wonMatch,
+        avgWpm,
+        accuracy,
+        totalDamageDealt,
+        roundsWon,
+        isDailyRun: Boolean(activeDailySeed),
+        dailySeed: activeDailySeed || undefined,
+      };
+
+      updateProfile((prev) => {
+        const synced = ensureDailyMissionsOnProfile(prev);
+        const appliedMissions = applyMatchToDailyMissions(
+          synced.dailyMissions || [],
+          draftStats
+        );
+        let nextXp = synced.xp + xpEarned;
+        let nextLevel = synced.level;
+        while (nextXp >= nextLevel * 100) {
+          nextXp -= nextLevel * 100;
+          nextLevel += 1;
+        }
+        const nextBestStage =
+          mode === 'solo_roguelike'
+            ? Math.max(synced.bestEndlessStage, roundsWon)
+            : synced.bestEndlessStage;
+        const nextHistory = [historyEntry, ...(synced.matchHistory || [])].slice(0, 20);
+
+        const isTodayDaily = Boolean(activeDailySeed);
+        const prevDailyStage = synced.dailyBestDate === today ? synced.dailyBestStage || 0 : 0;
+        const prevDailyWpm = synced.dailyBestDate === today ? synced.dailyBestWpm || 0 : 0;
+
+        return {
+          ...synced,
+          xp: nextXp,
+          level: nextLevel,
+          keebCoins: synced.keebCoins + coinsEarned + appliedMissions.newlyClaimedCoins,
+          rankPoints: rankedOutcome
+            ? rankedOutcome.nextRp
+            : synced.rankPoints ?? DEFAULT_RANK_POINTS,
+          rankedWins:
+            (synced.rankedWins || 0) + (mode === 'ranked_1v1' && wonMatch ? 1 : 0),
+          rankedLosses:
+            (synced.rankedLosses || 0) + (mode === 'ranked_1v1' && !wonMatch ? 1 : 0),
+          dailyMissions: appliedMissions.updated,
+          matchHistory: nextHistory,
+          bestDuelDamage: Math.max(synced.bestDuelDamage, totalDamageDealt),
+          bestEndlessStage: nextBestStage,
+          bestWpm: Math.max(synced.bestWpm, avgWpm),
+          totalWins: synced.totalWins + (wonMatch ? 1 : 0),
+          dailyBestDate: isTodayDaily ? today : synced.dailyBestDate,
+          dailyBestStage: isTodayDaily ? Math.max(prevDailyStage, roundsWon) : synced.dailyBestStage,
+          dailyBestWpm: isTodayDaily ? Math.max(prevDailyWpm, avgWpm) : synced.dailyBestWpm,
+        };
+      });
+
+      if (mode === 'lan_duel' || mode === 'lan_2v2') {
+        lanClient.disconnect();
+      }
+
+      setCloudSyncTick((t) => t + 1);
+      setGameState('STATE_RESULT');
+    },
+    [
+      activeDailySeed,
+      league,
+      mode,
+      profile,
+      rankedOpponent,
+      runDiscoveredItems,
+      totalRounds,
+      updateProfile,
+    ]
+  );
+
+  const handleStageProgress = useCallback(
+    (stagesCleared: number) => {
+      if (mode !== 'solo_roguelike') return;
+      updateProfile((prev) => ({
+        ...prev,
+        bestEndlessStage: Math.max(prev.bestEndlessStage, stagesCleared),
+      }));
+    },
+    [mode, updateProfile]
+  );
+
+  const handleStageAdvance = useCallback(
+    (
+      nextRound: number,
+      snapshot: {
+        cash: number;
+        artisans: ArtisanItem[];
+        deck: WordCard[];
+        addedMaxHpPct: number;
+      }
+    ) => {
+      setCurrentRound(nextRound);
+      setCash(snapshot.cash);
+      setArtisans(snapshot.artisans);
+      setDeck(snapshot.deck);
+      if (snapshot.addedMaxHpPct > 0) {
+        setMaxHpBonusPct((p) => p + snapshot.addedMaxHpPct);
+      }
+      if (mode === 'solo_roguelike') {
+        updateProfile((prev) => ({
+          ...prev,
+          bestEndlessStage: Math.max(prev.bestEndlessStage, Math.max(0, nextRound - 1)),
+        }));
+      }
+    },
+    [mode, updateProfile]
+  );
+
+  const renderGlobalOverlays = () => (
+    <>
+      {breakReminderOpen && (
+        <div className="fixed bottom-4 right-4 z-[65] max-w-sm rounded-2xl border-[3px] border-[#8CCF8A] bg-[#1F3025] px-4 py-3 text-xs text-[#F4EBDD] keeb-shadow flex items-start justify-between gap-3">
+          <div>
+            <div className="font-pixel text-[10px] text-[#8CCF8A]">
+              {lang === 'id' ? 'WAKTUNYA REGANG JARI' : 'FINGER STRETCH REMINDER'}
+            </div>
+            <p className="mt-1 leading-snug text-[#F4EBDD]/85">
+              {lang === 'id'
+                ? 'Sudah 30 menit bermain! Istirahatkan pergelangan tangan & minum air sejenak.'
+                : 'You have played for 30 minutes! Rest your wrists and grab some water.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBreakReminderOpen(false)}
+            className="rounded-lg border border-[#181822] bg-[#8CCF8A] px-2 py-1 font-pixel text-[9px] text-[#181822] cursor-pointer shrink-0"
+          >
+            OK
+          </button>
+        </div>
+      )}
+      {discoveryToast && (
+        <div className="fixed top-4 right-4 z-[60] rounded-xl border-2 border-[#181822] bg-[#F5C84C] px-4 py-2 font-pixel text-xs text-[#181822] keeb-shadow animate-bounce">
+          {discoveryToast}
+        </div>
+      )}
+      {compendiumOpen && (
+        <CompendiumModal
+          lang={lang}
+          profile={profile}
+          onClose={() => setCompendiumOpen(false)}
+        />
+      )}
+    </>
+  );
+
+  if (gameState === 'STATE_SOLO_SETUP') {
+    return (
+      <>
+        <PlaySetup
+          lang={lang}
+          selectedMode={mode}
+          onChangeMode={setMode}
+          league={league}
+          onChangeLeague={setLeague}
+          roundOption={roundOption}
+          onChangeRoundOption={setRoundOption}
+          dailyRunActive={dailyRunActive}
+          onChangeDailyRun={setDailyRunActive}
+          characterId={profile.equippedCharacter}
+          skinId={skinId}
+          backgroundId={backgroundId}
+          profile={profile}
+          onStartMatch={(m, useDailySeed) => {
+            if (m === 'ranked_1v1') {
+              setRankedReturnState('STATE_SOLO_SETUP');
+            }
+            startNewMatch(m, null, Boolean(useDailySeed));
+          }}
+          onOpenCollection={() => {
+            setCollectionTab('characters');
+            setGameState('STATE_COLLECTION');
+          }}
+          onOpenCompendium={() => setCompendiumOpen(true)}
+          onBack={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_PROFILE') {
+    return (
+      <>
+        <ProfileScreen
+          lang={lang}
+          profile={profile}
+          backgroundId={backgroundId}
+          cloudSession={cloudSession}
+          onUpdateIdentity={(patch) =>
+            updateProfile((prev) => {
+              const nextAvatar = patch.avatarId || patch.avatarVariant || prev.avatarId || prev.avatarVariant;
+              const nextTitle = patch.title || patch.titleId || prev.title || prev.titleId;
+              return {
+                ...prev,
+                ...patch,
+                avatarId: nextAvatar,
+                avatarVariant: nextAvatar,
+                title: nextTitle,
+                titleId: nextTitle,
+              };
+            })
+          }
+          onRestoreProfile={(restored) => {
+            applyRestoredProfile(restored);
+            setCloudSyncTick((t) => t + 1);
+          }}
+          onCloudSessionChange={(nextSession, mergedProfile) => {
+            setCloudSession(nextSession);
+            if (mergedProfile) {
+              applyRestoredProfile(mergedProfile);
+            }
+          }}
+          onManualCloudSync={async () => {
+            if (!cloudSession) return false;
+            return upsertCloudProfile(cloudSession.userId, profileRef.current);
+          }}
+          onBack={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_SETTINGS') {
+    return (
+      <>
+        <SettingsScreen
+          lang={lang}
+          backgroundId={backgroundId}
+          onChangeLang={handleChangeLang}
+          bgmPreset={profile.bgmPreset}
+          onChangeBgmPreset={(p: BgmPreset) =>
+            updateProfile((prev) => ({ ...prev, bgmPreset: p }))
+          }
+          bgmVolume={profile.bgmVolume}
+          onChangeBgmVolume={(v: number) =>
+            updateProfile((prev) => ({ ...prev, bgmVolume: v }))
+          }
+          sfxVolume={profile.sfxVolume}
+          onChangeSfxVolume={(v: number) =>
+            updateProfile((prev) => ({ ...prev, sfxVolume: v }))
+          }
+          onBack={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_TUTORIAL') {
+    return (
+      <>
+        <InteractiveTutorial
+          lang={lang}
+          shape={activeChar.shape}
+          skin={activeSkin}
+          onComplete={() => startNewMatch('pvp_duel')}
+          onExit={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_COLLECTION') {
+    return (
+      <>
+        <CollectionShop
+          lang={lang}
+          profile={profile}
+          equippedCharacterId={profile.equippedCharacter}
+          equippedSkinId={skinId}
+          equippedBgId={backgroundId}
+          initialTab={collectionTab}
+          onEquipCharacter={(id) => equipCharacter(id, false)}
+          onPurchaseCharacter={(id, cost) => {
+            const ch = KEYBOARD_CHARACTERS.find((c) => c.id === id);
+            if (!ch) return;
+            updateProfile((prev) => {
+              if (prev.keebCoins < cost || prev.unlockedCharacters.includes(id)) return prev;
+              return {
+                ...prev,
+                keebCoins: prev.keebCoins - cost,
+                unlockedCharacters: [...prev.unlockedCharacters, id],
+                equippedCharacter: id,
+                equippedSkinId: ch.skinId,
+                equippedSkinByCharacter: {
+                  ...(prev.equippedSkinByCharacter || {}),
+                  [id]: ch.skinId,
+                },
+                unlockedSkins: prev.unlockedSkins.includes(ch.skinId)
+                  ? prev.unlockedSkins
+                  : [...prev.unlockedSkins, ch.skinId],
+              };
+            });
+            setSkinId(ch.skinId);
+            setSwitchProfile(ch.switchProfile);
+            setCloudSyncTick((t) => t + 1);
+          }}
+          onEquipSkin={equipSkin}
+          onEquipBackground={equipBackground}
+          onPurchaseSkin={(id, cost) => {
+            const sk = KEYBOARD_SKINS.find((s) => s.id === id);
+            if (!sk) return;
+            updateProfile((prev) => {
+              if (prev.keebCoins < cost || prev.unlockedSkins.includes(id)) return prev;
+              const isForEquippedChar = sk.ownerCharacterId === prev.equippedCharacter;
+              return {
+                ...prev,
+                keebCoins: prev.keebCoins - cost,
+                equippedSkinId: isForEquippedChar ? id : prev.equippedSkinId,
+                equippedSkinByCharacter: {
+                  ...(prev.equippedSkinByCharacter || {}),
+                  [sk.ownerCharacterId]: id,
+                },
+                unlockedSkins: [...prev.unlockedSkins, id],
+              };
+            });
+            if (sk.ownerCharacterId === profile.equippedCharacter) {
+              setSkinId(id);
+            }
+            setCloudSyncTick((t) => t + 1);
+          }}
+          onPurchaseBackground={(id, cost) => {
+            updateProfile((prev) => {
+              if (prev.keebCoins < cost || prev.unlockedBackgrounds.includes(id)) return prev;
+              return {
+                ...prev,
+                keebCoins: prev.keebCoins - cost,
+                equippedBackgroundId: id,
+                unlockedBackgrounds: [...prev.unlockedBackgrounds, id],
+              };
+            });
+            setBackgroundId(id);
+            setCloudSyncTick((t) => t + 1);
+          }}
+          onClaimCode={(code, unlockedSkin, bonusCoins, unlockedCharId) => {
+            const sk = KEYBOARD_SKINS.find((s) => s.id === unlockedSkin);
+            const ownerCharId = unlockedCharId || sk?.ownerCharacterId;
+            const charObj = ownerCharId
+              ? KEYBOARD_CHARACTERS.find((c) => c.id === ownerCharId)
+              : undefined;
+            const alreadyOwnsOwner = Boolean(
+              ownerCharId && profile.unlockedCharacters.includes(ownerCharId)
+            );
+            const canEquipUnlockedSkin = Boolean(unlockedCharId || alreadyOwnsOwner);
+            updateProfile((prev) => {
+              const ownsOwner = Boolean(
+                ownerCharId &&
+                  (unlockedCharId || prev.unlockedCharacters.includes(ownerCharId))
+              );
+              return {
+                ...prev,
+                keebCoins: prev.keebCoins + bonusCoins,
+                claimedCodes: [...prev.claimedCodes, code],
+                unlockedCharacters:
+                  unlockedCharId && !prev.unlockedCharacters.includes(unlockedCharId)
+                    ? [...prev.unlockedCharacters, unlockedCharId]
+                    : prev.unlockedCharacters,
+                equippedCharacter:
+                  unlockedCharId || (ownsOwner && ownerCharId ? ownerCharId : prev.equippedCharacter),
+                equippedSkinId: ownsOwner ? unlockedSkin : prev.equippedSkinId,
+                equippedSkinByCharacter: ownerCharId
+                  ? {
+                      ...(prev.equippedSkinByCharacter || {}),
+                      [ownerCharId]: unlockedSkin,
+                    }
+                  : prev.equippedSkinByCharacter,
+                unlockedSkins: prev.unlockedSkins.includes(unlockedSkin)
+                  ? prev.unlockedSkins
+                  : [...prev.unlockedSkins, unlockedSkin],
+              };
+            });
+            if (canEquipUnlockedSkin) {
+              setSkinId(unlockedSkin);
+              if (charObj) {
+                setSwitchProfile(charObj.switchProfile);
+              }
+            }
+            setCloudSyncTick((t) => t + 1);
+          }}
+          onBack={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_LAN_LOBBY') {
+    return (
+      <>
+        <LanLobby
+          lang={lang}
+          league={league}
+          roundOption={roundOption}
+          initialRoomCode={initialRoomCode}
+          profile={profile}
+          characterId={profile.equippedCharacter}
+          skinId={skinId}
+          backgroundId={backgroundId}
+          unlockedCharacters={profile.unlockedCharacters}
+          unlockedSkins={profile.unlockedSkins}
+          unlockedBackgrounds={profile.unlockedBackgrounds}
+          onSelectCharacter={(id) => equipCharacter(id, true)}
+          onSelectSkin={equipSkin}
+          onSelectBackground={equipBackground}
+          onUpdateUsername={(name) =>
+            updateProfile((prev) => ({
+              ...prev,
+              username: name,
+            }))
+          }
+          onChangeLeague={setLeague}
+          onChangeLang={handleChangeLang}
+          onChangeRoundOption={setRoundOption}
+          onMatchStart={(config) => {
+            setInitialRoomCode(null);
+            setLeague(config.league);
+            setLang(config.lang);
+            setRoundOption(config.totalRounds);
+            startNewMatch(config.teamMode === '2v2' ? 'lan_2v2' : 'lan_duel', config);
+          }}
+          onBack={() => {
+            setInitialRoomCode(null);
+            setGameState('STATE_MENU');
+          }}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_MATCHMAKING') {
+    return (
+      <>
+        <MatchmakingLoading
+          lang={lang}
+          backgroundId={backgroundId}
+          playerRankPoints={profile.rankPoints ?? DEFAULT_RANK_POINTS}
+          profile={profile}
+          skinId={skinId}
+          onFound={(opp) => {
+            setRankedOpponent(opp);
+            setLeague(opp.league);
+            setDeck(buildStarterDeck(lang, opp.league));
+            setGameState('STATE_FACEOFF');
+          }}
+          onCancel={() => {
+            setRankedOpponent(null);
+            setGameState(rankedReturnState);
+          }}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_FACEOFF') {
+    const activeBossBlind = getBossBlindForRound(currentRound);
+    return (
+      <>
+        <FaceOffLoading
+          round={currentRound}
+          totalRounds={totalRounds}
+          mode={mode}
+          league={league}
+          lang={lang}
+          skin={activeSkin}
+          backgroundCssClass={activeBg.cssClass}
+          playerBackgroundId={backgroundId}
+          rivalBackgroundId={
+            mode === 'lan_duel' || mode === 'lan_2v2'
+              ? lanRoom?.opponentBackgroundId
+              : mode === 'ranked_1v1'
+              ? rankedOpponent?.backgroundId
+              : undefined
+          }
+          artisans={artisans}
+          bossBlind={activeBossBlind}
+          maxHpBonusPct={maxHpBonusPct}
+          profile={profile}
+          lanRoom={lanRoom}
+          rankedOpponent={mode === 'ranked_1v1' ? rankedOpponent : null}
+          onReady={() => setGameState('STATE_BATTLE')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_BATTLE') {
+    const activeBossBlind = getBossBlindForRound(currentRound);
+
+    return (
+      <>
+        <ArenaBoard
+          key={`run_${runId}`}
+          round={currentRound}
+          totalRounds={totalRounds}
+          mode={mode}
+          league={league}
+          lang={lang}
+          skin={activeSkin}
+          backgroundCssClass={activeBg.cssClass}
+          backgroundId={backgroundId}
+          characterId={profile.equippedCharacter}
+          playerUsername={profile.username}
+          deck={deck}
+          artisans={artisans}
+          cash={cash}
+          bossBlind={activeBossBlind}
+          maxHpBonusPct={maxHpBonusPct}
+          dailySeed={activeDailySeed}
+          lanRoom={lanRoom}
+          rankedOpponent={mode === 'ranked_1v1' ? rankedOpponent : null}
+          pinnedQuickbuy={pinnedQuickbuy}
+          discoveredMerges={profile.discoveredMerges}
+          onPinQuickbuy={setPinnedQuickbuy}
+          onDiscoverItem={handleDiscoverItem}
+          onDiscoverMerge={handleDiscoverMerge}
+          onOpenCompendium={() => setCompendiumOpen(true)}
+          onRestartMatch={() => {
+            if (mode === 'lan_duel' || mode === 'lan_2v2') {
+              handleQuitToMenu();
+            } else {
+              startNewMatch(mode, null, Boolean(activeDailySeed));
+            }
+          }}
+          onQuitToMenu={handleQuitToMenu}
+          onStageProgress={handleStageProgress}
+          onStageAdvance={handleStageAdvance}
+          onMatchFinish={finalizeMatch}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_RESULT' && matchStats) {
+    return (
+      <>
+        <MatchResult
+          lang={lang}
+          backgroundId={backgroundId}
+          stats={matchStats}
+          profile={profile}
+          onOpenCollection={() => {
+            setCollectionTab('characters');
+            setGameState('STATE_COLLECTION');
+          }}
+          onPlayAgain={() =>
+            mode === 'lan_duel' || mode === 'lan_2v2'
+              ? setGameState('STATE_LAN_LOBBY')
+              : startNewMatch(mode, null, Boolean(activeDailySeed))
+          }
+          onReturnMenu={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <MainMenu
+        lang={lang}
+        characterId={profile.equippedCharacter}
+        skinId={skinId}
+        backgroundId={backgroundId}
+        profile={profile}
+        onSelectCharacter={(id) => equipCharacter(id, false)}
+        onSelectBackground={equipBackground}
+        onRerollDailyMission={handleRerollDailyMission}
+        onOpenRanked={() => {
+          soundEngine.unlock();
+          setRankedReturnState('STATE_MENU');
+          startNewMatch('ranked_1v1');
+        }}
+        onOpenProfile={() => {
+          soundEngine.unlock();
+          soundEngine.playKeystroke(2);
+          setGameState('STATE_PROFILE');
+        }}
+        onOpenSoloSetup={() => {
+          soundEngine.unlock();
+          if (mode === 'ranked_1v1') {
+            setMode('solo_roguelike');
+          }
+          setGameState('STATE_SOLO_SETUP');
+        }}
+        onOpenLanLobby={() => {
+          soundEngine.unlock();
+          setGameState('STATE_LAN_LOBBY');
+        }}
+        onOpenCollection={(tab) => {
+          soundEngine.unlock();
+          setCollectionTab(tab);
+          setGameState('STATE_COLLECTION');
+        }}
+        onOpenTutorial={() => {
+          soundEngine.unlock();
+          setGameState('STATE_TUTORIAL');
+        }}
+        onOpenCompendium={() => {
+          soundEngine.unlock();
+          setCompendiumOpen(true);
+        }}
+        onOpenSettings={() => {
+          soundEngine.unlock();
+          setGameState('STATE_SETTINGS');
+        }}
+      />
+      {renderGlobalOverlays()}
+    </>
+  );
+}

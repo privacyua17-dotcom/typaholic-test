@@ -1,0 +1,6 @@
+{
+  "name": "TYPAHOLIC: ARENA KEYBOARD",
+  "description": "Real-time speed-typing roguelike deckbuilder and 1v1/2v2 keyboard duel arena (v0.7.0 // KEYCAP SIEGE).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

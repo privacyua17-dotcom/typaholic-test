@@ -1,0 +1,774 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-pixel: 'Silkscreen', monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #292936;
+    color: #F4EBDD;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-keeb {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-pixel {
+    font-family: var(--font-pixel);
+    letter-spacing: 0.02em;
+  }
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* Stepped pixel-art bevel borders & hard ink shadows */
+.keeb-shadow {
+  box-shadow:
+    0 4px 0 #181822,
+    4px 0 0 #181822,
+    4px 4px 0 #181822,
+    inset 0 2px 0 rgba(255, 255, 255, 0.08);
+}
+
+.keeb-shadow-sm {
+  box-shadow:
+    0 2px 0 #181822,
+    2px 0 0 #181822,
+    2px 2px 0 #181822;
+}
+
+.keeb-shadow-lg {
+  box-shadow:
+    0 6px 0 #181822,
+    6px 0 0 #181822,
+    6px 6px 0 #181822,
+    inset 0 2px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 16 Distinctive Arena Deskmats (subtle center opacity so typing words stay 100% legible) */
+.keeb-deskmat-pattern,
+.deskmat-bengkel,
+.deskmat-cutting-senja {
+  background-color: #6B3017;
+  background-image:
+    linear-gradient(135deg, rgba(255, 224, 178, 0.08) 0%, transparent 45%, rgba(24, 10, 4, 0.22) 100%),
+    linear-gradient(rgba(255, 245, 232, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 245, 232, 0.11) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+.deskmat-glasspad {
+  background-color: #102634;
+  background-image:
+    linear-gradient(125deg, rgba(168, 245, 255, 0.14) 0%, transparent 38%, rgba(123, 232, 245, 0.08) 68%, rgba(255, 255, 255, 0.12) 100%),
+    radial-gradient(circle at 18% 22%, rgba(123, 232, 245, 0.22), transparent 48%),
+    radial-gradient(circle at 84% 78%, rgba(87, 220, 224, 0.18), transparent 46%);
+}
+
+.deskmat-manga {
+  background-color: #1B1D24;
+  background-image:
+    radial-gradient(circle, rgba(244, 235, 221, 0.1) 1px, transparent 1.2px),
+    linear-gradient(180deg, rgba(244, 235, 221, 0.06) 0%, rgba(12, 13, 18, 0.28) 100%);
+  background-size: 10px 10px, 100% 100%;
+}
+
+.deskmat-hutan {
+  background-color: #14281A;
+  background-image:
+    radial-gradient(circle at 84% 84%, rgba(255, 145, 89, 0.2), transparent 36%),
+    linear-gradient(rgba(140, 207, 138, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140, 207, 138, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px, 20px 20px;
+}
+
+.deskmat-blueprint {
+  background-color: #0E2540;
+  background-image:
+    linear-gradient(rgba(142, 219, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(142, 219, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(142, 219, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(142, 219, 255, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 8px 8px, 8px 8px;
+}
+
+.deskmat-marmer-zamrud {
+  background-color: #0E2D24;
+  background-image:
+    radial-gradient(ellipse at 22% 28%, rgba(92, 224, 164, 0.22), transparent 55%),
+    radial-gradient(ellipse at 78% 72%, rgba(245, 200, 76, 0.14), transparent 52%),
+    repeating-linear-gradient(28deg, rgba(16, 68, 52, 0.45) 0px, rgba(10, 34, 27, 0.3) 18px, rgba(92, 224, 164, 0.06) 34px);
+}
+
+.deskmat-marmer-tembaga {
+  background-color: #3D1C14;
+  background-image:
+    radial-gradient(ellipse at 26% 24%, rgba(255, 145, 89, 0.24), transparent 55%),
+    radial-gradient(ellipse at 75% 78%, rgba(245, 200, 76, 0.16), transparent 52%),
+    repeating-linear-gradient(-24deg, rgba(92, 39, 24, 0.45) 0px, rgba(48, 21, 15, 0.32) 18px, rgba(255, 145, 89, 0.08) 36px);
+}
+
+.deskmat-marmer-emas {
+  background-color: #34270C;
+  background-image:
+    radial-gradient(ellipse at 30% 25%, rgba(245, 200, 76, 0.34), transparent 54%),
+    radial-gradient(ellipse at 74% 72%, rgba(255, 230, 140, 0.2), transparent 50%),
+    repeating-linear-gradient(22deg, rgba(84, 62, 16, 0.45) 0px, rgba(32, 23, 8, 0.38) 18px, rgba(245, 200, 76, 0.14) 36px);
+}
+
+.deskmat-topografi {
+  background-color: #12151E;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 122, 51, 0.12), transparent 46%),
+    radial-gradient(circle at 82% 80%, rgba(255, 122, 51, 0.1), transparent 48%),
+    repeating-radial-gradient(circle at 18% 24%, transparent 0px, transparent 16px, rgba(255, 255, 255, 0.045) 17px, transparent 18px);
+}
+
+.deskmat-terrazzo {
+  background-color: #464037;
+  background-image:
+    radial-gradient(circle at 15% 22%, rgba(101, 196, 150, 0.2) 2px, transparent 3px),
+    radial-gradient(circle at 65% 30%, rgba(230, 110, 94, 0.2) 2.5px, transparent 3.5px),
+    radial-gradient(circle at 42% 76%, rgba(232, 182, 71, 0.22) 2px, transparent 3px),
+    linear-gradient(160deg, rgba(244, 235, 221, 0.1) 0%, rgba(70, 64, 55, 0.2) 100%);
+  background-size: 44px 44px, 52px 52px, 38px 38px, 100% 100%;
+}
+
+.deskmat-ukiyoe {
+  background-color: #13203B;
+  background-image:
+    radial-gradient(circle at 82% 18%, rgba(217, 59, 72, 0.22), transparent 34%),
+    radial-gradient(circle at 0 100%, transparent 18px, rgba(244, 235, 221, 0.06) 19px, transparent 21px),
+    radial-gradient(circle at 100% 100%, transparent 18px, rgba(244, 235, 221, 0.06) 19px, transparent 21px);
+  background-size: 100% 100%, 40px 26px, 40px 26px;
+}
+
+.deskmat-synthwave {
+  background-color: #1B1130;
+  background-image:
+    linear-gradient(180deg, rgba(255, 102, 179, 0.14) 0%, rgba(27, 17, 48, 0.2) 52%, rgba(87, 220, 224, 0.08) 100%),
+    linear-gradient(rgba(169, 139, 239, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(169, 139, 239, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+.deskmat-warnet {
+  background-color: #271D15;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(84, 58, 36, 0.18) 0px, rgba(84, 58, 36, 0.18) 2px, transparent 2px, transparent 26px),
+    linear-gradient(180deg, rgba(87, 220, 224, 0.06) 0%, transparent 45%, rgba(245, 200, 76, 0.06) 100%);
+}
+
+.deskmat-saveroom {
+  background-color: #261116;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(201, 58, 70, 0.2), transparent 68%),
+    linear-gradient(rgba(245, 200, 76, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 200, 76, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 34px 34px, 34px 34px;
+}
+
+.deskmat-sakura {
+  background-color: #2A1D2B;
+  background-image:
+    radial-gradient(rgba(255, 145, 181, 0.16) 2px, transparent 2px),
+    radial-gradient(rgba(244, 235, 221, 0.07) 1.5px, transparent 1.5px),
+    linear-gradient(135deg, rgba(255, 145, 181, 0.1) 0%, transparent 55%, rgba(140, 207, 138, 0.07) 100%);
+  background-size: 26px 26px, 18px 18px, 100% 100%;
+  background-position: 0 0, 9px 9px, 0 0;
+}
+
+.deskmat-emas {
+  background-color: #141310;
+  background-image:
+    linear-gradient(rgba(245, 200, 76, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 200, 76, 0.12) 1px, transparent 1px),
+    radial-gradient(circle at 50% 50%, rgba(245, 200, 76, 0.09), transparent 65%);
+  background-size: 24px 24px, 24px 24px, 100% 100%;
+}
+
+@keyframes cardShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-0.8deg); }
+  45% { transform: translateX(5px) rotate(0.8deg); }
+  70% { transform: translateX(-3px); }
+}
+
+@keyframes megaShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-7px, 4px, 0); }
+  30% { transform: translate3d(7px, -5px, 0); }
+  45% { transform: translate3d(-5px, -3px, 0); }
+  60% { transform: translate3d(5px, 4px, 0); }
+  80% { transform: translate3d(-2px, 1px, 0); }
+}
+
+@keyframes floatHit {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.85); }
+  20% { opacity: 1; transform: translate(-50%, -8px) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+}
+
+@keyframes hitFlash {
+  0% { filter: brightness(1.65); }
+  50% { filter: brightness(1.25); }
+  100% { filter: brightness(1); }
+}
+
+/* Pixelated segmented HP / Shield bar overlay */
+.hp-segments {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 16px,
+    rgba(24, 24, 34, 0.42) 16px,
+    rgba(24, 24, 34, 0.42) 18px
+  );
+}
+
+/* Stepped pixel-art outer frame */
+.pixel-bevel {
+  box-shadow:
+    0 3px 0 #181822,
+    3px 0 0 #181822,
+    3px 3px 0 #181822,
+    inset 0 2px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+
+@keyframes keycapPop {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.9) rotate(0deg); }
+  35% { opacity: 1; transform: translate(-50%, -22px) scale(1.18) rotate(-8deg); }
+  100% { opacity: 0; transform: translate(-50%, -40px) scale(0.85) rotate(12deg); }
+}
+
+@keyframes keebRecoil {
+  0% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(4px) scale(0.985); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes keebHit {
+  0%, 100% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+  20% { transform: translate3d(-6px, 2px, 0); filter: brightness(1.45); }
+  45% { transform: translate3d(6px, -2px, 0); filter: brightness(1.25); }
+  70% { transform: translate3d(-3px, 1px, 0); filter: brightness(1.1); }
+}
+
+@keyframes ultSweep {
+  0% { opacity: 0; transform: translateX(-110%) skewX(-18deg); }
+  25% { opacity: 0.95; }
+  75% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateX(130%) skewX(-18deg); }
+}
+
+@keyframes faceOffSlideLeft {
+  0% { opacity: 0; transform: translateX(-36px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes faceOffSlideRight {
+  0% { opacity: 0; transform: translateX(36px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.acrylic-shield-sheen {
+  background-image: linear-gradient(
+    125deg,
+    rgba(140, 207, 138, 0.14) 0%,
+    rgba(255, 255, 255, 0.16) 35%,
+    rgba(140, 207, 138, 0.05) 55%,
+    rgba(255, 255, 255, 0.12) 85%,
+    rgba(140, 207, 138, 0.1) 100%
+  );
+}
+
+.animate-card-shake {
+  animation: cardShake 180ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-mega-shake {
+  animation: megaShake 280ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-float-hit {
+  animation: floatHit 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-hit-flash {
+  animation: hitFlash 180ms ease-out both;
+}
+
+.animate-keycap-pop {
+  animation: keycapPop 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-keeb-recoil {
+  animation: keebRecoil 130ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-keeb-hit {
+  animation: keebHit 220ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-ult-sweep {
+  animation: ultSweep 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-faceoff-left {
+  animation: faceOffSlideLeft 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-faceoff-right {
+  animation: faceOffSlideRight 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sparkBurst {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--spark-x, 120px), var(--spark-y, -40px)) scale(0.4); }
+}
+
+.animate-spark-burst {
+  animation: sparkBurst 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes keycapPopOff {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(calc(var(--pop-x, 16px) * 0.45), -26px) scale(1.18) rotate(calc(var(--pop-rot, 18deg) * 0.5));
+  }
+  75% {
+    opacity: 1;
+    transform: translate(var(--pop-x, 16px), 6px) scale(0.95) rotate(var(--pop-rot, 18deg));
+  }
+  100% {
+    opacity: 0.92;
+    transform: translate(var(--pop-x, 16px), 4px) scale(0.92) rotate(var(--pop-rot, 18deg));
+  }
+}
+
+.animate-keycap-popoff {
+  animation: keycapPopOff 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes packetSquash {
+  0% { transform: scale(1, 1); filter: brightness(1); }
+  25% { transform: scale(1.16, 0.82); filter: brightness(1.9); }
+  60% { transform: scale(0.88, 1.12); filter: brightness(1.35); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+
+.animate-packet-squash {
+  animation: packetSquash 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes streakPulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(245, 200, 76, 0); }
+  50% { box-shadow: 0 0 24px rgba(245, 200, 76, 0.65); }
+}
+
+.animate-streak-pulse {
+  animation: streakPulse 700ms ease-in-out 2;
+}
+
+@keyframes typoShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+.animate-typo-shake {
+  animation: typoShake 180ms ease-in-out both;
+}
+
+@keyframes shakeLight {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2px, 1px, 0); }
+  65% { transform: translate3d(2px, -1px, 0); }
+}
+
+@keyframes shakeHeavy {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 2px, 0); }
+  45% { transform: translate3d(5px, -2px, 0); }
+  70% { transform: translate3d(-3px, 1px, 0); }
+}
+
+.animate-shake-light {
+  animation: shakeLight 140ms ease-out both;
+}
+
+.animate-shake-heavy {
+  animation: shakeHeavy 220ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes keyLaserPulse {
+  0% { opacity: 1; }
+  65% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+
+.animate-key-laser {
+  animation: keyLaserPulse 120ms ease-out forwards;
+}
+
+@keyframes deskmatRainFall {
+  0% { opacity: 0; transform: translate3d(0, -18px, 0); }
+  20% { opacity: 0.36; }
+  85% { opacity: 0.28; }
+  100% { opacity: 0; transform: translate3d(-12px, 140px, 0); }
+}
+
+@keyframes deskmatPetalDrift {
+  0% { opacity: 0; transform: translate3d(-6px, -16px, 0) rotate(0deg); }
+  25% { opacity: 0.42; }
+  80% { opacity: 0.34; }
+  100% { opacity: 0; transform: translate3d(18px, 128px, 0) rotate(130deg); }
+}
+
+@keyframes deskmatTracePulse {
+  0%, 100% { opacity: 0.14; transform: scaleY(0.85); }
+  50% { opacity: 0.4; transform: scaleY(1.08); }
+}
+
+@keyframes deskmatEmberFloat {
+  0% { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.8); }
+  30% { opacity: 0.38; }
+  85% { opacity: 0.28; }
+  100% { opacity: 0; transform: translate3d(10px, -90px, 0) scale(1.1); }
+}
+
+.deskmat-particle-rain {
+  animation: deskmatRainFall 1.9s linear infinite;
+}
+
+.deskmat-particle-petal {
+  animation: deskmatPetalDrift 3.6s ease-in-out infinite;
+}
+
+.deskmat-particle-trace {
+  animation: deskmatTracePulse 2.4s ease-in-out infinite;
+}
+
+.deskmat-particle-ember {
+  animation: deskmatEmberFloat 2.9s ease-out infinite;
+}
+
+@keyframes feverPulse5x {
+  0%, 100% {
+    box-shadow: inset 0 0 26px rgba(87, 220, 224, 0.22);
+  }
+  50% {
+    box-shadow: inset 0 0 42px rgba(245, 200, 76, 0.34);
+  }
+}
+
+@keyframes feverPulse10x {
+  0%, 100% {
+    box-shadow: inset 0 0 36px rgba(245, 200, 76, 0.38), inset 0 0 12px rgba(87, 220, 224, 0.3);
+  }
+  50% {
+    box-shadow: inset 0 0 64px rgba(245, 200, 76, 0.62), inset 0 0 22px rgba(255, 85, 89, 0.38);
+  }
+}
+
+.fever-edge-5x {
+  animation: feverPulse5x 1.6s ease-in-out infinite;
+}
+
+.fever-edge-10x {
+  animation: feverPulse10x 1.05s ease-in-out infinite;
+}
+
+@keyframes ultBannerFlash {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.92);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.03);
+  }
+  20%, 82% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.97);
+  }
+}
+
+.animate-ult-banner {
+  animation: ultBannerFlash 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes beamSweepX {
+  0% {
+    opacity: 0.2;
+    transform: translate3d(-45%, 0, 0) scaleX(0.25);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(0%, 0, 0) scaleX(1.04);
+  }
+  85% {
+    opacity: 0.95;
+    transform: translate3d(18%, 0, 0) scaleX(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(40%, 0, 0) scaleX(1.12);
+  }
+}
+
+.animate-beam-sweep {
+  animation: beamSweepX 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes trackballSpinSweep {
+  0% {
+    transform: translate3d(-120px, 0, 0) rotate(0deg) scale(0.7);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(40px, 0, 0) rotate(360deg) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(260px, 0, 0) rotate(720deg) scale(1.0);
+    opacity: 0;
+  }
+}
+
+.animate-trackball-spin {
+  animation: trackballSpinSweep 380ms linear forwards;
+}
+
+/* PCB Conveyor Rails, Hazard Stripes & Combo Shatter VFX */
+@keyframes pcbConveyorFlowLeft {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-48px, 0, 0); }
+}
+
+@keyframes pcbConveyorFlowDown {
+  0% { transform: translate3d(0, -48px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.pcb-conveyor-flow-h {
+  animation: pcbConveyorFlowLeft 1.4s linear infinite;
+}
+
+.pcb-conveyor-flow-v {
+  animation: pcbConveyorFlowDown 1.4s linear infinite;
+}
+
+.hazard-stripes-crimson {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 85, 89, 0.24) 0px,
+    rgba(255, 85, 89, 0.24) 8px,
+    rgba(24, 12, 18, 0.18) 8px,
+    rgba(24, 12, 18, 0.18) 16px
+  );
+}
+
+@keyframes feverEdgeMembara {
+  0%, 100% {
+    box-shadow: inset 0 0 30px rgba(245, 200, 76, 0.28), inset 0 0 12px rgba(255, 145, 89, 0.28);
+  }
+  50% {
+    box-shadow: inset 0 0 54px rgba(255, 145, 89, 0.5), inset 0 0 20px rgba(245, 200, 76, 0.42);
+  }
+}
+
+@keyframes feverEdgeRainbowGold {
+  0%, 100% {
+    box-shadow: inset 0 0 42px rgba(245, 200, 76, 0.48), inset 0 0 18px rgba(87, 220, 224, 0.4);
+  }
+  33% {
+    box-shadow: inset 0 0 56px rgba(255, 112, 166, 0.5), inset 0 0 22px rgba(245, 200, 76, 0.52);
+  }
+  66% {
+    box-shadow: inset 0 0 56px rgba(92, 224, 164, 0.48), inset 0 0 22px rgba(169, 139, 239, 0.46);
+  }
+}
+
+.fever-edge-membara {
+  animation: feverEdgeMembara 1.25s ease-in-out infinite;
+}
+
+.fever-edge-rainbow {
+  animation: feverEdgeRainbowGold 1.35s ease-in-out infinite;
+}
+
+@keyframes comboShatterLeft {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1.04); }
+  25% { opacity: 1; transform: translate3d(-5px, -2px, 0) rotate(-6deg) scale(1.05); }
+  100% { opacity: 0; transform: translate3d(-14px, 12px, 0) rotate(-18deg) scale(0.84); }
+}
+
+@keyframes comboShatterRight {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1.04); }
+  25% { opacity: 1; transform: translate3d(5px, 2px, 0) rotate(6deg) scale(1.05); }
+  100% { opacity: 0; transform: translate3d(14px, 12px, 0) rotate(18deg) scale(0.84); }
+}
+
+@keyframes comboShardFall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate3d(var(--shard-x, 12px), var(--shard-y, 20px), 0) rotate(var(--shard-r, 120deg)) scale(0.45); }
+}
+
+@keyframes blindInkPulse {
+  0%, 100% { opacity: 0.32; transform: scale(0.96); }
+  50% { opacity: 0.45; transform: scale(1.04); }
+}
+
+@keyframes ultStampImpact {
+  0% { opacity: 0; transform: scale(1.16); }
+  35% { opacity: 1; transform: scale(0.98); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes laserRipple {
+  0% { opacity: 0.95; transform: scale(0.45); }
+  100% { opacity: 0; transform: scale(1.75); }
+}
+
+@keyframes keebWaveRipple {
+  0% { opacity: 0.9; transform: scale(0.35); stroke-width: 3.5; }
+  100% { opacity: 0; transform: scale(2.8); stroke-width: 0.8; }
+}
+
+@keyframes keebHammerStrike {
+  0% { transform: translateY(0) scaleY(1); }
+  35% { transform: translateY(-9px) scaleY(1.18); }
+  100% { transform: translateY(0) scaleY(1); }
+}
+
+@keyframes keebBellShake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-14deg); }
+  55% { transform: rotate(12deg); }
+  80% { transform: rotate(-6deg); }
+}
+
+@keyframes keebBridgePulse {
+  0% { offset-distance: 0%; opacity: 0.2; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0.15; }
+}
+
+.animate-combo-shatter-left {
+  animation: comboShatterLeft 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-combo-shatter-right {
+  animation: comboShatterRight 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-combo-shard {
+  animation: comboShardFall 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-blind-ink-pulse {
+  animation: blindInkPulse 1.6s ease-in-out infinite;
+}
+
+.animate-ult-stamp {
+  transform-origin: 300px 130px;
+  animation: ultStampImpact 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-laser-ripple {
+  animation: laserRipple 140ms ease-out forwards;
+}
+
+.keeb-wave-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: keebWaveRipple 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.keeb-hammer-strike {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: keebHammerStrike 130ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.keeb-bell-shake {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: keebBellShake 240ms ease-in-out both;
+}
+
+.keeb-bridge-pulse {
+  offset-path: path('M 168 42 Q 200 10 232 42');
+  animation: keebBridgePulse 380ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-card-shake,
+  .animate-mega-shake,
+  .animate-float-hit,
+  .animate-hit-flash,
+  .animate-keycap-pop,
+  .animate-keycap-popoff,
+  .animate-packet-squash,
+  .animate-streak-pulse,
+  .animate-typo-shake,
+  .animate-shake-light,
+  .animate-shake-heavy,
+  .animate-key-laser,
+  .animate-laser-ripple,
+  .animate-keeb-recoil,
+  .animate-keeb-hit,
+  .animate-ult-sweep,
+  .animate-ult-banner,
+  .animate-beam-sweep,
+  .animate-trackball-spin,
+  .animate-ult-stamp,
+  .animate-faceoff-left,
+  .animate-faceoff-right,
+  .animate-spark-burst,
+  .animate-combo-shatter-left,
+  .animate-combo-shatter-right,
+  .animate-combo-shard,
+  .animate-blind-ink-pulse,
+  .pcb-conveyor-flow-h,
+  .pcb-conveyor-flow-v,
+  .deskmat-particle-rain,
+  .deskmat-particle-petal,
+  .deskmat-particle-trace,
+  .deskmat-particle-ember,
+  .fever-edge-5x,
+  .fever-edge-10x,
+  .fever-edge-membara,
+  .fever-edge-rainbow,
+  .keeb-wave-ripple,
+  .keeb-hammer-strike,
+  .keeb-bell-shake,
+  .keeb-bridge-pulse {
+    animation: none !important;
+  }
+}

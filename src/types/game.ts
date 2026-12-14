@@ -1,0 +1,614 @@
+export type GameState =
+  | 'STATE_MENU'
+  | 'STATE_SOLO_SETUP'
+  | 'STATE_SETTINGS'
+  | 'STATE_TUTORIAL'
+  | 'STATE_MATCHMAKING'
+  | 'STATE_FACEOFF'
+  | 'STATE_BATTLE'
+  | 'STATE_RESULT'
+  | 'STATE_COLLECTION'
+  | 'STATE_LAN_LOBBY'
+  | 'STATE_PROFILE';
+
+export type GameMode =
+  | 'pvp_duel'
+  | 'solo_roguelike'
+  | 'lan_duel'
+  | 'team_2v2'
+  | 'lan_2v2'
+  | 'ranked_1v1';
+
+export type LayoutMode = 'vertical' | 'horizontal';
+
+export type RoundOption = number; // 0 = Endless Survival, 1..10 = Custom Win Target
+
+export type LeagueId = 'beginner' | 'standard' | 'pro';
+
+export type Language = 'id' | 'en';
+
+export type BgmPreset =
+  | 'lofi_warnet'
+  | 'arcade_16bit'
+  | 'synthwave_cyber'
+  | 'asmr_only';
+
+export type SwitchSoundProfile =
+  | 'linear_red'
+  | 'tactile_brown'
+  | 'clicky_blue'
+  | 'typewriter_classic';
+
+export type KeyboardShapeId =
+  | 'typewriter_mansion'
+  | 'typewriter_vintage'
+  | 'maltron_3d'
+  | 'ergo_wave'
+  | 'true_split'
+  | 'oled_65'
+  | 'calculator';
+
+export type KeyboardCharacterId =
+  | 'gaming_65_oled'
+  | 'true_split_rgb'
+  | 'ergo_wave'
+  | 'maltron_3d'
+  | 'retro_typewriter_1985'
+  | 'antique_typewriter_1910'
+  | 'calc_2005';
+
+export type LaneType = 'MAIN' | 'SIDE' | 'DEFENSE';
+
+export type WordTier = 'short' | 'standard' | 'complex' | 'giant' | 'palindrome';
+
+export type KeycapEnhancementId =
+  | 'gold'
+  | 'glass'
+  | 'steel'
+  | 'ceramic'
+  | 'bandaged'
+  | 'soaked';
+
+export type ORingClipId = 'red' | 'blue' | 'black' | 'gold';
+
+export type DisruptionType = 'blind_spot' | 'overheat' | 'glare';
+
+export type BossBlindId =
+  | 'rattling_spacebar'
+  | 'cat_on_keeb'
+  | 'the_coda'
+  | 'lamp_flicker'
+  | 'kopi_tumpah'
+  | 'overheat_boss';
+
+export type SkinTrailStyle = 'bolt' | 'petal' | 'spark' | 'ink' | 'gold';
+
+export type SkinId =
+  | 'retro_beige'
+  | 'cyberpunk_neon'
+  | 'sakura_pastel'
+  | 'industrial_metal'
+  | 'gold_edition'
+  | 'bubblegum'
+  | 'save_room_typewriter'
+  | 'ibm_model_m'
+  | 'warnet_2008'
+  | 'kalkulator_raksasa'
+  | 'noir_keeb'
+  | 'keychron_88'
+  | 'oled_aurora'
+  | 'split_glacier'
+  | 'maltron_emerald'
+  | 'vintage_cobalt_1985'
+  | 'mansion_mahogany_1910'
+  | 'mansion_ivory_brass'
+  | 'calc_solar_mint'
+  | 'calc_clear_90s'
+  | 'ergo_botanical';
+
+export type ArenaBackgroundId =
+  | 'cutting_mat_senja'
+  | 'marmer_zamrud'
+  | 'marmer_tembaga'
+  | 'marmer_emas'
+  | 'topografi_kontur'
+  | 'terrazzo_kafe'
+  | 'ombak_ukiyoe'
+  | 'synthwave_horizon'
+  | 'warnet_2005'
+  | 'save_room_mansion'
+  | 'sakura_kelopak'
+  | 'sirkuit_emas'
+  | 'glasspad_frost'
+  | 'komik_manga'
+  | 'hutan_pixel'
+  | 'cetak_biru_switch';
+
+export type DeskmatMaterialArchetype = 'balanced' | 'speed' | 'control' | 'heavy';
+
+export interface DeskmatMaterialMods {
+  archetype: DeskmatMaterialArchetype;
+  jurusGainMult: number;
+  shieldCapMult: number;
+  serangCooldownDeltaMs: number;
+  longWordDmgMult: number;
+  cashPerPhaseBonus: number;
+  mainHpMult: number;
+}
+
+export interface ArenaBackground {
+  id: ArenaBackgroundId;
+  name: Record<Language, string>;
+  tagline: Record<Language, string>;
+  cost: number; // 0 = default unlocked
+  cssClass: string;
+  previewColor: string;
+  accentColor: string;
+  material: DeskmatMaterialArchetype;
+  materialLabel: Record<Language, string>;
+  materialEffect: Record<Language, string>;
+  materialMods: DeskmatMaterialMods;
+}
+
+export interface KeyboardSkinVfx {
+  accentColor: string;
+  trailStyle: SkinTrailStyle;
+}
+
+export interface KeyboardSkin {
+  id: SkinId;
+  ownerCharacterId: KeyboardCharacterId;
+  characterId: KeyboardCharacterId;
+  name: string;
+  tagline: string;
+  cost: number; // 0 = free starter; >0 = Koin Bengkel; -1 = promo code only
+  promoCode?: string;
+  recommendedSwitch?: SwitchSoundProfile;
+  caseBg: string;
+  caseBorder: string;
+  plateBg: string;
+  alphaKeyBg: string;
+  alphaKeyText: string;
+  modKeyBg: string;
+  modKeyText: string;
+  accentKeyBg: string;
+  accentKeyText: string;
+  underglowColor: string;
+  deskmatAccent: string;
+  finisherColor: string;
+  vfx: KeyboardSkinVfx;
+}
+
+export interface KeyboardCharacter {
+  id: KeyboardCharacterId;
+  name: string;
+  isStarter?: boolean;
+  cost: number; // 0 = starter, >0 = Koin Bengkel
+  promoCode?: string;
+  skinId: SkinId;
+  shape: KeyboardShapeId;
+  spritePath?: string;
+  switchName: string;
+  switchFreqLabel: string;
+  switchProfile: SwitchSoundProfile;
+  traitTitle: Record<Language, string>;
+  traitDesc: Record<Language, string>;
+  pros: Record<Language, string>;
+  cons: Record<Language, string>;
+  shotStyle: Record<Language, string>;
+  shieldName: Record<Language, string>;
+}
+
+export interface PlayerProfile {
+  xp: number;
+  level: number;
+  keebCoins: number;
+  unlockedCharacters: KeyboardCharacterId[];
+  equippedCharacter: KeyboardCharacterId;
+  equippedSkinId?: SkinId;
+  equippedSkinByCharacter?: Partial<Record<KeyboardCharacterId, SkinId>>;
+  equippedBackgroundId?: ArenaBackgroundId;
+  unlockedSkins: SkinId[];
+  unlockedBackgrounds: ArenaBackgroundId[];
+  claimedCodes: string[];
+  discoveredItems: string[];
+  discoveredMerges: string[];
+  bestDuelDamage: number;
+  bestEndlessStage: number;
+  bestWpm: number;
+  totalWins: number;
+  lang?: Language;
+  layoutMode?: LayoutMode;
+  bgmPreset: BgmPreset;
+  bgmVolume: number; // 0..100
+  sfxVolume: number; // 0..100
+  dailyMissionsDate?: string;
+  dailyMissions?: DailyMission[];
+  dailyRerollsLeft?: number;
+  matchHistory?: MatchHistoryEntry[];
+  dailyBestDate?: string;
+  dailyBestStage?: number;
+  dailyBestWpm?: number;
+  rankPoints?: number;
+  username?: string;
+  avatarId?: 'cat_cool' | 'cat_happy' | 'penguin_king' | 'cat_sad';
+  avatarVariant?: 'cat_cool' | 'cat_happy' | 'penguin_king' | 'cat_sad';
+  title?: string;
+  titleId?: string;
+  rankedWins?: number;
+  rankedLosses?: number;
+  updatedAt?: number;
+}
+
+export type DailyMissionKind =
+  | 'words_completed'
+  | 'clean_words'
+  | 'hybrid_merges'
+  | 'damage_dealt'
+  | 'parries'
+  | 'jurus_used'
+  | 'stages_cleared'
+  | 'best_match_wpm'
+  | 'high_accuracy_match';
+
+export interface DailyMission {
+  id: string;
+  templateId: string;
+  kind: DailyMissionKind;
+  target: number;
+  progress: number;
+  rewardCoins: number;
+  completed: boolean;
+  claimed: boolean;
+  title: Record<Language, string>;
+}
+
+export interface MatchHistoryEntry {
+  id: string;
+  playedAt: number;
+  mode: GameMode;
+  league: LeagueId;
+  won: boolean;
+  avgWpm: number;
+  accuracy: number;
+  totalDamageDealt: number;
+  roundsWon: number;
+  isDailyRun?: boolean;
+  dailySeed?: string;
+}
+
+export type SoloContractId =
+  | 'heavy_bunker'
+  | 'glass_overdrive'
+  | 'macro_tempo'
+  | 'mirror_artisan'
+  | 'scholar_typebar'
+  | 'bengkel_investor'
+  | 'perk_glass_pack'
+  | 'perk_rare_artisan'
+  | 'perk_full_repair';
+
+export interface SoloContractDef {
+  id: SoloContractId;
+  name: Record<Language, string>;
+  tag: Record<Language, string>;
+  accentColor: string;
+  upside: Record<Language, string>;
+  tradeoff: Record<Language, string>;
+  maxHpBonusPct?: number;
+  cashBonus?: number;
+  serangCooldownDeltaMs?: number;
+  serangDmgMult?: number;
+  jurusDmgMult?: number;
+  rivalHpBonusPct?: number;
+  jurusGainMult?: number;
+  extraFlushes?: number;
+  parryReflectBonus?: number;
+  startingShieldBonus?: number;
+  longWordDmgMult?: number;
+  shortWordDmgMult?: number;
+  freeGlassWords?: number;
+  freeRareSkill?: boolean;
+  freeFullRepairPct?: number;
+}
+
+export type SkillCategory =
+  | 'SWITCH'
+  | 'MOD_PCB'
+  | 'AKSESORI'
+  | 'MOD_KEYCAP'
+  | 'HYBRID';
+
+export type SkillRarity =
+  | 'BIASA'
+  | 'JARANG'
+  | 'LANGKA'
+  | 'HYBRID'
+  | 'LEGENDARIS';
+
+export interface ArtisanItem {
+  id: string;
+  name: string;
+  category: SkillCategory;
+  rarity: SkillRarity;
+  cost: number;
+  description: Record<Language, string>;
+  badgeCode: string;
+  accentColor: string;
+}
+
+export interface MergeRecipe {
+  id: string;
+  ingredientA: string;
+  ingredientB: string;
+  resultId: string;
+  result: ArtisanItem;
+}
+
+export interface KeycapEnhancement {
+  id: KeycapEnhancementId;
+  name: string;
+  cost: number;
+  description: Record<Language, string>;
+  color: string;
+  shortTag: string;
+}
+
+export interface ORingClip {
+  id: ORingClipId;
+  name: string;
+  cost: number;
+  description: Record<Language, string>;
+  color: string;
+  shortTag: string;
+}
+
+export interface BossBlind {
+  id: BossBlindId;
+  name: string;
+  description: Record<Language, string>;
+  badge: string;
+}
+
+export interface WordEntry {
+  word: string;
+  tier: WordTier;
+  tags: ('defense' | 'side' | 'tech' | 'palindrome')[];
+}
+
+export interface WordCard {
+  uid: string;
+  word: string;
+  tier: WordTier;
+  enhancement: KeycapEnhancementId | null;
+  clip: ORingClipId | null;
+  debuffed?: boolean;
+}
+
+export interface ActiveDisruption {
+  type: DisruptionType;
+  expiresAt: number;
+  targetLetters?: string[];
+}
+
+export interface Projectile {
+  id: string;
+  source: 'player' | 'rival';
+  lane: LaneType;
+  word: string;
+  damage: number;
+  guardBreakMultiplier: number;
+  disruption?: DisruptionType;
+  createdAt: number;
+  arrivalAt: number;
+  parried?: boolean;
+  color: string;
+}
+
+export interface FloatingHit {
+  id: string;
+  target: 'player' | 'rival';
+  text: string;
+  subtext?: string;
+  color: string;
+  isMega?: boolean;
+}
+
+export interface CombatFeedEntry {
+  id: string;
+  text: string;
+  tone: 'player' | 'rival' | 'parry' | 'system' | 'disruption';
+}
+
+export interface ShopSlot {
+  id: string;
+  kind: 'artisan' | 'word_pack' | 'enhancement' | 'clip' | 'trim';
+  price: number;
+  sold: boolean;
+  artisan?: ArtisanItem;
+  wordCards?: WordCard[];
+  enhancement?: KeycapEnhancement;
+  clip?: ORingClip;
+}
+
+export interface RoundSummary {
+  round: number;
+  won: boolean;
+  reason: 'KO' | 'TIMER_HP' | 'TIMER_DAMAGE' | 'LOSS_KO' | 'LOSS_TIMER' | 'SURRENDER';
+  playerHpLeft: number;
+  rivalHpLeft: number;
+  damageDealt: number;
+  wordsCompleted: number;
+  parries: number;
+  avgWpm: number;
+  accuracy: number;
+  biggestHit: number;
+  cashEarned: number;
+  goldBonus: number;
+  interestEarned: number;
+  brokenItems: string[];
+  streakBonusCoins?: number;
+  maxStreakTier?: number;
+  jurusUsed?: number;
+  cleanWordsCompleted?: number;
+  mergesDone?: number;
+}
+
+export interface MatchStats {
+  mode: GameMode;
+  league: LeagueId;
+  totalRounds: number;
+  won: boolean;
+  roundsWon: number;
+  roundsLost: number;
+  totalDamageDealt: number;
+  avgWpm: number;
+  accuracy: number;
+  biggestHit: number;
+  totalParries: number;
+  coinsEarned: number;
+  streakBonusCoins?: number;
+  dailyMissionCoins?: number;
+  xpEarned: number;
+  newlyDiscoveredItems?: string[];
+  isDailyRun?: boolean;
+  dailySeed?: string;
+  contractsTaken?: SoloContractId[];
+  cleanWordsCompleted?: number;
+  mergesDone?: number;
+  roundHistory: RoundSummary[];
+  rankBefore?: number;
+  rankAfter?: number;
+  rankDelta?: number;
+  rankBonusReason?: 'ko' | 'accuracy' | 'membran_shield' | null;
+  rankedOpponentName?: string;
+  rankedOpponentRp?: number;
+}
+
+export interface RankedOpponent {
+  name: string;
+  rp: number;
+  characterId: KeyboardCharacterId;
+  skinId: SkinId;
+  backgroundId: ArenaBackgroundId;
+  targetWpm: number;
+  league: LeagueId;
+}
+
+export interface HighScoreRecord {
+  bestDuelDamage: number;
+  bestEndlessStage: number;
+  bestWpm: number;
+  totalWins: number;
+}
+
+export type QuickbuyItem =
+  | { id: string; kind: 'artisan'; price: number; artisan: ArtisanItem }
+  | { id: string; kind: 'repair'; price: number }
+  | { id: string; kind: 'word_pack'; price: number; wordCards: WordCard[] }
+  | { id: string; kind: 'enhancement'; price: number; enhancement: KeycapEnhancement }
+  | { id: string; kind: 'clip'; price: number; clip: ORingClip };
+
+export type LanEmoteId = 'gg' | 'fast' | 'ouch' | 'wink';
+
+export interface LanEmoteDef {
+  id: LanEmoteId;
+  hotkey: string;
+  label: Record<Language, string>;
+  variant: 'cat_happy' | 'cat_cool' | 'cat_sad' | 'cat_stretch';
+  color: string;
+}
+
+export const LAN_EMOTES: LanEmoteDef[] = [
+  {
+    id: 'gg',
+    hotkey: 'F1',
+    label: { id: 'MANTAP!', en: 'GG!' },
+    variant: 'cat_happy',
+    color: '#8CCF8A',
+  },
+  {
+    id: 'fast',
+    hotkey: 'F2',
+    label: { id: 'GAS!', en: 'GAS!' },
+    variant: 'cat_cool',
+    color: '#57DCE0',
+  },
+  {
+    id: 'ouch',
+    hotkey: 'F3',
+    label: { id: 'WADUH!', en: 'WHOA!' },
+    variant: 'cat_sad',
+    color: '#FF5559',
+  },
+  {
+    id: 'wink',
+    hotkey: 'F4',
+    label: { id: 'AWAS!', en: 'WATCH OUT!' },
+    variant: 'cat_stretch',
+    color: '#F5C84C',
+  },
+];
+
+export type LanAvatarId = 'cat_cool' | 'cat_happy' | 'penguin_king' | 'cat_sad';
+
+export interface LanRoomParticipant {
+  id: string;
+  name: string;
+  username?: string;
+  avatarId?: LanAvatarId;
+  title?: string;
+  level?: number;
+  rankPoints?: number;
+  bestWpm?: number;
+  totalWins?: number;
+  team: 'aqua' | 'coral';
+  slotIndex: number; // 0=P1 Aqua, 1=P2 Aqua, 2=R1 Coral, 3=R2 Coral
+  ready: boolean;
+  characterId?: KeyboardCharacterId;
+  skinId?: SkinId;
+  backgroundId?: ArenaBackgroundId;
+}
+
+export interface LanRoomConfig {
+  roomCode: string;
+  role: 'host' | 'guest';
+  teamMode?: '1v1' | '2v2';
+  myTeam?: 'aqua' | 'coral';
+  mySlotIndex?: number;
+  league: LeagueId;
+  lang: Language;
+  totalRounds: RoundOption;
+  opponentName: string;
+  opponentAvatarId?: LanAvatarId;
+  opponentTitle?: string;
+  opponentLevel?: number;
+  opponentRankPoints?: number;
+  opponentBestWpm?: number;
+  opponentTotalWins?: number;
+  opponentCharacterId?: KeyboardCharacterId;
+  opponentSkinId?: SkinId;
+  opponentBackgroundId?: ArenaBackgroundId;
+  partnerName?: string;
+  partnerAvatarId?: LanAvatarId;
+  partnerTitle?: string;
+  partnerLevel?: number;
+  partnerRankPoints?: number;
+  partnerBestWpm?: number;
+  partnerTotalWins?: number;
+  partnerCharacterId?: KeyboardCharacterId;
+  partnerSkinId?: SkinId;
+  partnerBackgroundId?: ArenaBackgroundId;
+  rival2Name?: string;
+  rival2AvatarId?: LanAvatarId;
+  rival2Title?: string;
+  rival2Level?: number;
+  rival2RankPoints?: number;
+  rival2BestWpm?: number;
+  rival2TotalWins?: number;
+  rival2CharacterId?: KeyboardCharacterId;
+  rival2SkinId?: SkinId;
+  rival2BackgroundId?: ArenaBackgroundId;
+  participants?: LanRoomParticipant[];
+}
+

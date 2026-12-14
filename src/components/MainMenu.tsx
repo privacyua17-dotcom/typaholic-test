@@ -1,0 +1,986 @@
+import React, { useEffect, useState } from 'react';
+import { KEYBOARD_CHARACTERS, KEYBOARD_SKINS } from '../data/catalog';
+import { getDeskmatById } from '../data/deskmats';
+import {
+  DEFAULT_RANK_POINTS,
+  getNextRankedTier,
+  getRankedTier,
+  getTierProgressPct,
+} from '../data/ranked';
+import { soundEngine } from '../engine/audio';
+import {
+  ArenaBackgroundId,
+  KeyboardCharacterId,
+  Language,
+  PlayerProfile,
+  SkinId,
+} from '../types/game';
+import { MascotPixel, TypaholicLogoPixel } from './BrandAndVfxAssets';
+import { DeskmatArtOverlay } from './DeskmatArtOverlay';
+import { KeyboardVisual } from './KeyboardVisual';
+import { WpmSparkline } from './WpmSparkline';
+import { RankEmblemArt } from './assets/RankEmblemArt';
+import {
+  anyModalOpen,
+  isTextInputElement,
+  isTopModal,
+  popModal,
+  pushModal,
+} from '../utils/inputGuard';
+import {
+  BookOpen,
+  CalendarCheck,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  HelpCircle,
+  History,
+  Play,
+  RefreshCw,
+  Settings,
+  ShoppingBag,
+  Swords,
+  Wifi,
+  X,
+} from 'lucide-react';
+
+interface MainMenuProps {
+  lang: Language;
+  characterId: KeyboardCharacterId;
+  skinId: SkinId;
+  backgroundId: ArenaBackgroundId;
+  profile: PlayerProfile;
+  onSelectCharacter: (id: KeyboardCharacterId) => void;
+  onSelectBackground: (id: ArenaBackgroundId) => void;
+  onRerollDailyMission: (missionId: string) => void;
+  onOpenRanked: () => void;
+  onOpenProfile: () => void;
+  onOpenSoloSetup: () => void;
+  onOpenLanLobby: () => void;
+  onOpenCollection: (tab: 'characters' | 'backgrounds' | 'promo') => void;
+  onOpenTutorial: () => void;
+  onOpenCompendium: () => void;
+  onOpenSettings: () => void;
+}
+
+export const MainMenu: React.FC<MainMenuProps> = ({
+  lang,
+  characterId,
+  skinId,
+  backgroundId,
+  profile,
+  onSelectCharacter,
+  onSelectBackground,
+  onRerollDailyMission,
+  onOpenRanked,
+  onOpenProfile,
+  onOpenSoloSetup,
+  onOpenLanLobby,
+  onOpenCollection,
+  onOpenTutorial,
+  onOpenCompendium,
+  onOpenSettings,
+}) => {
+  const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set());
+  const [missionsDrawerOpen, setMissionsDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!missionsDrawerOpen) return;
+    pushModal('missions-history-modal');
+    const onEsc = (e: KeyboardEvent) => {
+      if (!isTopModal('missions-history-modal')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        soundEngine.playKeystroke(0);
+        setMissionsDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      popModal('missions-history-modal');
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [missionsDrawerOpen]);
+
+  const dailyMissions = profile.dailyMissions || [];
+  const completedMissionsCount = dailyMissions.filter((m) => m.completed).length;
+  const rerollsLeft = profile.dailyRerollsLeft ?? 0;
+  const matchHistory = profile.matchHistory || [];
+
+  const activeDeskmat = getDeskmatById(backgroundId);
+  const activeChar =
+    KEYBOARD_CHARACTERS.find((c) => c.id === characterId) || KEYBOARD_CHARACTERS[0];
+  const activeSkin =
+    KEYBOARD_SKINS.find(
+      (s) => s.id === skinId && s.ownerCharacterId === activeChar.id
+    ) ||
+    KEYBOARD_SKINS.find((s) => s.id === activeChar.skinId) ||
+    KEYBOARD_SKINS[0];
+
+  const ownedCharacters =
+    profile.unlockedCharacters.length > 0
+      ? profile.unlockedCharacters
+      : [activeChar.id];
+  const ownedBackgrounds =
+    profile.unlockedBackgrounds.length > 0
+      ? profile.unlockedBackgrounds
+      : [activeDeskmat.id];
+
+  const xpNeeded = Math.max(100, profile.level * 100);
+  const xpPct = Math.min(100, Math.round((profile.xp / xpNeeded) * 100));
+  const bestStage = profile.bestEndlessStage || 0;
+  const rankPoints = profile.rankPoints ?? DEFAULT_RANK_POINTS;
+  const rankTier = getRankedTier(rankPoints);
+  const nextTier = getNextRankedTier(rankPoints);
+  const tierProgressPct = getTierProgressPct(rankPoints);
+  const avatarVariant = profile.avatarId || profile.avatarVariant || 'cat_cool';
+  const username = profile.username || 'Montir Keeb';
+
+  const cycleCharacter = (dir: -1 | 1) => {
+    soundEngine.unlock();
+    soundEngine.playKeystroke(2);
+    if (ownedCharacters.length <= 1) {
+      onOpenCollection('characters');
+      return;
+    }
+    const idx = Math.max(0, ownedCharacters.indexOf(activeChar.id));
+    const nextIdx = (idx + dir + ownedCharacters.length) % ownedCharacters.length;
+    onSelectCharacter(ownedCharacters[nextIdx]);
+  };
+
+  const cycleBackground = (dir: -1 | 1) => {
+    soundEngine.unlock();
+    soundEngine.playKeystroke(3);
+    if (ownedBackgrounds.length <= 1) {
+      onOpenCollection('backgrounds');
+      return;
+    }
+    const idx = Math.max(0, ownedBackgrounds.indexOf(activeDeskmat.id));
+    const nextIdx = (idx + dir + ownedBackgrounds.length) % ownedBackgrounds.length;
+    onSelectBackground(ownedBackgrounds[nextIdx]);
+  };
+
+  const triggerTestKey = (k: string) => {
+    soundEngine.unlock();
+    const sw = activeChar.switchProfile;
+    if (k === ' ' || k === 'SPACE') {
+      if (sw === 'typewriter_classic') {
+        soundEngine.playCarriageDing();
+      } else {
+        soundEngine.playKeystroke(4, sw);
+      }
+    } else {
+      soundEngine.playKeystroke(Math.floor(Math.random() * 6), sw);
+    }
+    const upper = k.toUpperCase();
+    setPressedKeys(new Set([upper]));
+    setTimeout(() => setPressedKeys(new Set()), 110);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (anyModalOpen() || isTextInputElement(document.activeElement)) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '1' || e.key === 'Enter') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(1);
+        onOpenRanked();
+        return;
+      }
+      if (e.key === '2') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(2);
+        onOpenSoloSetup();
+        return;
+      }
+      if (e.key === '3') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(3);
+        onOpenLanLobby();
+        return;
+      }
+      if (e.key === '4') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(4);
+        onOpenCollection('characters');
+        return;
+      }
+      if (e.key === '5') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(5);
+        onOpenTutorial();
+        return;
+      }
+      if (e.key === '6' || e.key === '?' || e.key === '/' || e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(2);
+        onOpenCompendium();
+        return;
+      }
+      if (e.key === '7') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(5);
+        onOpenSettings();
+        return;
+      }
+      if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(2);
+        setMissionsDrawerOpen(true);
+        return;
+      }
+
+      if (/^[a-zA-Z ]$/.test(e.key)) {
+        if (e.key === ' ') e.preventDefault();
+        triggerTestKey(e.key);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  return (
+    <div
+      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 py-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center overflow-x-hidden`}
+    >
+      {/* Live Equipped Deskmat Edge Art Backdrop + Soft Readability Veil */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        <div className="absolute inset-0 bg-black/25" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-[1180px] space-y-3.5">
+        {/* Top Strip: Clickable Profile Pill + Koin Bengkel + Best Endless */}
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#3A3A4E]/80 pb-2.5">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="group inline-flex items-center gap-3 rounded-xl border-[3px] border-[#181822] bg-[#20202C]/95 px-3.5 py-2 keeb-shadow-sm hover:-translate-y-0.5 hover:border-[#57DCE0] transition-all cursor-pointer"
+          >
+            <div className="h-9 w-9 rounded-lg border-2 border-[#181822] bg-[#141622] flex items-center justify-center shrink-0">
+              <MascotPixel variant={avatarVariant} size={28} />
+            </div>
+            <div className="text-left min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-display text-sm font-extrabold text-white truncate max-w-[140px]">
+                  {username}
+                </span>
+                <span
+                  className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[9px] tabular-nums"
+                  style={{
+                    backgroundColor: rankTier.bgColor,
+                    color: rankTier.color,
+                    borderColor: rankTier.borderColor,
+                  }}
+                >
+                  <RankEmblemArt tierId={rankTier.id} size={14} />
+                  <span>
+                    {rankTier.shortLabel} · {rankPoints} RP
+                  </span>
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-2 font-mono-keeb text-[10px] tabular-nums">
+                <span className="font-pixel text-[#57DCE0]">Lv.{profile.level}</span>
+                <div className="w-20 h-2 rounded-sm bg-[#12141E] overflow-hidden border border-[#181822]">
+                  <div className="h-full bg-[#8CCF8A]" style={{ width: `${xpPct}%` }} />
+                </div>
+                <span className="text-[#F4EBDD]/70">
+                  {profile.xp}/{xpNeeded} EXP
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#F4EBDD]/50 group-hover:text-[#57DCE0] shrink-0" />
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2.5 font-mono-keeb text-xs tabular-nums">
+            <div className="rounded-xl border-2 border-[#181822] bg-[#20202C]/95 px-3.5 py-2 font-extrabold text-[#F5C84C] keeb-shadow-sm">
+              🪙 {profile.keebCoins}{' '}
+              <span>{lang === 'id' ? 'Koin Bengkel' : 'Workshop Coins'}</span>
+            </div>
+            <div className="rounded-xl border-2 border-[#181822] bg-[#20202C]/95 px-3.5 py-2 font-bold text-[#F4EBDD] keeb-shadow-sm">
+              {lang === 'id'
+                ? `Best Endless: Tahap ${bestStage}`
+                : `Best Endless: Stage ${bestStage}`}
+            </div>
+          </div>
+        </header>
+
+        {/* Asymmetric Bento Row 1: Primary Play Anchors (5 / 4 / 3 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          {/* [1] RANKED 1v1 (5 cols — Featured Anchor with Emblem + RP Progress Bar) */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.playKeystroke(1);
+              onOpenRanked();
+            }}
+            className="lg:col-span-5 rounded-2xl border-[3px] px-4 py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2.5"
+            style={{
+              backgroundColor: rankTier.bgColor,
+              borderColor: rankTier.borderColor,
+            }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-14 w-14 rounded-xl border-2 border-[#181822] bg-[#141622]/90 flex items-center justify-center shrink-0">
+                  <RankEmblemArt tierId={rankTier.id} size={46} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-5 px-1.5 items-center justify-center rounded border border-[#181822] bg-[#FF70A6] font-pixel text-[9px] text-[#181822]">
+                      [1]
+                    </span>
+                    <span className="font-pixel text-xs sm:text-sm text-white truncate">
+                      RANKED 1V1
+                    </span>
+                  </div>
+                  <div
+                    className="font-display text-base font-extrabold mt-0.5 truncate tabular-nums"
+                    style={{ color: rankTier.color }}
+                  >
+                    {rankTier.name} · {rankPoints} RP
+                  </div>
+                  <div className="font-mono-keeb text-[10px] text-[#F4EBDD]/75 truncate">
+                    {lang === 'id'
+                      ? 'FT2 Kompetitif · 0% Stat Skin · Murni Skill'
+                      : 'FT2 Competitive · 0% Skin Stats · Pure Skill'}
+                  </div>
+                </div>
+              </div>
+              <Swords className="w-5 h-5 shrink-0" style={{ color: rankTier.color }} />
+            </div>
+
+            {/* Next Tier RP Progress Bar */}
+            <div className="space-y-1 pt-0.5">
+              <div className="flex items-center justify-between font-mono-keeb text-[10px] text-[#F4EBDD]/80 tabular-nums">
+                <span>{rankTier.shortLabel}</span>
+                <span>
+                  {nextTier
+                    ? lang === 'id'
+                      ? `${nextTier.minRp - rankPoints} RP ke ${nextTier.name}`
+                      : `${nextTier.minRp - rankPoints} RP to ${nextTier.name}`
+                    : lang === 'id'
+                    ? 'Tier Puncak Tercapai!'
+                    : 'Top Tier Reached!'}
+                </span>
+              </div>
+              <div className="relative h-2.5 rounded-md border border-[#181822] bg-[#12141E] overflow-hidden">
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{ width: `${tierProgressPct}%`, backgroundColor: rankTier.color }}
+                />
+                <div className="absolute inset-0 hp-segments pointer-events-none" />
+              </div>
+            </div>
+          </button>
+
+          {/* [2] PETUALANGAN & LATIHAN (4 cols — Solo & Practice Setup) */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.playKeystroke(2);
+              onOpenSoloSetup();
+            }}
+            className="lg:col-span-4 rounded-2xl border-[3px] border-[#181822] bg-[#F5C84C] text-[#181822] px-4 py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#F5C84C] shrink-0">
+                2
+              </span>
+              <Play className="w-5 h-5 shrink-0 mt-0.5" />
+            </div>
+            <div>
+              <div className="font-pixel text-xs sm:text-[13px] leading-snug">
+                {lang === 'id' ? 'PETUALANGAN & LATIHAN' : 'ADVENTURE & PRACTICE'}
+              </div>
+              <div className="text-[11px] font-bold opacity-85 mt-1 leading-snug">
+                {lang === 'id'
+                  ? 'Endless Bengkel · Duel Bot 1v1 · Tim 2v2 · Run Harian'
+                  : 'Endless Workshop · 1v1 Bot Duel · 2v2 Squad · Daily Run'}
+              </div>
+            </div>
+          </button>
+
+          {/* [3] MAIN BARENG (3 cols — Online/LAN 1v1 & 2v2) */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.playKeystroke(3);
+              onOpenLanLobby();
+            }}
+            className="lg:col-span-3 rounded-2xl border-[3px] border-[#181822] bg-[#57DCE0] text-[#181822] px-4 py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#57DCE0] shrink-0">
+                3
+              </span>
+              <Wifi className="w-5 h-5 shrink-0 mt-0.5" />
+            </div>
+            <div>
+              <div className="font-pixel text-xs sm:text-[13px] leading-snug">
+                {lang === 'id' ? 'MAIN BARENG' : 'MULTIPLAYER'}
+              </div>
+              <div className="text-[11px] font-bold opacity-85 mt-1 leading-snug">
+                {lang === 'id'
+                  ? 'Online/LAN 1v1 & 2v2 · Kode Room'
+                  : 'Online/LAN 1v1 & 2v2 · Room Code'}
+              </div>
+            </div>
+          </button>
+        </div>
+
+        {/* Asymmetric Bento Row 2: Equal-Height Split (7 cols Showcase / 5 cols Utilities + Summary) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          {/* Left (7 cols): Live Deskmat + Large Interactive Showcase Keyboard + Quick Cycler Arrows */}
+          <div className="lg:col-span-7 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-4 sm:p-5 keeb-shadow-lg flex flex-col justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <TypaholicLogoPixel version="v0.7.0 // KEYCAP SIEGE" lang={lang} />
+
+              {/* Quick Cycle Owned Characters & Deskmats */}
+              <div className="flex flex-col gap-1.5 font-mono-keeb text-[10px]">
+                <div className="flex items-center justify-end gap-1.5">
+                  <span className="text-[#F5C84C] font-bold truncate max-w-[145px]">
+                    {activeChar.name}
+                  </span>
+                  <div className="inline-flex items-center rounded-lg border border-[#181822] bg-[#141622] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => cycleCharacter(-1)}
+                      title={
+                        ownedCharacters.length > 1
+                          ? lang === 'id'
+                            ? 'Ganti Keyboard sebelumnya'
+                            : 'Previous Keyboard'
+                          : lang === 'id'
+                          ? 'Buka Toko Karakter'
+                          : 'Open Character Shop'
+                      }
+                      className="p-1 text-[#F4EBDD]/80 hover:text-[#F5C84C] cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="px-1 font-bold text-[#57DCE0] tabular-nums">
+                      {Math.max(0, ownedCharacters.indexOf(activeChar.id)) + 1}/
+                      {ownedCharacters.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => cycleCharacter(1)}
+                      title={
+                        ownedCharacters.length > 1
+                          ? lang === 'id'
+                            ? 'Ganti Keyboard berikutnya'
+                            : 'Next Keyboard'
+                          : lang === 'id'
+                          ? 'Buka Toko Karakter'
+                          : 'Open Character Shop'
+                      }
+                      className="p-1 text-[#F4EBDD]/80 hover:text-[#F5C84C] cursor-pointer"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5">
+                  <span className="text-[#8CCF8A] font-bold truncate max-w-[145px]">
+                    {activeDeskmat.name[lang]}
+                  </span>
+                  <div className="inline-flex items-center rounded-lg border border-[#181822] bg-[#141622] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => cycleBackground(-1)}
+                      title={
+                        ownedBackgrounds.length > 1
+                          ? lang === 'id'
+                            ? 'Ganti Deskmat sebelumnya'
+                            : 'Previous Deskmat'
+                          : lang === 'id'
+                          ? 'Buka Toko Deskmat'
+                          : 'Open Deskmat Shop'
+                      }
+                      className="p-1 text-[#F4EBDD]/80 hover:text-[#8CCF8A] cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="px-1 font-bold text-[#8CCF8A] tabular-nums">
+                      {Math.max(0, ownedBackgrounds.indexOf(activeDeskmat.id)) + 1}/
+                      {ownedBackgrounds.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => cycleBackground(1)}
+                      title={
+                        ownedBackgrounds.length > 1
+                          ? lang === 'id'
+                            ? 'Ganti Deskmat berikutnya'
+                            : 'Next Deskmat'
+                          : lang === 'id'
+                          ? 'Buka Toko Deskmat'
+                          : 'Open Deskmat Shop'
+                      }
+                      className="p-1 text-[#F4EBDD]/80 hover:text-[#8CCF8A] cursor-pointer"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Deskmat Surface Stage + Large Interactive Keyboard */}
+            <div
+              className={`relative rounded-xl border-2 border-[#181822] ${activeDeskmat.cssClass} px-4 py-4 overflow-hidden flex flex-col items-center justify-center`}
+            >
+              <div className="pointer-events-none absolute inset-0">
+                <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="card" />
+              </div>
+              <div className="relative z-10 w-full max-w-[420px] mx-auto">
+                <KeyboardVisual
+                  shape={activeChar.shape}
+                  skin={activeSkin}
+                  pressedKeys={pressedKeys}
+                  flowIntensity={1.35}
+                  wpm={profile.bestWpm || 0}
+                  combo={1}
+                  onVirtualKeyClick={triggerTestKey}
+                />
+              </div>
+              <div className="relative z-10 mt-2 flex flex-wrap items-center justify-center gap-2 font-mono-keeb text-[10px] text-[#F4EBDD]/90 bg-[#141622]/75 border border-[#181822] rounded-lg px-3 py-1">
+                <span className="font-bold text-[#F5C84C]">{activeSkin.name}</span>
+                <span>·</span>
+                <span className="text-[#57DCE0]">{activeChar.switchName}</span>
+                <span>·</span>
+                <span>{activeChar.switchFreqLabel}</span>
+              </div>
+            </div>
+
+            {/* Traits + Key Test Legend */}
+            <div className="space-y-1.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                <div className="rounded-lg border border-[#8CCF8A]/40 bg-[#15281F] px-2.5 py-1.5 text-[#8CCF8A]">
+                  <span className="font-extrabold">+ </span>
+                  {activeChar.pros[lang]}
+                </div>
+                <div className="rounded-lg border border-[#FF9159]/40 bg-[#2C1F1A] px-2.5 py-1.5 text-[#FF9159]">
+                  <span className="font-extrabold">- </span>
+                  {activeChar.cons[lang]}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-keeb text-[#F4EBDD]/75 tabular-nums">
+                <span className="truncate">{activeChar.traitDesc[lang]}</span>
+                <span className="shrink-0 text-[#57DCE0]">
+                  {lang === 'id'
+                    ? 'Ketik A–Z uji switch · [1–7] · [M] Riwayat'
+                    : 'Type A–Z sound test · [1–7] · [M] History'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right (5 cols): Tight 2x2 Utility Grid + Compact Daily Missions & WPM Sparkline */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-3">
+            {/* Tight 2x2 Utility Grid [4..7] */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                {
+                  key: '4',
+                  label: lang === 'id' ? 'Toko & Koleksi' : 'Shop & Gear',
+                  sub:
+                    lang === 'id'
+                      ? `${ownedCharacters.length}/7 Board · ${ownedBackgrounds.length} Mat`
+                      : `${ownedCharacters.length}/7 Boards · ${ownedBackgrounds.length} Mats`,
+                  bg: '#A98BEF',
+                  text: '#181822',
+                  icon: ShoppingBag,
+                  onClick: () => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(4);
+                    onOpenCollection('characters');
+                  },
+                },
+                {
+                  key: '5',
+                  label: lang === 'id' ? 'Cara Main' : 'How to Play',
+                  sub:
+                    lang === 'id'
+                      ? 'Latihan interaktif 4 langkah'
+                      : '4-step interactive drill',
+                  bg: '#8CCF8A',
+                  text: '#181822',
+                  icon: BookOpen,
+                  onClick: () => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(5);
+                    onOpenTutorial();
+                  },
+                },
+                {
+                  key: '6',
+                  label: lang === 'id' ? 'Buku Montir & FAQ' : 'Compendium & FAQ',
+                  sub:
+                    lang === 'id'
+                      ? `${profile.discoveredItems.length} item · Resep merge`
+                      : `${profile.discoveredItems.length} items · Merge recipes`,
+                  bg: '#2A2C3E',
+                  text: '#F5C84C',
+                  icon: HelpCircle,
+                  onClick: () => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(2);
+                    onOpenCompendium();
+                  },
+                },
+                {
+                  key: '7',
+                  label: lang === 'id' ? 'Pengaturan' : 'Settings',
+                  sub:
+                    lang === 'id'
+                      ? 'Bahasa ID/EN · Musik & Switch'
+                      : 'Language · Music & Switch',
+                  bg: '#20202C',
+                  text: '#F4EBDD',
+                  icon: Settings,
+                  onClick: () => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(5);
+                    onOpenSettings();
+                  },
+                },
+              ].map((util) => {
+                const Icon = util.icon;
+                return (
+                  <button
+                    key={util.key}
+                    type="button"
+                    onClick={util.onClick}
+                    className="rounded-xl border-[3px] border-[#181822] px-3 py-2.5 text-left flex flex-col justify-between gap-1.5 keeb-shadow-sm hover:-translate-y-0.5 transition-transform cursor-pointer"
+                    style={{ backgroundColor: util.bg, color: util.text }}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span className="font-pixel text-[10px]">[{util.key}]</span>
+                      <Icon className="w-4 h-4 shrink-0" />
+                    </div>
+                    <div>
+                      <div className="font-display text-xs sm:text-sm font-extrabold leading-tight truncate">
+                        {util.label}
+                      </div>
+                      <div className="font-mono-keeb text-[10px] opacity-80 truncate mt-0.5">
+                        {util.sub}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Compact Daily Missions & WPM Sparkline Summary Card */}
+            <div className="flex-1 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3.5 keeb-shadow-lg flex flex-col justify-between gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <CalendarCheck className="w-4 h-4 text-[#8CCF8A]" />
+                  <span className="font-pixel text-[10px] text-[#F5C84C]">
+                    {lang === 'id'
+                      ? `MISI HARIAN (${completedMissionsCount}/3)`
+                      : `DAILY MISSIONS (${completedMissionsCount}/3)`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(2);
+                    setMissionsDrawerOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#34344A] bg-[#161722] px-2 py-1 font-mono-keeb text-[10px] font-bold text-[#57DCE0] hover:border-[#57DCE0] cursor-pointer whitespace-nowrap"
+                >
+                  <History className="w-3 h-3" />
+                  <span>
+                    [M] {lang === 'id' ? `Riwayat (${matchHistory.length})` : `Log (${matchHistory.length})`}
+                  </span>
+                </button>
+              </div>
+
+              {/* 3 Compact Daily Missions */}
+              <div className="space-y-1.5">
+                {dailyMissions.map((m) => {
+                  const pct = Math.min(
+                    100,
+                    Math.round((m.progress / Math.max(1, m.target)) * 100)
+                  );
+                  return (
+                    <div
+                      key={m.id}
+                      className={`rounded-lg border px-2.5 py-1.5 flex items-center justify-between gap-2 ${
+                        m.completed
+                          ? 'border-[#8CCF8A]/70 bg-[#15281F]'
+                          : 'border-[#181822] bg-[#161722]'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-bold text-white truncate">
+                            {m.title[lang]}
+                          </span>
+                          <span className="font-mono-keeb text-[10px] font-extrabold text-[#F5C84C] shrink-0 tabular-nums">
+                            +🪙{m.rewardCoins}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center gap-2">
+                          <div className="flex-1 h-1.5 rounded-full bg-[#0F1018] overflow-hidden">
+                            <div
+                              className="h-full transition-all duration-300"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor: m.completed ? '#8CCF8A' : '#57DCE0',
+                              }}
+                            />
+                          </div>
+                          <span className="font-mono-keeb text-[9px] text-[#F4EBDD]/70 tabular-nums shrink-0">
+                            {m.progress}/{m.target}
+                          </span>
+                        </div>
+                      </div>
+                      {m.completed ? (
+                        <CheckCircle2 className="w-4 h-4 text-[#8CCF8A] shrink-0" />
+                      ) : rerollsLeft > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.unlock();
+                            soundEngine.playKeystroke(2);
+                            onRerollDailyMission(m.id);
+                          }}
+                          title={
+                            lang === 'id'
+                              ? 'Tukar misi gratis (1x/hari)'
+                              : 'Free mission reroll (1x/day)'
+                          }
+                          className="rounded border border-[#2C2F45] bg-[#202233] p-1 text-[#57DCE0] hover:bg-[#57DCE0] hover:text-[#181822] cursor-pointer shrink-0"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Compact 10-Match WPM Sparkline */}
+              <div className="pt-0.5">
+                <WpmSparkline entries={matchHistory} lang={lang} height={46} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* [M] Full Daily Missions + 10-Match Sparkline + Last-20 History Modal */}
+      {missionsDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setMissionsDrawerOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[820px] max-h-[88vh] rounded-2xl border-[3px] border-[#8CCF8A] bg-[#20202C] keeb-shadow-lg flex flex-col overflow-hidden"
+          >
+            <header className="shrink-0 flex items-center justify-between gap-3 border-b-2 border-[#34344A] bg-[#181822] px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <CalendarCheck className="w-5 h-5 text-[#8CCF8A]" />
+                <h2 className="font-pixel text-sm text-[#F5C84C]">
+                  {lang === 'id'
+                    ? 'MISI BENGKEL HARIAN & RIWAYAT DUEL'
+                    : 'DAILY WORKSHOP MISSIONS & MATCH HISTORY'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMissionsDrawerOpen(false)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#34344A] bg-[#2F2F40] px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>[ESC]</span>
+              </button>
+            </header>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {/* 3 Daily Missions */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-pixel text-xs text-[#F5C84C]">
+                    {lang === 'id'
+                      ? 'MISI HARIAN (3/HARI)'
+                      : 'DAILY MISSIONS (3/DAY)'}
+                  </span>
+                  <span className="rounded-md border border-[#181822] bg-[#161722] px-2 py-0.5 font-mono-keeb text-[10px] font-bold text-[#57DCE0] tabular-nums">
+                    {lang === 'id'
+                      ? `Reroll Gratis: ${rerollsLeft}x · Bebas penalti`
+                      : `Free Reroll: ${rerollsLeft}x · Zero streak penalty`}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {dailyMissions.map((m) => {
+                    const pct = Math.min(
+                      100,
+                      Math.round((m.progress / Math.max(1, m.target)) * 100)
+                    );
+                    return (
+                      <div
+                        key={m.id}
+                        className={`rounded-xl border-2 p-3 flex flex-col justify-between gap-2 ${
+                          m.completed
+                            ? 'border-[#8CCF8A] bg-[#15281F]'
+                            : 'border-[#181822] bg-[#272838]'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1 font-mono-keeb text-[10px]">
+                            <span className="font-extrabold text-[#F5C84C]">
+                              +🪙 {m.rewardCoins}
+                            </span>
+                            {m.completed ? (
+                              <span className="inline-flex items-center gap-1 font-bold text-[#8CCF8A]">
+                                <CheckCircle2 className="w-3 h-3" />
+                                {lang === 'id' ? 'SELESAI' : 'DONE'}
+                              </span>
+                            ) : (
+                              rerollsLeft > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    soundEngine.unlock();
+                                    soundEngine.playKeystroke(2);
+                                    onRerollDailyMission(m.id);
+                                  }}
+                                  title={
+                                    lang === 'id'
+                                      ? 'Tukar misi (1x/hari)'
+                                      : 'Swap mission (1x/day)'
+                                  }
+                                  className="inline-flex items-center gap-1 rounded border border-[#181822] bg-[#181822] px-1.5 py-0.5 text-[9px] font-bold text-[#57DCE0] hover:bg-[#57DCE0] hover:text-[#181822] cursor-pointer"
+                                >
+                                  <RefreshCw className="w-2.5 h-2.5" />
+                                  <span>Reroll</span>
+                                </button>
+                              )
+                            )}
+                          </div>
+                          <div className="text-[11px] font-bold text-white leading-snug">
+                            {m.title[lang]}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="h-1.5 rounded-full bg-[#14151F] overflow-hidden border border-[#181822]">
+                            <div
+                              className="h-full transition-all duration-300"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor: m.completed ? '#8CCF8A' : '#57DCE0',
+                              }}
+                            />
+                          </div>
+                          <div className="font-mono-keeb text-[10px] text-[#F4EBDD]/70 tabular-nums text-right">
+                            {m.progress}/{m.target}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 10-Match WPM Sparkline */}
+              <div className="rounded-xl border-2 border-[#181822] bg-[#181924] p-3.5">
+                <WpmSparkline entries={matchHistory} lang={lang} height={58} />
+              </div>
+
+              {/* Last-20 History */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between font-pixel text-xs text-[#57DCE0]">
+                  <span className="inline-flex items-center gap-2">
+                    <History className="w-4 h-4" />
+                    <span>
+                      {lang === 'id'
+                        ? `RIWAYAT ${matchHistory.length} DUEL TERAKHIR (MAKS 20)`
+                        : `LAST ${matchHistory.length} MATCHES (MAX 20)`}
+                    </span>
+                  </span>
+                  <span className="font-mono-keeb text-[11px] text-[#F4EBDD]/65">
+                    {lang === 'id'
+                      ? `Menang: ${profile.totalWins} · Rekor WPM: ${profile.bestWpm}`
+                      : `Wins: ${profile.totalWins} · Best WPM: ${profile.bestWpm}`}
+                  </span>
+                </div>
+
+                {matchHistory.length === 0 ? (
+                  <div className="rounded-xl border-2 border-[#181822] bg-[#292A3B] p-6 text-center text-xs text-[#F4EBDD]/70">
+                    {lang === 'id'
+                      ? 'Belum ada riwayat pertandingan yang tercatat.'
+                      : 'No match history recorded yet.'}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {matchHistory.map((item, idx) => (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border-2 border-[#181822] bg-[#292A3B] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono-keeb text-xs tabular-nums"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[#F4EBDD]/45">#{idx + 1}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold ${
+                              item.won
+                                ? 'bg-[#8CCF8A] text-[#181822]'
+                                : 'bg-[#FF5559] text-white'
+                            }`}
+                          >
+                            {item.won
+                              ? lang === 'id'
+                                ? 'MENANG'
+                                : 'WIN'
+                              : lang === 'id'
+                              ? 'SELESAI'
+                              : 'END'}
+                          </span>
+                          <span className="font-bold text-white uppercase">
+                            {item.mode.replace('_', ' ')} · {item.league}
+                          </span>
+                          {item.isDailyRun && (
+                            <span className="rounded border border-[#F5C84C] bg-[#312A1B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#F5C84C]">
+                              {lang === 'id' ? 'RUN HARIAN' : 'DAILY RUN'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[#57DCE0] font-bold">
+                          {item.avgWpm} WPM · {item.accuracy}% · {item.totalDamageDealt} DMG ·{' '}
+                          {item.roundsWon} {lang === 'id' ? 'Tahap' : 'Stages'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

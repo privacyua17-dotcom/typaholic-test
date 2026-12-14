@@ -1,0 +1,290 @@
+import React from 'react';
+import { Monitor, Pause, Pin, Volume2, VolumeX, X } from 'lucide-react';
+import { ARENA_I18N } from '../../data/i18n';
+import { BossBlind, Language, QuickbuyItem } from '../../types/game';
+import { MascotPixel } from '../BrandAndVfxAssets';
+import { KeyboardBlocksHp } from '../KeyboardVisual';
+
+interface ArenaHeaderProps {
+  lang: Language;
+  is2v2: boolean;
+  isLan: boolean;
+  hasHumanRival: boolean;
+  playerName: string;
+  playerCharacterName?: string;
+  rivalName: string;
+  rivalCharacterName?: string;
+  rival2Name: string;
+  playerMood: 'cat_happy' | 'cat_cool' | 'cat_sad';
+  playerBlocks: KeyboardBlocksHp;
+  rivalBlocks: KeyboardBlocksHp;
+  playerGuard: number;
+  playerGuardCap: number;
+  rivalGuard: number;
+  rivalGuardCap: number;
+  pinnedQuickbuy: QuickbuyItem | null;
+  quickbuyLabel: string | null;
+  quickbuyAffordable: boolean;
+  matchCash: number;
+  liveWpm: number;
+  stageTitle: string;
+  phase: number;
+  timeLeft: number;
+  overtimeSpeedMult: number;
+  isMuted: boolean;
+  bossInfo: BossBlind | null;
+  showViewportNotice: boolean;
+  lanReconnectNotice?: { playerName: string; secondsLeft: number } | null;
+  onDismissViewportNotice: () => void;
+  onExecuteQuickbuy: () => void;
+  onToggleMute: () => void;
+  onPause: () => void;
+}
+
+export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
+  lang,
+  is2v2,
+  playerName,
+  playerCharacterName,
+  rivalName,
+  rivalCharacterName,
+  rival2Name,
+  playerMood,
+  playerBlocks,
+  rivalBlocks,
+  playerGuard,
+  playerGuardCap,
+  rivalGuard,
+  rivalGuardCap,
+  pinnedQuickbuy,
+  quickbuyLabel,
+  quickbuyAffordable,
+  matchCash,
+  liveWpm,
+  stageTitle,
+  phase,
+  timeLeft,
+  overtimeSpeedMult,
+  isMuted,
+  bossInfo,
+  showViewportNotice,
+  lanReconnectNotice = null,
+  onDismissViewportNotice,
+  onExecuteQuickbuy,
+  onToggleMute,
+  onPause,
+}) => {
+  const arenaText = ARENA_I18N[lang];
+  return (
+    <>
+      <header className="shrink-0 w-full max-w-[1360px] mx-auto rounded-2xl border-[3px] border-[#181822] bg-[#1E2130] px-3 py-1.5 keeb-shadow grid grid-cols-1 lg:grid-cols-12 gap-2 items-center">
+        {/* P1 Block Status + Segmented HP/Shield Bars + Pinned Quickbuy right above $ Dana */}
+        <div className="lg:col-span-4 flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <MascotPixel variant={playerMood} size={30} />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="font-pixel text-[10px] text-[#57DCE0] truncate leading-tight">
+                {is2v2 ? `${arenaText.teamAqua} · ${playerName}` : playerName}
+              </div>
+              {playerCharacterName && (
+                <div className="font-mono-keeb text-[9px] text-[#F4EBDD]/70 truncate leading-none">
+                  {playerCharacterName}
+                </div>
+              )}
+              <div className="grid grid-cols-4 gap-1 items-center pt-0.5">
+                {[
+                  { tag: 'L', val: playerBlocks.left, max: playerBlocks.leftMax, color: '#57DCE0' },
+                  { tag: 'PCB', val: playerBlocks.main, max: playerBlocks.mainMax, color: '#57DCE0' },
+                  { tag: 'R', val: playerBlocks.right, max: playerBlocks.rightMax, color: '#57DCE0' },
+                  { tag: 'SH', val: playerGuard, max: playerGuardCap, color: '#8CCF8A' },
+                ].map((bar) => {
+                  const pct = Math.max(0, Math.min(100, (bar.val / Math.max(1, bar.max)) * 100));
+                  const fill =
+                    bar.tag === 'SH'
+                      ? bar.color
+                      : bar.val <= 0
+                      ? '#3A2329'
+                      : pct < 35
+                      ? '#FF5559'
+                      : pct < 65
+                      ? '#F5C84C'
+                      : bar.color;
+                  return (
+                    <div key={bar.tag} className="space-y-0.5">
+                      <div className="flex items-center justify-between font-mono-keeb text-[8px] font-bold text-[#F4EBDD]/80 leading-none tabular-nums">
+                        <span>{bar.tag}</span>
+                        <span>{bar.val}</span>
+                      </div>
+                      <div className="relative h-2 rounded-sm border border-[#181822] bg-[#12141E] overflow-hidden">
+                        <div
+                          className="h-full transition-all duration-150"
+                          style={{ width: `${pct}%`, backgroundColor: fill }}
+                        />
+                        <div className="absolute inset-0 hp-segments pointer-events-none" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-end gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={onExecuteQuickbuy}
+              disabled={!pinnedQuickbuy}
+              title={
+                pinnedQuickbuy
+                  ? `${quickbuyLabel} ($${pinnedQuickbuy.price}) — TAB`
+                  : lang === 'id'
+                  ? 'Sematkan item di Bengkel untuk Quickbuy [TAB]'
+                  : 'Pin an item in Workshop for [TAB] Quickbuy'
+              }
+              className={`inline-flex items-center gap-1 rounded-md border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold transition ${
+                pinnedQuickbuy
+                  ? quickbuyAffordable
+                    ? 'bg-[#8CCF8A] text-[#181822] cursor-pointer animate-pulse'
+                    : 'bg-[#292D3E] text-[#F5C84C] cursor-pointer'
+                  : 'bg-[#141722] text-[#F4EBDD]/40 cursor-default'
+              }`}
+            >
+              <Pin className="w-2.5 h-2.5" />
+              <span className="max-w-[115px] truncate">
+                {pinnedQuickbuy
+                  ? `[TAB] ${quickbuyLabel} $${pinnedQuickbuy.price}`
+                  : arenaText.tabEmpty}
+              </span>
+            </button>
+            <div className="flex items-center gap-2 font-mono-keeb text-xs font-extrabold tabular-nums">
+              <span className="rounded bg-[#2A2210] border border-[#F5C84C]/40 px-1.5 py-0.5 text-[#F5C84C]">
+                {lang === 'id' ? `$${matchCash} Dana` : `$${matchCash} Cash`}
+              </span>
+              <span className="text-[#57DCE0]">{liveWpm} WPM</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Center Timer + Phase + Overtime + Controls */}
+        <div className="lg:col-span-4 flex items-center justify-center gap-1.5 flex-wrap">
+          <span className="rounded-lg border border-[#181822] bg-[#F5C84C] px-2 py-1 font-pixel text-[9px] text-[#181822]">
+            {stageTitle} · {lang === 'id' ? `F${phase}` : `P${phase}`}
+          </span>
+          <div
+            className={`rounded-xl border-2 border-[#181822] px-3 py-0.5 font-pixel text-base sm:text-lg tabular-nums ${
+              timeLeft <= 15
+                ? 'bg-[#FF5559] text-white animate-pulse'
+                : 'bg-[#12141E] text-[#57DCE0]'
+            }`}
+          >
+            00:{String(timeLeft).padStart(2, '0')}
+          </div>
+          {phase >= 4 && (
+            <span className="rounded-lg border border-[#181822] bg-[#FF5559] px-1.5 py-0.5 font-pixel text-[8px] text-white animate-pulse">
+              OT ×{overtimeSpeedMult.toFixed(2)}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onToggleMute}
+            className="rounded-lg border-2 border-[#181822] bg-[#2F2F40] p-1.5 text-white cursor-pointer"
+            aria-label="Toggle Sound"
+          >
+            {isMuted ? (
+              <VolumeX className="w-3.5 h-3.5 text-[#FF5559]" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 text-[#8CCF8A]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onPause}
+            className="inline-flex items-center gap-1 rounded-lg border-2 border-[#181822] bg-[#2F2F40] px-2 py-1 font-mono-keeb text-[11px] font-bold text-white cursor-pointer"
+          >
+            <Pause className="w-3.5 h-3.5 text-[#F5C84C]" />
+            <span>[ESC]</span>
+          </button>
+        </div>
+
+        {/* P2 / Rival Squad Block Status + Segmented HP/Shield Bars */}
+        <div className="lg:col-span-4 flex items-center justify-end gap-2 min-w-0">
+          {bossInfo && (
+            <span className="rounded border border-[#181822] bg-[#3A2029] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#FF91B5] truncate shrink-0">
+              {bossInfo.name}
+            </span>
+          )}
+          <div className="min-w-0 flex-1 text-right space-y-0.5">
+            <div className="font-pixel text-[10px] text-[#FF5559] truncate leading-tight">
+              {is2v2 ? `${arenaText.teamCoral} · ${rivalName} & ${rival2Name}` : rivalName}
+            </div>
+            {rivalCharacterName && (
+              <div className="font-mono-keeb text-[9px] text-[#F4EBDD]/70 truncate leading-none">
+                {rivalCharacterName}
+              </div>
+            )}
+            <div className="grid grid-cols-4 gap-1 items-center pt-0.5">
+              {[
+                { tag: 'L', val: rivalBlocks.left, max: rivalBlocks.leftMax, color: '#FF5559' },
+                { tag: 'PCB', val: rivalBlocks.main, max: rivalBlocks.mainMax, color: '#FF5559' },
+                { tag: 'R', val: rivalBlocks.right, max: rivalBlocks.rightMax, color: '#FF5559' },
+                { tag: 'SH', val: rivalGuard, max: rivalGuardCap, color: '#F5C84C' },
+              ].map((bar) => {
+                const pct = Math.max(0, Math.min(100, (bar.val / Math.max(1, bar.max)) * 100));
+                return (
+                  <div key={bar.tag} className="space-y-0.5 text-left">
+                    <div className="flex items-center justify-between font-mono-keeb text-[8px] font-bold text-[#F4EBDD]/80 leading-none tabular-nums">
+                      <span>{bar.tag}</span>
+                      <span>{bar.val}</span>
+                    </div>
+                    <div className="relative h-2 rounded-sm border border-[#181822] bg-[#12141E] overflow-hidden">
+                      <div
+                        className="h-full transition-all duration-150"
+                        style={{ width: `${pct}%`, backgroundColor: bar.color }}
+                      />
+                      <div className="absolute inset-0 hp-segments pointer-events-none" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <MascotPixel variant="penguin_king" size={30} />
+        </div>
+      </header>
+
+      {lanReconnectNotice && (
+        <div className="shrink-0 w-full max-w-[1360px] mx-auto rounded-xl border-2 border-[#F5C84C] bg-[#382714] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-mono-keeb font-bold text-[#F5C84C] animate-pulse">
+          <span>
+            {lang === 'id'
+              ? `JEDA OTOMATIS: ${lanReconnectNotice.playerName} terputus — menunggu sambung ulang (${lanReconnectNotice.secondsLeft}d)...`
+              : `AUTO-PAUSED: ${lanReconnectNotice.playerName} disconnected — waiting reconnect (${lanReconnectNotice.secondsLeft}s)...`}
+          </span>
+          <span className="font-pixel text-[10px]">
+            {lang === 'id' ? 'JEDA SINKRON' : 'SYNC PAUSE'}
+          </span>
+        </div>
+      )}
+
+      {showViewportNotice && (
+        <div className="shrink-0 w-full max-w-[1360px] mx-auto rounded-xl border-2 border-[#181822] bg-[#2D2414] px-3 py-1 flex items-center justify-between gap-2 text-[11px] font-mono-keeb text-[#F5C84C]">
+          <span className="inline-flex items-center gap-1.5 truncate">
+            <Monitor className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {lang === 'id'
+                ? 'Layar sempit terdeteksi (<900px). Untuk tampilan arena terbaik, lebarkan jendela atau gunakan layar desktop.'
+                : 'Narrow viewport (<900px) detected. Widen window or switch to desktop for best visibility.'}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={onDismissViewportNotice}
+            className="rounded border border-[#F5C84C]/40 px-1.5 py-0.5 text-[10px] hover:bg-[#3F331C] cursor-pointer shrink-0"
+            aria-label="Dismiss notice"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
+    </>
+  );
+};
