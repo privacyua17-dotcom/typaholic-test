@@ -1,4 +1,5 @@
 export type GameState =
+  | 'STATE_WELCOME'
   | 'STATE_MENU'
   | 'STATE_SOLO_SETUP'
   | 'STATE_SETTINGS'
@@ -237,6 +238,9 @@ export interface PlayerProfile {
   titleId?: string;
   rankedWins?: number;
   rankedLosses?: number;
+  matchesPlayed?: number;
+  ownerUserId?: string | null;
+  hasCompletedOnboarding?: boolean;
   updatedAt?: number;
 }
 
@@ -483,6 +487,7 @@ export interface MatchStats {
   rankBonusReason?: 'ko' | 'accuracy' | 'membran_shield' | null;
   rankedOpponentName?: string;
   rankedOpponentRp?: number;
+  abandonedEarly?: boolean;
 }
 
 export interface RankedOpponent {

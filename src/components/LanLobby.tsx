@@ -870,10 +870,10 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
               <span>
                 {isConnected
                   ? transport === 'supabase_realtime'
-                    ? 'Online Cloud Connected (Supabase)'
+                    ? 'Online Server (Cloudflare / Supabase)'
                     : lang === 'id'
-                    ? 'Server Terhubung'
-                    : 'Server Connected'
+                    ? 'LAN Lokal (Express / Wi-Fi)'
+                    : 'Local LAN (Express / Wi-Fi)'
                   : lang === 'id'
                   ? 'Menghubungkan Ulang...'
                   : 'Reconnecting...'}

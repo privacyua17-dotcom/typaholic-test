@@ -214,7 +214,7 @@ function sendJson(ws: WebSocket, payload: unknown) {
 
 function defaultBlocks(is2v2 = false): LanBlockSyncState {
   const side = is2v2 ? 100 : 80;
-  const main = is2v2 ? 260 : 160;
+  const main = is2v2 ? 320 : 160;
   return { left: side, leftMax: side, main, mainMax: main, right: side, rightMax: side };
 }
 
@@ -616,6 +616,8 @@ async function startServer() {
     const lanUrl = `http://${info.primary}:${PORT}`;
     const publicUrl = resolvePublicUrl(req, lanUrl);
     res.json({
+      ok: true,
+      backend: 'express_ws',
       publicUrl,
       lanUrl,
       candidates: info.candidates,

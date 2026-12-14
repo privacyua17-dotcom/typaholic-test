@@ -8,6 +8,11 @@ import {
   getTierProgressPct,
 } from '../data/ranked';
 import { soundEngine } from '../engine/audio';
+import { MOBILE_INPUT_I18N } from '../data/i18n';
+import {
+  useMobileTypingInput,
+  useVisualViewportHeight,
+} from '../hooks/useMobileTypingInput';
 import {
   ArenaBackgroundId,
   KeyboardCharacterId,
@@ -39,6 +44,7 @@ import {
   RefreshCw,
   Settings,
   ShoppingBag,
+  Smartphone,
   Swords,
   Wifi,
   X,
@@ -61,6 +67,7 @@ interface MainMenuProps {
   onOpenTutorial: () => void;
   onOpenCompendium: () => void;
   onOpenSettings: () => void;
+  onOpenWelcome?: () => void;
 }
 
 export const MainMenu: React.FC<MainMenuProps> = ({
@@ -80,7 +87,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenTutorial,
   onOpenCompendium,
   onOpenSettings,
+  onOpenWelcome,
 }) => {
+  useVisualViewportHeight();
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set());
   const [missionsDrawerOpen, setMissionsDrawerOpen] = useState(false);
 
@@ -177,6 +186,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({
     setTimeout(() => setPressedKeys(new Set()), 110);
   };
 
+  const mobileSoundTest = useMobileTypingInput({
+    enabled: !missionsDrawerOpen && !anyModalOpen(),
+    onChar: (ch) => triggerTestKey(ch),
+  });
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (anyModalOpen() || isTextInputElement(document.activeElement)) {
@@ -252,8 +266,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 py-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center overflow-x-hidden`}
+      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 py-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center overflow-x-hidden`}
     >
+      <input {...mobileSoundTest.inputProps} />
       {/* Live Equipped Deskmat Edge Art Backdrop + Soft Readability Veil */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
@@ -313,6 +328,20 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 ? `Best Endless: Tahap ${bestStage}`
                 : `Best Endless: Stage ${bestStage}`}
             </div>
+            {onOpenWelcome && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playKeystroke(1);
+                  onOpenWelcome();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#202334]/95 px-3 py-2 font-bold text-[#57DCE0] hover:border-[#57DCE0] keeb-shadow-sm cursor-pointer"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'Info Awal & Akun' : 'Welcome & Account'}</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -566,6 +595,16 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <span className="text-[#57DCE0]">{activeChar.switchName}</span>
                 <span>·</span>
                 <span>{activeChar.switchFreqLabel}</span>
+                {mobileSoundTest.isTouchDevice && (
+                  <button
+                    type="button"
+                    onClick={() => mobileSoundTest.focusMobileInput()}
+                    className="inline-flex items-center gap-1 rounded border border-[#57DCE0]/60 bg-[#142733] px-2 py-0.5 font-pixel text-[8px] text-[#57DCE0] cursor-pointer"
+                  >
+                    <Smartphone className="w-3 h-3" />
+                    <span>{MOBILE_INPUT_I18N[lang].tapToTestSwitch}</span>
+                  </button>
+                )}
               </div>
             </div>
 

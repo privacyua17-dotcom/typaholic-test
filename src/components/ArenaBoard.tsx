@@ -42,6 +42,10 @@ import { getLexicon, nextCardUid } from '../data/lexicon';
 import { SOLO_CONTRACTS, pickThreeContracts } from '../data/missions';
 import { createSeededRng } from '../utils/seededRandom';
 import { soundEngine } from '../engine/audio';
+import {
+  useMobileTypingInput,
+  useVisualViewportHeight,
+} from '../hooks/useMobileTypingInput';
 import { lanClient, LanServerEvent } from '../engine/lanClient';
 import {
   SiegeLaneId,
@@ -160,7 +164,8 @@ interface ArenaBoardProps {
   onMatchFinish: (
     history: RoundSummary[],
     wonMatch: boolean,
-    contractsTaken?: SoloContractId[]
+    contractsTaken?: SoloContractId[],
+    opts?: { abandonedEarly?: boolean }
   ) => void;
 }
 
@@ -268,12 +273,21 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   onStageAdvance,
   onMatchFinish,
 }) => {
+  useVisualViewportHeight();
   const dailyRunRngRef = useRef<() => number>(
     dailySeed ? createSeededRng(`${dailySeed}_arena_${league}_${lang}`) : Math.random
   );
+  const matchStartTimeRef = useRef(Date.now());
   const resolvedPlayerName = playerUsername?.trim() || 'Montir';
   const is2v2 = mode === 'team_2v2' || mode === 'lan_2v2';
   const isLan = mode === 'lan_duel' || mode === 'lan_2v2';
+  const isRankedFair = mode === 'ranked_1v1';
+  const isPvpMode =
+    mode === 'ranked_1v1' ||
+    mode === 'pvp_duel' ||
+    mode === 'lan_duel' ||
+    mode === 'lan_2v2' ||
+    mode === 'team_2v2';
   const myLanTeam = lanRoom?.myTeam || 'aqua';
   const hasHumanPartner = mode === 'lan_2v2' && Boolean(lanRoom?.partnerName);
   const hasHumanRival = isLan
@@ -394,7 +408,20 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         : getDeskmatByCssClass(backgroundCssClass),
     [backgroundId, backgroundCssClass]
   );
-  const deskmatMods = playerDeskmat.materialMods;
+  const deskmatMods = useMemo(
+    () =>
+      isRankedFair
+        ? {
+            mainHpMult: 1,
+            shieldCapMult: 1,
+            serangCooldownDeltaMs: 0,
+            jurusGainMult: 1,
+            longWordDmgMult: 1,
+            cashPerPhaseBonus: 0,
+          }
+        : playerDeskmat.materialMods,
+    [isRankedFair, playerDeskmat.materialMods]
+  );
 
   const playerCapBlock = useMemo(() => {
     const raw = playerBlockHps(
@@ -616,7 +643,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const [duoOverclockUntil, setDuoOverclockUntil] = useState(0);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const duoOverclockActive = is2v2 && nowTick < duoOverclockUntil;
-  const overtimeSpeedMult = phase >= 4 ? Math.min(2.2, 1 + (phase - 3) * 0.16) : 1.0;
+  const overtimeSpeedMult = isPvpMode
+    ? phase >= 3
+      ? Math.min(2.4, 1 + (phase - 2) * 0.2)
+      : 1.0
+    : phase >= 4
+    ? Math.min(2.2, 1 + (phase - 3) * 0.16)
+    : 1.0;
 
   const [isPaused, setIsPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(soundEngine.isMuted());
@@ -739,6 +772,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     bossBlind === 'cat_on_keeb' ? LANE_ORDER[Math.floor(Math.random() * LANE_ORDER.length)] : null
   );
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
+  const [earlySurrenderWarning, setEarlySurrenderWarning] = useState(false);
   const [lampDimmed, setLampDimmed] = useState(false);
 
   // Diegetic animation triggers
@@ -1667,7 +1701,18 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       ];
     }
 
-    onMatchFinish(finalHistory, false, activeContractsRef.current);
+    const elapsedMatchSeconds = Math.floor(
+      (Date.now() - matchStartTimeRef.current) / 1000
+    );
+    const totalWordsCompleted =
+      stageHistoryRef.current.reduce((s, r) => s + r.wordsCompleted, 0) +
+      st.wordsCompleted;
+    const totalDmgDealt =
+      stageHistoryRef.current.reduce((s, r) => s + r.damageDealt, 0) + st.damageDealt;
+    const abandonedEarly =
+      elapsedMatchSeconds < 20 && totalWordsCompleted < 5 && totalDmgDealt < 150;
+
+    onMatchFinish(finalHistory, false, activeContractsRef.current, { abandonedEarly });
   }, [isLan, onMatchFinish]);
 
   // Apply damage to a Player Block with Tameng + Sekring Darurat
@@ -2545,7 +2590,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             );
             continue;
           }
-          applyDamageToPlayerBlock(hit.lane, hit.damage, hit.disruption);
+          applyDamageToPlayerBlock(
+            hit.lane,
+            Math.round(hit.damage * otMult),
+            hit.disruption
+          );
         }
 
         // Counter-shots: 1100ms for SERANG shots (interceptable by bot!), 600ms for packet counters/reflects
@@ -2794,7 +2843,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   useEffect(() => {
     if (isLan && hasHumanRival) return;
 
-    const spawnMs = getSiegeSpawnMs(league, activeStage, is2v2, phase);
+    const spawnMs = getSiegeSpawnMs(
+      league,
+      activeStage,
+      is2v2,
+      phase,
+      isPvpMode ? 3 : 4
+    );
 
     const id = setInterval(() => {
       if (
@@ -2853,6 +2908,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     hasHumanRival,
     is2v2,
     isLan,
+    isPvpMode,
     lang,
     league,
     phase,
@@ -2963,11 +3019,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       setEnemyPackets((prev) => prev.filter((p) => p.id !== completed.id));
       triggerAnim('partnerRecoil');
 
-      const duoMult = Date.now() < duoOverclockUntilRef.current ? JURUS_DAMAGE.duoOverclockMult : 1.0;
       const partnerDmg = Math.round(
         (18 + completed.word.length * 2.2) *
-          Math.pow(1.18, Math.max(0, activeStageRef.current - 1)) *
-          duoMult
+          Math.pow(1.18, Math.max(0, activeStageRef.current - 1))
       );
 
       setCounterShots((prev) => [
@@ -3936,12 +3990,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         isRedClipChain,
         hasOtherGoldClip,
         characterId,
-        deskmatId: playerDeskmat.id,
+        deskmatId: isRankedFair ? undefined : playerDeskmat.id,
         blockLane: pkt.lane,
         lang,
       });
 
-      const duoMult = is2v2 && Date.now() < duoOverclockUntilRef.current ? 1.25 : 1.0;
       const cmPkt = contractModsRef.current;
       const lenMult =
         pkt.word.length >= 7
@@ -3949,7 +4002,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           : pkt.word.length <= 4
           ? cmPkt.shortWordDmgMult
           : 1.0;
-      const finalDmg = Math.round(breakdown.finalDamage * duoMult * lenMult);
+      const finalDmg = Math.round(breakdown.finalDamage * lenMult);
       recentWordDamagesRef.current = [
         ...recentWordDamagesRef.current,
         finalDmg,
@@ -4007,11 +4060,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
       if (Date.now() >= jurusCooldownUntilRef.current) {
         const comboJurusMult = cleanStreakRef.current >= 6 ? 1.2 : 1.0;
+        const clampedJurusMult = Math.min(1.6, cmPkt.jurusGainMult * comboJurusMult);
         setOverdrive((od) =>
-          Math.min(
-            100,
-            od + Math.round(breakdown.overdriveGain * cmPkt.jurusGainMult * comboJurusMult)
-          )
+          Math.min(100, od + Math.round(breakdown.overdriveGain * clampedJurusMult))
         );
       }
 
@@ -4034,8 +4085,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       charBal.packetKillCash,
       characterId,
       handleStreakMilestoneCheck,
-      is2v2,
       isLan,
+      isRankedFair,
       lang,
       mode,
       playerDeskmat.id,
@@ -4122,13 +4173,12 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         isRedClipChain,
         hasOtherGoldClip,
         characterId,
-        deskmatId: playerDeskmat.id,
+        deskmatId: isRankedFair ? undefined : playerDeskmat.id,
         blockLane: targetLane,
         isSerangCard: true,
         lang,
       });
 
-      const duoMult = is2v2 && Date.now() < duoOverclockUntilRef.current ? 1.25 : 1.0;
       const cmSerang = contractModsRef.current;
       const lenMult =
         slot.card.word.length >= 7
@@ -4137,7 +4187,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           ? cmSerang.shortWordDmgMult
           : 1.0;
       const finalDmg = Math.round(
-        breakdown.finalDamage * duoMult * cmSerang.serangDmgMult * lenMult
+        breakdown.finalDamage * cmSerang.serangDmgMult * lenMult
       );
       recentWordDamagesRef.current = [
         ...recentWordDamagesRef.current,
@@ -4163,11 +4213,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       setLiveWpm(breakdown.wpmRaw);
       if (Date.now() >= jurusCooldownUntilRef.current) {
         const comboJurusMult = cleanStreakRef.current >= 6 ? 1.2 : 1.0;
+        const clampedJurusMult = Math.min(1.6, cmSerang.jurusGainMult * comboJurusMult);
         setOverdrive((od) =>
-          Math.min(
-            100,
-            od + Math.round(breakdown.overdriveGain * cmSerang.jurusGainMult * comboJurusMult)
-          )
+          Math.min(100, od + Math.round(breakdown.overdriveGain * clampedJurusMult))
         );
       }
 
@@ -4261,8 +4309,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       deskmatMods.serangCooldownDeltaMs,
       getUsedFirstLetters,
       handleStreakMilestoneCheck,
-      is2v2,
       isLan,
+      isRankedFair,
       lang,
       league,
       playerDeskmat.id,
@@ -4319,7 +4367,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         defenseReady: true,
         sideSetupMultBonus: 0,
         characterId,
-        deskmatId: playerDeskmat.id,
+        deskmatId: isRankedFair ? undefined : playerDeskmat.id,
         blockLane: 'main',
         lang,
       });
@@ -4398,7 +4446,6 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         triggerImpactFeel('TANGKIS');
         const reflectRatio =
           charBal.parryReflectRatio + contractModsRef.current.parryReflectBonus;
-        const duoMult = is2v2 && Date.now() < duoOverclockUntilRef.current ? 1.25 : 1.0;
         const critIds = new Set(criticalPackets.map((p) => p.id));
         setEnemyPackets((prev) =>
           prev
@@ -4409,7 +4456,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         statsRef.current.parries += 1;
 
         for (const crit of criticalPackets) {
-          const reflected = Math.max(12, Math.round(crit.damage * reflectRatio * duoMult));
+          const reflected = Math.max(12, Math.round(crit.damage * reflectRatio));
           spawnCounterShot(
             crit.lane,
             `${lang === 'id' ? 'PANTUL' : 'REFLECT'} ${crit.word}`,
@@ -4457,10 +4504,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       const nowMs = Date.now();
       if (nowMs >= jurusCooldownUntilRef.current) {
         const comboJurusMult = cleanStreakRef.current >= 6 ? 1.2 : 1.0;
+        const clampedJurusMult = Math.min(
+          1.6,
+          contractModsRef.current.jurusGainMult * comboJurusMult
+        );
         const odGain =
-          Math.round(
-            breakdown.overdriveGain * contractModsRef.current.jurusGainMult * comboJurusMult
-          ) + (isParry ? JURUS_GAUGE.parryBonus : 0);
+          Math.round(breakdown.overdriveGain * clampedJurusMult) +
+          (isParry ? JURUS_GAUGE.parryBonus : 0);
         setOverdrive((od) => Math.min(100, od + odGain));
       }
       const defCdMs = isParry ? TANGKIS_PARRY_COOLDOWN_MS : TANGKIS_COOLDOWN_MS;
@@ -4487,8 +4537,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       getUsedFirstLetters,
       handleStreakMilestoneCheck,
       hasHolee,
-      is2v2,
       isLan,
+      isRankedFair,
       lang,
       league,
       playerCapBlock.mainMax,
@@ -4950,11 +5000,54 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   useEffect(() => {
     if (!isPaused) {
       setShowSurrenderConfirm(false);
+      setEarlySurrenderWarning(false);
       return;
     }
     pushModal('arena-pause-modal');
     return () => popModal('arena-pause-modal');
   }, [isPaused]);
+
+  const openSurrenderConfirm = useCallback(() => {
+    const elapsedSec = Math.floor((Date.now() - matchStartTimeRef.current) / 1000);
+    const totalWords =
+      stageHistoryRef.current.reduce((s, r) => s + r.wordsCompleted, 0) +
+      statsRef.current.wordsCompleted;
+    const totalDmg =
+      stageHistoryRef.current.reduce((s, r) => s + r.damageDealt, 0) +
+      statsRef.current.damageDealt;
+    setEarlySurrenderWarning(elapsedSec < 20 && totalWords < 5 && totalDmg < 150);
+    setShowSurrenderConfirm(true);
+  }, []);
+
+  const handleCombatBackspace = useCallback(() => {
+    if (typedBufferRef.current.length > 0) {
+      const shortened = typedBufferRef.current.slice(0, -1);
+      typedBufferRef.current = shortened;
+      setTypedBuffer(shortened);
+      if (shortened.length === 0) {
+        if (claimedServerPacketIdRef.current && isLan) {
+          lanClient.send({
+            type: 'RELEASE_CLAIM',
+            packetId: claimedServerPacketIdRef.current,
+          });
+          claimedServerPacketIdRef.current = null;
+        }
+        if (p1LockedCenterWordRef.current) {
+          const rel = p1LockedCenterWordRef.current;
+          p1LockedCenterWordRef.current = null;
+          setEnemyPackets((prev) =>
+            prev.map((p) => (p.lockedBy === 'P1' ? { ...p, lockedBy: null } : p))
+          );
+          if (mode === 'lan_2v2') {
+            lanClient.send({ type: 'PACKET_LOCK', word: rel, lockedBy: null });
+          }
+        }
+      }
+    } else {
+      manualFocusRef.current = null;
+      setManualFocus(null);
+    }
+  }, [isLan, mode]);
 
   // Global Keyboard Combat Input + TAB Quickbuy + ENTER Jurus + ESC Pause
   useEffect(() => {
@@ -4993,7 +5086,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         } else if (e.key === '4') {
           e.preventDefault();
           soundEngine.playKeystroke(0);
-          setShowSurrenderConfirm(true);
+          openSurrenderConfirm();
         }
         return;
       }
@@ -5090,33 +5183,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       // Backspace deletes 1 char from typedBuffer or releases manualFocus at 0
       if (e.key === 'Backspace') {
         e.preventDefault();
-        if (typedBufferRef.current.length > 0) {
-          const shortened = typedBufferRef.current.slice(0, -1);
-          typedBufferRef.current = shortened;
-          setTypedBuffer(shortened);
-          if (shortened.length === 0) {
-            if (claimedServerPacketIdRef.current && isLan) {
-              lanClient.send({
-                type: 'RELEASE_CLAIM',
-                packetId: claimedServerPacketIdRef.current,
-              });
-              claimedServerPacketIdRef.current = null;
-            }
-            if (p1LockedCenterWordRef.current) {
-              const rel = p1LockedCenterWordRef.current;
-              p1LockedCenterWordRef.current = null;
-              setEnemyPackets((prev) =>
-                prev.map((p) => (p.lockedBy === 'P1' ? { ...p, lockedBy: null } : p))
-              );
-              if (mode === 'lan_2v2') {
-                lanClient.send({ type: 'PACKET_LOCK', word: rel, lockedBy: null });
-              }
-            }
-          }
-        } else {
-          manualFocusRef.current = null;
-          setManualFocus(null);
-        }
+        handleCombatBackspace();
         return;
       }
 
@@ -5139,6 +5206,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     catBlockedCard,
     executeQuickbuy,
     flashKey,
+    handleCombatBackspace,
     handleFlushDeck,
     inspectedSkill,
     is2v2,
@@ -5147,9 +5215,34 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     mode,
     onQuitToMenu,
     onRestartMatch,
+    openSurrenderConfirm,
     processCombatLetter,
     sendLanEmote,
   ]);
+
+  const mobileCombatTyping = useMobileTypingInput({
+    enabled:
+      stageMode === 'combat' &&
+      !isBuyPhase &&
+      !isPaused &&
+      !inspectedSkill &&
+      !roundFinishedRef.current &&
+      !anyModalOpen(),
+    onChar: (ch) => {
+      if (roundFinishedRef.current || isPausedRef.current || isBuyPhaseRef.current) return;
+      flashKey(ch, 'player');
+      if (isLan) {
+        lanClient.send({ type: 'KEY_TAP', key: ch });
+      }
+      processCombatLetter(ch, false);
+    },
+    onBackspace: handleCombatBackspace,
+    onEnter: () => {
+      if (overdriveRef.current >= 100 && Date.now() >= jurusCooldownUntilRef.current) {
+        activateJurusUltimate();
+      }
+    },
+  });
 
   const playerTotalRatio =
     (playerBlocks.left + playerBlocks.main + playerBlocks.right) /
@@ -5328,8 +5421,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
   return (
     <div
-      className={`relative h-screen w-full overflow-hidden ${backgroundCssClass} px-2.5 py-2 sm:px-4 flex flex-col gap-2 ${shakeClass}`}
+      className={`relative h-app-screen w-full overflow-hidden ${backgroundCssClass} px-2.5 py-2 sm:px-4 flex flex-col gap-2 ${shakeClass}`}
     >
+      <input {...mobileCombatTyping.inputProps} />
       <DeskmatArtOverlay deskmatId={playerDeskmat.id} variant="stage" />
 
       {/* Combo Shatter cold-slate dim overlay */}
@@ -5407,6 +5501,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         lang={lang}
         is2v2={is2v2}
         isLan={isLan}
+        isRanked={isRankedFair}
         hasHumanRival={hasHumanRival}
         playerName={resolvedPlayerName}
         playerCharacterName={playerChar.name}
@@ -5662,7 +5757,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         </aside>
 
         {/* CENTER MONITOR: 3-Lane Keycap Siege Stage */}
-        <section className="flex-1 min-h-0 flex flex-col">
+        <section
+          className="flex-1 min-h-0 flex flex-col"
+          onClick={() => {
+            if (mobileCombatTyping.isTouchDevice) {
+              mobileCombatTyping.focusMobileInput();
+            }
+          }}
+        >
           <div className="flex-1 min-h-0 rounded-2xl border-[3px] border-[#0C0D14] bg-[#141620] p-1.5 shadow-[0_6px_0_#0A0B10] flex flex-col">
             <div className="flex-1 min-h-0 rounded-xl border-2 border-[#252A3B] bg-[#0E111B] p-1 flex flex-col gap-1 overflow-hidden">
               {/* Compact Mini-Keyboard Status Strip (<1024px viewports where side monitors hide) */}
@@ -5880,6 +5982,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         isLan={isLan}
         emotesMuted={emotesMuted}
         emoteCooldownMs={Math.max(0, emoteCooldownUntil - nowTick)}
+        isTouchDevice={mobileCombatTyping.isTouchDevice}
+        isMobileKeyboardActive={mobileCombatTyping.isMobileFocused}
+        hasQuickbuy={Boolean(pinnedQuickbuy)}
+        quickbuyAffordable={quickbuyAffordable}
+        quickbuyPrice={pinnedQuickbuy?.price}
+        onFocusMobileKeyboard={mobileCombatTyping.focusMobileInput}
+        onQuickbuy={executeQuickbuy}
+        onPause={() => setIsPaused(true)}
         onSendEmote={sendLanEmote}
         onToggleEmotesMute={() => setEmotesMuted((m) => !m)}
         onInspectSkill={setInspectedSkill}
@@ -5888,6 +5998,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           setTypedBuffer('');
           setManualFocus(kind);
           soundEngine.playKeystroke(1);
+          if (mobileCombatTyping.isTouchDevice) {
+            mobileCombatTyping.focusMobileInput();
+          }
         }}
         onActivateJurus={activateJurusUltimate}
         renderHighlightedWord={(word, active) => renderHighlightedWord(word, active)}
@@ -6066,10 +6179,20 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
               <>
                 <div className="text-center space-y-1.5">
                   <div className="font-pixel text-base text-[#FF5559]">
-                    {lang === 'id' ? 'AKHIRI RUN & AMBIL HADIAH?' : 'END RUN & CLAIM REWARDS?'}
+                    {earlySurrenderWarning
+                      ? lang === 'id'
+                        ? 'KELUAR DINI — TANPA HADIAH?'
+                        : 'EARLY FORFEIT — NO REWARDS?'
+                      : lang === 'id'
+                      ? 'AKHIRI RUN & AMBIL HADIAH?'
+                      : 'END RUN & CLAIM REWARDS?'}
                   </div>
                   <p className="text-xs text-[#F4EBDD]/80">
-                    {lang === 'id'
+                    {earlySurrenderWarning
+                      ? lang === 'id'
+                        ? 'Keluar sebelum 20 detik / 5 kata / 150 DMG memberi 0 Koin, 0 EXP, dan 0 Misi Harian.'
+                        : 'Leaving before 20s / 5 words / 150 DMG gives 0 Coins, 0 EXP, and 0 Daily Missions.'
+                      : lang === 'id'
                       ? 'EXP, Koin Bengkel, Misi Harian, dan progres tahap yang sudah dicapai tetap dihitung!'
                       : 'Earned EXP, Workshop Coins, Daily Missions, and cleared stages are preserved!'}
                   </p>
@@ -6132,7 +6255,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setShowSurrenderConfirm(true)}
+                    onClick={openSurrenderConfirm}
                     className="w-full flex items-center justify-between rounded-xl border-2 border-[#181822] bg-[#FF5559] px-4 py-2.5 font-pixel text-xs text-white cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2 text-left">

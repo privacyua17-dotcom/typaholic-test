@@ -25,6 +25,7 @@ import {
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import {
   buildProfileBackupJson,
+  createCleanGuestProfile,
   decodePortableSaveCode,
   encodePortableSaveCode,
   parseProfileJsonBackup,
@@ -389,13 +390,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     setCloudBusy(true);
     try {
       await signOutCloud();
-      onCloudSessionChange(null);
+      const cleanGuest = createCleanGuestProfile(profile);
+      onCloudSessionChange(null, cleanGuest);
       setCloudNotice({
         tone: 'info',
         text:
           lang === 'id'
-            ? 'Keluar dari Akun Cloud. Kamu tetap bermain sebagai Tamu (save lokal aman).'
-            : 'Signed out of Cloud Account. Playing as Guest (local save kept safely).',
+            ? 'Keluar dari Akun Cloud. Progres lokal direset ke Tamu baru (save Cloud tetap aman).'
+            : 'Signed out of Cloud Account. Local save reset to a fresh Guest profile (Cloud save stays safe).',
       });
     } finally {
       setCloudBusy(false);

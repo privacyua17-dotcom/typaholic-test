@@ -1,6 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { PlayerProfile } from '../types/game';
-import { mergePlayerProfiles, normalizePlayerProfile } from '../utils/profileStorage';
+import {
+  createCleanGuestProfile,
+  hasMeaningfulGuestProgress,
+  mergePlayerProfiles,
+  normalizePlayerProfile,
+} from '../utils/profileStorage';
 
 export interface CloudUserSession {
   userId: string;
@@ -230,15 +235,41 @@ export async function upsertCloudProfile(
 
 export async function syncAndMergeProfileForSession(
   session: CloudUserSession,
-  guestProfile: PlayerProfile
+  localProfile: PlayerProfile
 ): Promise<{ mergedProfile: PlayerProfile; syncedToCloud: boolean }> {
   const remoteProfile = await fetchCloudProfile(session.userId);
-  const merged = remoteProfile
-    ? mergePlayerProfiles(guestProfile, remoteProfile)
-    : normalizePlayerProfile({ ...guestProfile, updatedAt: Date.now() });
+  const canMergeLocalGuest =
+    !localProfile.ownerUserId && hasMeaningfulGuestProgress(localProfile);
 
-  const syncedToCloud = await upsertCloudProfile(session.userId, merged);
-  return { mergedProfile: merged, syncedToCloud };
+  let resolved: PlayerProfile;
+  if (remoteProfile) {
+    resolved = canMergeLocalGuest
+      ? mergePlayerProfiles(localProfile, {
+          ...remoteProfile,
+          ownerUserId: session.userId,
+        })
+      : normalizePlayerProfile({
+          ...remoteProfile,
+          ownerUserId: session.userId,
+          hasCompletedOnboarding: true,
+        });
+  } else if (canMergeLocalGuest || !localProfile.ownerUserId) {
+    resolved = normalizePlayerProfile({
+      ...localProfile,
+      ownerUserId: session.userId,
+      hasCompletedOnboarding: true,
+      updatedAt: Date.now(),
+    });
+  } else {
+    resolved = {
+      ...createCleanGuestProfile(localProfile),
+      ownerUserId: session.userId,
+      updatedAt: Date.now(),
+    };
+  }
+
+  const syncedToCloud = await upsertCloudProfile(session.userId, resolved);
+  return { mergedProfile: resolved, syncedToCloud };
 }
 
 export async function signUpWithEmail(
@@ -261,8 +292,15 @@ export async function signUpWithEmail(
       return { ok: false, session: null, errorMessage: 'email_exists' };
     }
     const userId = `local_${fallbackDigest(email, String(Date.now()))}`;
+    const shouldSeedFromGuest =
+      !guestProfile.ownerUserId && hasMeaningfulGuestProgress(guestProfile);
+    const baseProfile = shouldSeedFromGuest
+      ? guestProfile
+      : createCleanGuestProfile(guestProfile);
     const initialProfile = normalizePlayerProfile({
-      ...guestProfile,
+      ...baseProfile,
+      ownerUserId: userId,
+      hasCompletedOnboarding: true,
       updatedAt: Date.now(),
     });
     accounts[email] = {

@@ -35,6 +35,7 @@ import { MatchmakingLoading } from './components/MatchmakingLoading';
 import { PlaySetup } from './components/PlaySetup';
 import { ProfileScreen } from './components/ProfileScreen';
 import { SettingsScreen } from './components/SettingsScreen';
+import { WelcomeOnboarding } from './components/WelcomeOnboarding';
 import {
   applyMatchToDailyMissions,
   pickRerollMission,
@@ -70,12 +71,14 @@ export default function App() {
     KEYBOARD_CHARACTERS.find((c) => c.id === profile.equippedCharacter) ||
     KEYBOARD_CHARACTERS[0];
 
-  const [initialRoomCode, setInitialRoomCode] = useState<string | null>(() =>
+  const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(() =>
     getRoomCodeFromUrl()
   );
-  const [gameState, setGameState] = useState<GameState>(() =>
-    initialRoomCode ? 'STATE_LAN_LOBBY' : 'STATE_MENU'
-  );
+  const [initialRoomCode, setInitialRoomCode] = useState<string | null>(null);
+  const [gameState, setGameState] = useState<GameState>(() => {
+    if (!profile.hasCompletedOnboarding) return 'STATE_WELCOME';
+    return pendingRoomCode ? 'STATE_LAN_LOBBY' : 'STATE_MENU';
+  });
   const [mode, setMode] = useState<GameMode>('solo_roguelike');
   const [league, setLeague] = useState<LeagueId>('beginner');
   const [roundOption, setRoundOption] = useState<RoundOption>(5);
@@ -192,6 +195,17 @@ export default function App() {
       );
       if (active) {
         applyRestoredProfile(mergedProfile);
+        if (mergedProfile.hasCompletedOnboarding) {
+          setGameState((prev) => {
+            if (prev !== 'STATE_WELCOME') return prev;
+            if (pendingRoomCode) {
+              setInitialRoomCode(pendingRoomCode);
+              setPendingRoomCode(null);
+              return 'STATE_LAN_LOBBY';
+            }
+            return 'STATE_MENU';
+          });
+        }
       }
     });
     const unsubscribe = onCloudAuthStateChange((nextSession) => {
@@ -202,7 +216,22 @@ export default function App() {
       active = false;
       unsubscribe();
     };
-  }, [applyRestoredProfile]);
+  }, [applyRestoredProfile, pendingRoomCode]);
+
+  const finishOnboardingTo = useCallback(
+    (target: 'STATE_MENU' | 'STATE_TUTORIAL' | 'STATE_LAN_LOBBY') => {
+      updateProfile((prev) => ({
+        ...prev,
+        hasCompletedOnboarding: true,
+      }));
+      if (target === 'STATE_LAN_LOBBY' && pendingRoomCode) {
+        setInitialRoomCode(pendingRoomCode);
+        setPendingRoomCode(null);
+      }
+      setGameState(target);
+    },
+    [pendingRoomCode, updateProfile]
+  );
 
   // Auto-sync to Cloud after finalizeMatch and CollectionShop purchases when logged in
   useEffect(() => {
@@ -458,8 +487,10 @@ export default function App() {
     (
       history: RoundSummary[],
       wonMatch: boolean,
-      contractsTaken?: SoloContractId[]
+      contractsTaken?: SoloContractId[],
+      opts?: { abandonedEarly?: boolean }
     ) => {
+      const abandonedEarly = Boolean(opts?.abandonedEarly) && !wonMatch;
       const roundsWon = history.filter((r) => r.won).length;
       const roundsLost = history.length - roundsWon;
       const totalDamageDealt = history.reduce((sum, r) => sum + r.damageDealt, 0);
@@ -479,10 +510,15 @@ export default function App() {
       );
       const mergesDone = history.reduce((sum, r) => sum + (r.mergesDone || 0), 0);
 
-      // Permanent progression rewards earned even on losses & Beginner League
-      const streakBonusCoins = history.reduce((sum, r) => sum + (r.streakBonusCoins || 0), 0);
-      const coinsEarned = 12 + roundsWon * 8 + (wonMatch ? 20 : 5) + streakBonusCoins;
-      const xpEarned = 40 + roundsWon * 25 + (wonMatch ? 50 : 15);
+      // Permanent progression rewards gated on minimum effort (no rewards on <20s/<5w/<150 DMG instant quit)
+      const rawStreakBonus = history.reduce((sum, r) => sum + (r.streakBonusCoins || 0), 0);
+      const streakBonusCoins = abandonedEarly ? 0 : rawStreakBonus;
+      const coinsEarned = abandonedEarly
+        ? 0
+        : 12 + roundsWon * 8 + (wonMatch ? 20 : 5) + streakBonusCoins;
+      const xpEarned = abandonedEarly
+        ? 0
+        : 40 + roundsWon * 25 + (wonMatch ? 50 : 15);
       const today = getTodayDateKey();
 
       const prevRp = profile.rankPoints ?? DEFAULT_RANK_POINTS;
@@ -513,6 +549,7 @@ export default function App() {
         isDailyRun: Boolean(activeDailySeed),
         dailySeed: activeDailySeed || undefined,
         contractsTaken,
+        abandonedEarly,
         rankBefore: rankedOutcome ? prevRp : undefined,
         rankAfter: rankedOutcome ? rankedOutcome.nextRp : undefined,
         rankDelta: rankedOutcome ? rankedOutcome.delta : undefined,
@@ -522,10 +559,15 @@ export default function App() {
         roundHistory: history,
       };
 
-      const missionOutcome = applyMatchToDailyMissions(
-        ensureDailyMissionsOnProfile(profile).dailyMissions || [],
-        draftStats
-      );
+      const missionOutcome = abandonedEarly
+        ? {
+            updated: ensureDailyMissionsOnProfile(profile).dailyMissions || [],
+            newlyClaimedCoins: 0,
+          }
+        : applyMatchToDailyMissions(
+            ensureDailyMissionsOnProfile(profile).dailyMissions || [],
+            draftStats
+          );
       const finalStats: MatchStats = {
         ...draftStats,
         dailyMissionCoins: missionOutcome.newlyClaimedCoins,
@@ -548,10 +590,9 @@ export default function App() {
 
       updateProfile((prev) => {
         const synced = ensureDailyMissionsOnProfile(prev);
-        const appliedMissions = applyMatchToDailyMissions(
-          synced.dailyMissions || [],
-          draftStats
-        );
+        const appliedMissions = abandonedEarly
+          ? { updated: synced.dailyMissions || [], newlyClaimedCoins: 0 }
+          : applyMatchToDailyMissions(synced.dailyMissions || [], draftStats);
         let nextXp = synced.xp + xpEarned;
         let nextLevel = synced.level;
         while (nextXp >= nextLevel * 100) {
@@ -559,12 +600,12 @@ export default function App() {
           nextLevel += 1;
         }
         const nextBestStage =
-          mode === 'solo_roguelike'
+          mode === 'solo_roguelike' && !abandonedEarly
             ? Math.max(synced.bestEndlessStage, roundsWon)
             : synced.bestEndlessStage;
         const nextHistory = [historyEntry, ...(synced.matchHistory || [])].slice(0, 20);
 
-        const isTodayDaily = Boolean(activeDailySeed);
+        const isTodayDaily = Boolean(activeDailySeed) && !abandonedEarly;
         const prevDailyStage = synced.dailyBestDate === today ? synced.dailyBestStage || 0 : 0;
         const prevDailyWpm = synced.dailyBestDate === today ? synced.dailyBestWpm || 0 : 0;
 
@@ -580,15 +621,22 @@ export default function App() {
             (synced.rankedWins || 0) + (mode === 'ranked_1v1' && wonMatch ? 1 : 0),
           rankedLosses:
             (synced.rankedLosses || 0) + (mode === 'ranked_1v1' && !wonMatch ? 1 : 0),
+          matchesPlayed: (synced.matchesPlayed || 0) + 1,
           dailyMissions: appliedMissions.updated,
           matchHistory: nextHistory,
-          bestDuelDamage: Math.max(synced.bestDuelDamage, totalDamageDealt),
+          bestDuelDamage: abandonedEarly
+            ? synced.bestDuelDamage
+            : Math.max(synced.bestDuelDamage, totalDamageDealt),
           bestEndlessStage: nextBestStage,
-          bestWpm: Math.max(synced.bestWpm, avgWpm),
+          bestWpm: abandonedEarly ? synced.bestWpm : Math.max(synced.bestWpm, avgWpm),
           totalWins: synced.totalWins + (wonMatch ? 1 : 0),
           dailyBestDate: isTodayDaily ? today : synced.dailyBestDate,
-          dailyBestStage: isTodayDaily ? Math.max(prevDailyStage, roundsWon) : synced.dailyBestStage,
-          dailyBestWpm: isTodayDaily ? Math.max(prevDailyWpm, avgWpm) : synced.dailyBestWpm,
+          dailyBestStage: isTodayDaily
+            ? Math.max(prevDailyStage, roundsWon)
+            : synced.dailyBestStage,
+          dailyBestWpm: isTodayDaily
+            ? Math.max(prevDailyWpm, avgWpm)
+            : synced.dailyBestWpm,
         };
       });
 
@@ -687,6 +735,50 @@ export default function App() {
     </>
   );
 
+  if (gameState === 'STATE_WELCOME') {
+    return (
+      <>
+        <WelcomeOnboarding
+          lang={lang}
+          profile={profile}
+          backgroundId={backgroundId}
+          cloudSession={cloudSession}
+          pendingRoomCode={pendingRoomCode}
+          onChangeLang={handleChangeLang}
+          onCloudAuthComplete={(nextSession, mergedProfile) => {
+            setCloudSession(nextSession);
+            if (mergedProfile) {
+              applyRestoredProfile({
+                ...mergedProfile,
+                ownerUserId: nextSession?.userId ?? mergedProfile.ownerUserId ?? null,
+                hasCompletedOnboarding: true,
+              });
+            } else {
+              updateProfile((prev) => ({
+                ...prev,
+                ownerUserId: nextSession?.userId ?? prev.ownerUserId ?? null,
+                hasCompletedOnboarding: true,
+              }));
+            }
+            if (pendingRoomCode) {
+              setInitialRoomCode(pendingRoomCode);
+              setPendingRoomCode(null);
+              setGameState('STATE_LAN_LOBBY');
+            } else {
+              setGameState('STATE_MENU');
+            }
+          }}
+          onFinishToTutorial={() => finishOnboardingTo('STATE_TUTORIAL')}
+          onFinishToMenu={() =>
+            finishOnboardingTo(pendingRoomCode ? 'STATE_LAN_LOBBY' : 'STATE_MENU')
+          }
+          onJoinPendingRoom={() => finishOnboardingTo('STATE_LAN_LOBBY')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
   if (gameState === 'STATE_SOLO_SETUP') {
     return (
       <>
@@ -784,6 +876,10 @@ export default function App() {
           onChangeSfxVolume={(v: number) =>
             updateProfile((prev) => ({ ...prev, sfxVolume: v }))
           }
+          onOpenWelcome={() => {
+            soundEngine.unlock();
+            setGameState('STATE_WELCOME');
+          }}
           onBack={() => setGameState('STATE_MENU')}
         />
         {renderGlobalOverlays()}
@@ -1152,6 +1248,10 @@ export default function App() {
         onOpenSettings={() => {
           soundEngine.unlock();
           setGameState('STATE_SETTINGS');
+        }}
+        onOpenWelcome={() => {
+          soundEngine.unlock();
+          setGameState('STATE_WELCOME');
         }}
       />
       {renderGlobalOverlays()}

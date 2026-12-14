@@ -153,11 +153,12 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     xMultProduct *= charBal.longWordMult;
     notes.push(isId ? 'Tuas Besi 7+ ×1.40' : 'Iron Typebar 7+ ×1.40');
   }
+  let jurusChargeMult = 1.0;
   if (charBal.jurusGainMult !== 1.0) {
-    overdriveGain = Math.round(overdriveGain * charBal.jurusGainMult);
+    jurusChargeMult *= charBal.jurusGainMult;
   }
   if (deskmatMods.jurusGainMult !== 1.0) {
-    overdriveGain = Math.round(overdriveGain * deskmatMods.jurusGainMult);
+    jurusChargeMult *= deskmatMods.jurusGainMult;
     notes.push(isId ? 'Deskmat Speed +10% Jurus' : 'Speed Mat +10% Ult');
   }
   if (deskmatMods.longWordDmgMult > 1.0 && word.length >= 6) {
@@ -204,9 +205,6 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
   if (card.clip === 'red' && isRedClipChain) {
     bonusMult += 1.5;
     notes.push(isId ? 'Klip Merah +1.5x' : 'Red Clip +1.5x');
-  } else if (card.clip === 'blue' && allPerfect) {
-    overdriveGain += 15;
-    notes.push(isId ? 'Klip Biru +15% Jurus' : 'Blue Clip +15% Ult');
   } else if (card.clip === 'black' && defenseReady) {
     retriggerCount += 1;
     notes.push(isId ? 'Klip Hitam 2x' : 'Black Clip 2x');
@@ -238,7 +236,6 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
       case 'tempest_tape': {
         if (blockLane === 'main') {
           xMultProduct *= 1.15;
-          overdriveGain += 5;
           notes.push('Tape ×1.15');
         }
         break;
@@ -280,7 +277,7 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
       }
       case 'holy_panda': {
         bonusMult += 2.5;
-        overdriveGain = Math.round(overdriveGain * 1.15);
+        jurusChargeMult *= 1.15;
         notes.push('Holy Panda +2.5x');
         break;
       }
@@ -301,8 +298,8 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
       }
       case 'pe_foam': {
         if (allPerfect) {
-          overdriveGain = Math.round(overdriveGain * 1.15);
-          notes.push(isId ? 'PE Foam +15% Jurus' : 'PE Foam +15% Ult');
+          jurusChargeMult *= 1.3;
+          notes.push(isId ? 'PE Foam +30% Jurus' : 'PE Foam +30% Ult');
         }
         break;
       }
@@ -314,14 +311,14 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
       case 'creamy_butter_linear': {
         if (allPerfect) {
           xMultProduct *= 1.2;
-          overdriveGain = Math.round(overdriveGain * 1.15);
+          jurusChargeMult *= 1.15;
           notes.push('Creamy Butter ×1.20');
         }
         break;
       }
       case 'poppy_acoustic_board': {
         bonusChips += 22;
-        overdriveGain = Math.round(overdriveGain * 1.2);
+        jurusChargeMult *= 1.2;
         notes.push('Poppy Board +22');
         break;
       }
@@ -371,6 +368,16 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
       default:
         break;
     }
+  }
+
+  // Apply clamped multiplicative Jurus charge rate (max 1.60x), then additive clips/tape
+  overdriveGain = Math.round(overdriveGain * Math.min(1.6, jurusChargeMult));
+  if (card.clip === 'blue' && allPerfect) {
+    overdriveGain += 15;
+    notes.push(isId ? 'Klip Biru +15% Jurus' : 'Blue Clip +15% Ult');
+  }
+  if (blockLane === 'main' && artisans.some((a) => a.id === 'tempest_tape')) {
+    overdriveGain += 5;
   }
 
   const laneDamageRatio =

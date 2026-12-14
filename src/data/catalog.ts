@@ -208,8 +208,8 @@ export const ARTISANS: ArtisanItem[] = [
     badgeCode: 'FOAM',
     accentColor: '#F4EBDD',
     description: {
-      id: 'Kata tanpa typo: Bar Jurus terisi +15% lebih banyak.',
-      en: 'Clean words without typos fill the Ultimate Bar +15% faster.',
+      id: 'Kata tanpa typo: Bar Jurus terisi +30% lebih cepat (total maks ×1.60).',
+      en: 'Clean words fill the Ultimate Bar +30% faster (total cap ×1.60).',
     },
   },
   {

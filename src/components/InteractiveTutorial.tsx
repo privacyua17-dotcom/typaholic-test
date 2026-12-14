@@ -7,6 +7,11 @@ import {
   RARITY_STYLES,
 } from '../data/catalog';
 import { soundEngine } from '../engine/audio';
+import { MOBILE_INPUT_I18N } from '../data/i18n';
+import {
+  useMobileTypingInput,
+  useVisualViewportHeight,
+} from '../hooks/useMobileTypingInput';
 import {
   ArtisanItem,
   KeyboardShapeId,
@@ -26,6 +31,7 @@ import {
   Pin,
   Play,
   Shield,
+  Smartphone,
   Sparkles,
   Swords,
   X,
@@ -52,6 +58,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
   onComplete,
   onExit,
 }) => {
+  useVisualViewportHeight();
   const [step, setStep] = useState<TutorialStep>(1);
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set());
   const [stepCompleted, setStepCompleted] = useState(false);
@@ -203,48 +210,20 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
     setTimeout(() => goToStep(6), 1450);
   }, [goToStep, lang, shopMerged]);
 
-  // Unified Keyboard Driver for all 6 Steps
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (anyModalOpen() || isTextInputElement(document.activeElement)) {
-        return;
-      }
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        soundEngine.playKeystroke(0);
-        onExit();
-        return;
-      }
-
-      if (e.key === ' ') {
-        e.preventDefault();
-      }
-
+  const handleTutorialChar = useCallback(
+    (rawCh: string) => {
+      const ch = rawCh.toUpperCase();
+      if (!/^[A-Z]$/.test(ch)) return;
       soundEngine.unlock();
 
-      // Step 1: A-Z sound test, ENTER advances
       if (step === 1) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          soundEngine.playKeystroke(4);
-          goToStep(2);
-          return;
-        }
-        if (/^[a-zA-Z ]$/.test(e.key)) {
-          soundEngine.playKeystroke(Math.floor(Math.random() * 6));
-          triggerKeyPressVisual(e.key);
-        }
+        soundEngine.playKeystroke(Math.floor(Math.random() * 6));
+        triggerKeyPressVisual(ch);
         return;
       }
 
-      // Step 2: Type API (or optional EMAS) directly without Enter
       if (step === 2 && !stepCompleted) {
-        if (!/^[a-zA-Z]$/.test(e.key)) return;
-        const ch = e.key.toUpperCase();
         triggerKeyPressVisual(ch);
-
         const nextTyped = typedWord + ch;
         const apiPrefix = 'API'.startsWith(nextTyped);
         const emasPrefix = !emasCollected && 'EMAS'.startsWith(nextTyped);
@@ -278,21 +257,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
         return;
       }
 
-      // Step 3: Type JAGA to Parry Critical Packet
       if (step === 3 && !stepCompleted) {
-        if (e.key === ' ') {
-          soundEngine.playKeystroke(2);
-          setFeedbackBanner(
-            lang === 'id'
-              ? 'SPASI menukar kata! Sekarang ketik JAGA untuk TANGKIS BALIK!'
-              : 'SPACE swaps words! Now type JAGA to PARRY!'
-          );
-          return;
-        }
-        if (!/^[a-zA-Z]$/.test(e.key)) return;
-        const ch = e.key.toUpperCase();
         triggerKeyPressVisual(ch);
-
         const target = 'JAGA';
         const expected = target[typedWord.length];
         if (ch === expected) {
@@ -310,16 +276,97 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
         return;
       }
 
-      // Step 4: Press ENTER immediately for Ultimate Sweep
-      if (step === 4 && !stepCompleted) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          triggerStep4Ultimate();
-        }
+      if (step === 5 && !stepCompleted && ch === 'M') {
+        triggerStep5Merge();
+      }
+    },
+    [
+      emasCollected,
+      step,
+      stepCompleted,
+      triggerKeyPressVisual,
+      triggerStep2Complete,
+      triggerStep3Parry,
+      triggerStep5Merge,
+      typedWord,
+    ]
+  );
+
+  const handleTutorialBackspace = useCallback(() => {
+    if (typedWord.length > 0) {
+      setTypedWord((prev) => prev.slice(0, -1));
+    }
+  }, [typedWord.length]);
+
+  const handleTutorialEnter = useCallback(() => {
+    soundEngine.unlock();
+    if (step === 1) {
+      soundEngine.playKeystroke(4);
+      goToStep(2);
+    } else if (step === 4 && !stepCompleted) {
+      triggerStep4Ultimate();
+    } else if (step === 6) {
+      soundEngine.playKeystroke(3);
+      onComplete();
+    }
+  }, [goToStep, onComplete, step, stepCompleted, triggerStep4Ultimate]);
+
+  const mobileTyping = useMobileTypingInput({
+    enabled: step <= 4 && !stepCompleted && !anyModalOpen(),
+    onChar: handleTutorialChar,
+    onBackspace: handleTutorialBackspace,
+    onEnter: handleTutorialEnter,
+  });
+
+  // Unified Keyboard Driver for all 6 Steps
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (anyModalOpen() || isTextInputElement(document.activeElement)) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        soundEngine.playKeystroke(0);
+        onExit();
         return;
       }
 
-      // Step 5: Press M to trigger Merge demo (TAB pins Quickbuy)
+      if (e.key === ' ') {
+        e.preventDefault();
+      }
+
+      soundEngine.unlock();
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleTutorialBackspace();
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleTutorialEnter();
+        return;
+      }
+
+      if (step === 1 && e.key === ' ') {
+        soundEngine.playKeystroke(2);
+        triggerKeyPressVisual(' ');
+        return;
+      }
+
+      if (step === 3 && !stepCompleted && e.key === ' ') {
+        soundEngine.playKeystroke(2);
+        setFeedbackBanner(
+          lang === 'id'
+            ? 'SPASI menukar kata! Sekarang ketik JAGA untuk TANGKIS BALIK!'
+            : 'SPACE swaps words! Now type JAGA to PARRY!'
+        );
+        return;
+      }
+
       if (step === 5 && !stepCompleted) {
         if (e.key.toLowerCase() === 'm') {
           e.preventDefault();
@@ -332,30 +379,23 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
         return;
       }
 
-      // Step 6: ENTER starts match
-      if (step === 6 && e.key === 'Enter') {
-        e.preventDefault();
-        soundEngine.playKeystroke(3);
-        onComplete();
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        handleTutorialChar(e.key);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
-    emasCollected,
-    goToStep,
+    handleTutorialBackspace,
+    handleTutorialChar,
+    handleTutorialEnter,
     lang,
-    onComplete,
     onExit,
     step,
     stepCompleted,
     triggerKeyPressVisual,
-    triggerStep2Complete,
-    triggerStep3Parry,
-    triggerStep4Ultimate,
     triggerStep5Merge,
-    typedWord,
   ]);
 
   const renderCalloutContent = () => {
@@ -622,7 +662,15 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
       : [];
 
   return (
-    <div className="relative h-screen w-full overflow-hidden keeb-deskmat-pattern flex flex-col justify-between p-3 gap-2 select-none">
+    <div
+      className="relative h-app-screen w-full overflow-hidden keeb-deskmat-pattern flex flex-col justify-between p-2.5 sm:p-3 gap-2 select-none"
+      onClick={() => {
+        if (mobileTyping.isTouchDevice && step <= 4 && !stepCompleted) {
+          mobileTyping.focusMobileInput();
+        }
+      }}
+    >
+      <input {...mobileTyping.inputProps} />
       {/* Spotlight Dimmed Backdrop */}
       <div className="fixed inset-0 z-40 bg-black/78 pointer-events-none" />
 
@@ -717,14 +765,37 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
             <div className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-[#F5C84C]/65 to-transparent animate-ult-sweep z-30" />
           )}
 
-          {/* Stage Header + Live Typed Pill */}
-          <div className="flex items-center justify-between gap-2">
+          {/* Stage Header + Mobile Keyboard Pill + Live Typed Pill */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-pixel text-[10px] text-[#F4EBDD]/75">
               {lang === 'id' ? 'LINTASAN 3 BARIS TERPADU' : 'UNIFIED 3-ROW STAGE'}
             </span>
-            <div className="rounded-lg border-2 border-[#57DCE0] bg-[#121521] px-3 py-1 font-mono-keeb text-xs font-extrabold text-white">
-              {lang === 'id' ? 'KETIK:' : 'TYPED:'}{' '}
-              <span className="text-[#F5C84C]">{typedWord || '—'}</span>
+            <div className="flex items-center gap-2">
+              {mobileTyping.isTouchDevice && step <= 4 && !stepCompleted && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    mobileTyping.focusMobileInput();
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#181822] px-2.5 py-1 font-pixel text-[9px] cursor-pointer ${
+                    mobileTyping.isMobileFocused
+                      ? 'bg-[#8CCF8A] text-[#181822]'
+                      : 'bg-[#57DCE0] text-[#181822] animate-pulse'
+                  }`}
+                >
+                  <Smartphone className="w-3 h-3" />
+                  <span>
+                    {mobileTyping.isMobileFocused
+                      ? MOBILE_INPUT_I18N[lang].keyboardActive
+                      : MOBILE_INPUT_I18N[lang].tapToOpenKeyboard}
+                  </span>
+                </button>
+              )}
+              <div className="rounded-lg border-2 border-[#57DCE0] bg-[#121521] px-3 py-1 font-mono-keeb text-xs font-extrabold text-white">
+                {lang === 'id' ? 'KETIK:' : 'TYPED:'}{' '}
+                <span className="text-[#F5C84C]">{typedWord || '—'}</span>
+              </div>
             </div>
           </div>
 
@@ -866,8 +937,15 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           </div>
 
           {/* TANGKIS */}
-          <div
-            className={`rounded-lg border-2 px-3 py-2 flex flex-col justify-between ${
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (mobileTyping.isTouchDevice) {
+                mobileTyping.focusMobileInput();
+              }
+            }}
+            className={`text-left rounded-lg border-2 px-3 py-2 flex flex-col justify-between cursor-pointer ${
               step === 3
                 ? 'border-[#8CCF8A] bg-[#163B28] ring-2 ring-[#8CCF8A]'
                 : 'border-[#181822] bg-[#173324]'
@@ -885,17 +963,31 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                 {'JAGA'.slice(step === 3 ? typedWord.length : 0)}
               </span>
             </div>
-          </div>
+          </button>
 
           {/* SPACE Flush */}
-          <div className="rounded-lg border-2 border-[#181822] bg-[#292B3D] px-3 py-2 flex flex-col justify-between">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (step === 3 && !stepCompleted) {
+                soundEngine.playKeystroke(2);
+                setFeedbackBanner(
+                  lang === 'id'
+                    ? 'Acak kata menukar kartu! Sekarang ketik JAGA untuk TANGKIS BALIK!'
+                    : 'Flush swaps cards! Now type JAGA to PARRY!'
+                );
+              }
+            }}
+            className="text-left rounded-lg border-2 border-[#181822] bg-[#292B3D] px-3 py-2 flex flex-col justify-between cursor-pointer"
+          >
             <div className="font-pixel text-[10px] text-[#57DCE0]">
               {lang === 'id' ? '[SPASI]' : '[SPACE]'}
             </div>
             <div className="font-mono-keeb text-xs font-bold text-[#F4EBDD]">
               {lang === 'id' ? 'Acak Kata' : 'Flush Words'}
             </div>
-          </div>
+          </button>
         </div>
 
         {/* Bar Jurus 100% + [ENTER] Prompt (Spotlighted on Step 4!) */}

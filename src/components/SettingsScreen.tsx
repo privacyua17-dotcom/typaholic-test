@@ -6,6 +6,7 @@ import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import {
   ArrowLeft,
+  HelpCircle,
   Volume2,
   VolumeX,
   Music,
@@ -22,6 +23,7 @@ interface SettingsScreenProps {
   onChangeBgmVolume: (v: number) => void;
   sfxVolume: number;
   onChangeSfxVolume: (v: number) => void;
+  onOpenWelcome?: () => void;
   onBack: () => void;
 }
 
@@ -58,6 +60,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onChangeBgmVolume,
   sfxVolume,
   onChangeSfxVolume,
+  onOpenWelcome,
   onBack,
 }) => {
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
@@ -149,6 +152,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </p>
             </div>
           </div>
+          {onOpenWelcome && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playKeystroke(1);
+                onOpenWelcome();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#202334] px-3 py-2 text-xs font-bold text-[#57DCE0] hover:border-[#57DCE0] cursor-pointer shrink-0"
+            >
+              <HelpCircle className="w-4 h-4" />
+              <span>{lang === 'id' ? 'Info Awal & Akun' : 'Welcome & Account'}</span>
+            </button>
+          )}
         </div>
 
         {/* Settings Cards */}

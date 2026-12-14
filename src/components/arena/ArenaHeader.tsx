@@ -9,6 +9,7 @@ interface ArenaHeaderProps {
   lang: Language;
   is2v2: boolean;
   isLan: boolean;
+  isRanked?: boolean;
   hasHumanRival: boolean;
   playerName: string;
   playerCharacterName?: string;
@@ -44,6 +45,7 @@ interface ArenaHeaderProps {
 export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
   lang,
   is2v2,
+  isRanked = false,
   playerName,
   playerCharacterName,
   rivalName,
@@ -170,6 +172,20 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
           <span className="rounded-lg border border-[#181822] bg-[#F5C84C] px-2 py-1 font-pixel text-[9px] text-[#181822]">
             {stageTitle} · {lang === 'id' ? `F${phase}` : `P${phase}`}
           </span>
+          {isRanked && (
+            <span
+              className="rounded-lg border border-[#8CCF8A]/50 bg-[#15281F] px-2 py-0.5 font-mono-keeb text-[10px] font-bold text-[#8CCF8A]"
+              title={
+                lang === 'id'
+                  ? 'Mode Ranked: 0% Efek Skin & Deskmat (Adil!)'
+                  : 'Ranked Mode: 0% Skin & Deskmat Effects (Fair!)'
+              }
+            >
+              {lang === 'id'
+                ? '0% Efek Skin & Deskmat (Adil!)'
+                : '0% Skin & Mat Effects (Fair!)'}
+            </span>
+          )}
           <div
             className={`rounded-xl border-2 border-[#181822] px-3 py-0.5 font-pixel text-base sm:text-lg tabular-nums ${
               timeLeft <= 15
@@ -179,7 +195,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
           >
             00:{String(timeLeft).padStart(2, '0')}
           </div>
-          {phase >= 4 && (
+          {overtimeSpeedMult > 1 && (
             <span className="rounded-lg border border-[#181822] bg-[#FF5559] px-1.5 py-0.5 font-pixel text-[8px] text-white animate-pulse">
               OT ×{overtimeSpeedMult.toFixed(2)}
             </span>

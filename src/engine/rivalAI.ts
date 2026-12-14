@@ -126,7 +126,8 @@ export function getSiegeSpawnMs(
   league: LeagueId,
   round: number,
   is2v2: boolean,
-  phase = 1
+  phase = 1,
+  overtimeStartPhase = 4
 ): number {
   const effectiveRound = Math.max(round, phase);
   const baseMs =
@@ -136,8 +137,11 @@ export function getSiegeSpawnMs(
       ? Math.max(1550, 2400 - effectiveRound * 90)
       : Math.max(1950, 3050 - effectiveRound * 100);
 
-  // Overtime escalation from Phase 4+ tightens spawn pacing slightly
-  const overtimeScale = phase >= 4 ? Math.max(0.68, 1 - (phase - 3) * 0.07) : 1.0;
+  // Overtime escalation tightens spawn pacing slightly (Phase 3+ PvP/Ranked, Phase 4+ Solo)
+  const overtimeScale =
+    phase >= overtimeStartPhase
+      ? Math.max(0.68, 1 - (phase - (overtimeStartPhase - 1)) * 0.07)
+      : 1.0;
 
   // In 2v2, 2 rivals pressure 2 players at ~85% pacing per player (~0.59x combined interval)
   const modeScale = is2v2 ? 1 / (2 * 0.85) : 1.0;

@@ -66,6 +66,9 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   titleId: 'montir_baru',
   rankedWins: 0,
   rankedLosses: 0,
+  matchesPlayed: 0,
+  ownerUserId: null,
+  hasCompletedOnboarding: false,
   updatedAt: 0,
 };
 
@@ -241,6 +244,11 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     totalWins: clampInt(parsed.totalWins, 0),
     rankedWins: clampInt(parsed.rankedWins, 0),
     rankedLosses: clampInt(parsed.rankedLosses, 0),
+    matchesPlayed: clampInt(parsed.matchesPlayed, 0),
+    ownerUserId:
+      typeof parsed.ownerUserId === 'string' && parsed.ownerUserId.trim().length > 0
+        ? parsed.ownerUserId.trim()
+        : null,
     bgmPreset: safeBgmPreset,
     bgmVolume: clampInt(parsed.bgmVolume, DEFAULT_PROFILE.bgmVolume, 0, 100),
     sfxVolume: clampInt(parsed.sfxVolume, DEFAULT_PROFILE.sfxVolume, 0, 100),
@@ -263,7 +271,37 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     titleId: safeTitle,
     lang: parsed.lang === 'en' ? 'en' : 'id',
     layoutMode: 'horizontal',
+    hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding),
     updatedAt: clampInt(parsed.updatedAt, 0),
+  });
+}
+
+export const migrateProfile = normalizePlayerProfile;
+
+export function hasMeaningfulGuestProgress(profile: PlayerProfile | null | undefined): boolean {
+  if (!profile) return false;
+  return (
+    (profile.matchesPlayed || 0) > 0 ||
+    (Array.isArray(profile.matchHistory) && profile.matchHistory.length > 0) ||
+    (profile.totalWins || 0) > 0 ||
+    (profile.rankedLosses || 0) > 0
+  );
+}
+
+export function createCleanGuestProfile(prev?: Partial<PlayerProfile> | null): PlayerProfile {
+  return ensureDailyMissionsOnProfile({
+    ...DEFAULT_PROFILE,
+    lang: prev?.lang === 'en' ? 'en' : 'id',
+    bgmPreset:
+      prev?.bgmPreset && VALID_BGM_PRESETS.has(prev.bgmPreset)
+        ? prev.bgmPreset
+        : DEFAULT_PROFILE.bgmPreset,
+    bgmVolume: clampInt(prev?.bgmVolume, DEFAULT_PROFILE.bgmVolume, 0, 100),
+    sfxVolume: clampInt(prev?.sfxVolume, DEFAULT_PROFILE.sfxVolume, 0, 100),
+    hasCompletedOnboarding: true,
+    ownerUserId: null,
+    matchesPlayed: 0,
+    updatedAt: Date.now(),
   });
 }
 
@@ -532,6 +570,9 @@ export function mergePlayerProfiles(
     dailyBestDate: dailyBestStage > 0 || dailyBestWpm > 0 ? today : '',
     dailyBestStage,
     dailyBestWpm,
+    hasCompletedOnboarding: Boolean(
+      guest.hasCompletedOnboarding || cloud.hasCompletedOnboarding
+    ),
     updatedAt: Date.now(),
   });
 }

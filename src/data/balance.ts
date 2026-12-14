@@ -29,8 +29,8 @@ export const RIVAL_HP_BASE = {
 export const PLAYER_HP_BASE = {
   side1v1: 90,
   main1v1: 180,
-  side2v2: 110,
-  main2v2: 234,
+  side2v2: 100,
+  main2v2: 320,
   stageGrowth: 1.15,
 } as const;
 

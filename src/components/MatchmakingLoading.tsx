@@ -178,8 +178,8 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               <Shield className="w-3.5 h-3.5" />
               <span>
                 {lang === 'id'
-                  ? '0% Keunggulan Stat Skin · Murni Skill'
-                  : '0% Skin Stat Advantage · Pure Skill'}
+                  ? 'Mode Ranked: 0% Efek Skin & Deskmat (Adil!)'
+                  : 'Ranked Mode: 0% Skin & Deskmat Effects (Fair!)'}
               </span>
             </div>
             {!locked && (

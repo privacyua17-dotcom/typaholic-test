@@ -451,7 +451,7 @@ function generateSupaRoomCode(): string {
 
 function defaultSupaTeamState(is2v2: boolean): SupaTeamState {
   const side = is2v2 ? 100 : 80;
-  const main = is2v2 ? 260 : 160;
+  const main = is2v2 ? 320 : 160;
   return {
     left: side,
     leftMax: side,
@@ -618,8 +618,16 @@ class LanClient {
         clearTimeout(tid);
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
-          const data = (await res.json()) as { port?: number };
-          if (typeof data?.port === 'number') {
+          const data = (await res.json()) as {
+            ok?: boolean;
+            backend?: string;
+            port?: number;
+          };
+          if (
+            data?.ok === true &&
+            data?.backend === 'express_ws' &&
+            typeof data?.port === 'number'
+          ) {
             this.detectedTransport = 'local_ws';
             return 'local_ws';
           }

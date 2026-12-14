@@ -30,6 +30,14 @@
   }
 }
 
+.h-app-screen {
+  height: var(--app-height, 100dvh);
+}
+
+.min-h-app-screen {
+  min-height: var(--app-height, 100dvh);
+}
+
 .pixelated {
   image-rendering: pixelated;
 }

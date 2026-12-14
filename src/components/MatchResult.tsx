@@ -244,6 +244,10 @@ export const MatchResult: React.FC<MatchResultProps> = ({
                 ? lang === 'id'
                   ? 'KAMU MENANG!'
                   : 'CHAMPION VICTORY!'
+                : stats.abandonedEarly
+                ? lang === 'id'
+                  ? 'KELUAR DINI — TANPA HADIAH'
+                  : 'EARLY FORFEIT — NO REWARDS'
                 : lang === 'id'
                 ? 'RUN SELESAI — HADIAH DITERIMA!'
                 : 'RUN ENDED — REWARDS EARNED!'}
@@ -258,6 +262,13 @@ export const MatchResult: React.FC<MatchResultProps> = ({
 
         {/* Permanent Rewards + Animated EXP Level Bar */}
         <div className="rounded-xl border-2 border-[#181822] bg-[#20202C] p-4 space-y-3">
+          {stats.abandonedEarly && (
+            <div className="rounded-lg border border-[#FF5559]/50 bg-[#3A1E24] px-3 py-2 text-xs text-[#FF91B5]">
+              {lang === 'id'
+                ? 'Keluar sebelum 20 detik / 5 kata / 150 DMG tidak memberikan Koin, EXP, maupun progres Misi Harian.'
+                : 'Leaving before 20s / 5 words / 150 DMG grants 0 Coins, 0 EXP, and no Daily Mission progress.'}
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="font-pixel text-xs text-[#F4EBDD]">
               {lang === 'id' ? 'HADIAH PROFIL PERMANEN:' : 'PERMANENT ACCOUNT REWARDS:'}
