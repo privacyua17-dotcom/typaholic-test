@@ -6,6 +6,11 @@ import {
   KEYBOARD_SKINS,
 } from './data/catalog';
 import { buildStarterDeck } from './data/lexicon';
+import {
+  computeMatchWinLimits,
+  DEFAULT_MATCH_CUSTOM_SETTINGS,
+  normalizeMatchCustomSettings,
+} from './data/matchRules';
 import { DEFAULT_RANK_POINTS, computeRankedRpDelta, getRankedTier } from './data/ranked';
 import { soundEngine } from './engine/audio';
 import { lanClient } from './engine/lanClient';
@@ -52,6 +57,7 @@ import {
   LanRoomConfig,
   Language,
   LeagueId,
+  MatchCustomSettings,
   MatchHistoryEntry,
   MatchStats,
   PlayerProfile,
@@ -74,6 +80,8 @@ export default function App() {
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(() =>
     getRoomCodeFromUrl()
   );
+  const pendingRoomCodeRef = useRef(pendingRoomCode);
+  pendingRoomCodeRef.current = pendingRoomCode;
   const [initialRoomCode, setInitialRoomCode] = useState<string | null>(null);
   const [gameState, setGameState] = useState<GameState>(() => {
     if (!profile.hasCompletedOnboarding) return 'STATE_WELCOME';
@@ -81,7 +89,10 @@ export default function App() {
   });
   const [mode, setMode] = useState<GameMode>('solo_roguelike');
   const [league, setLeague] = useState<LeagueId>('beginner');
-  const [roundOption, setRoundOption] = useState<RoundOption>(5);
+  const [roundOption, setRoundOption] = useState<RoundOption>(3);
+  const [customSettings, setCustomSettings] = useState<MatchCustomSettings>(
+    DEFAULT_MATCH_CUSTOM_SETTINGS
+  );
   const [lang, setLang] = useState<Language>(() => profile.lang ?? 'id');
   const [skinId, setSkinId] = useState<SkinId>(profile.equippedSkinId || initialChar.skinId);
   const [backgroundId, setBackgroundId] = useState<ArenaBackgroundId>(
@@ -104,7 +115,10 @@ export default function App() {
   // Match Run State
   const [runId, setRunId] = useState(1);
   const [currentRound, setCurrentRound] = useState(1);
-  const [totalRounds, setTotalRounds] = useState<number>(5); // 0 = Endless
+  const [totalRounds, setTotalRounds] = useState<number>(3); // 0 = Endless
+  const [activeMatchSettings, setActiveMatchSettings] = useState<MatchCustomSettings>(
+    DEFAULT_MATCH_CUSTOM_SETTINGS
+  );
   const [deck, setDeck] = useState<WordCard[]>(() => buildStarterDeck('id', 'beginner'));
   const [artisans, setArtisans] = useState<ArtisanItem[]>([]);
   const [cash, setCash] = useState(6);
@@ -198,8 +212,9 @@ export default function App() {
         if (mergedProfile.hasCompletedOnboarding) {
           setGameState((prev) => {
             if (prev !== 'STATE_WELCOME') return prev;
-            if (pendingRoomCode) {
-              setInitialRoomCode(pendingRoomCode);
+            const roomCode = pendingRoomCodeRef.current;
+            if (roomCode) {
+              setInitialRoomCode(roomCode);
               setPendingRoomCode(null);
               return 'STATE_LAN_LOBBY';
             }
@@ -216,7 +231,7 @@ export default function App() {
       active = false;
       unsubscribe();
     };
-  }, [applyRestoredProfile, pendingRoomCode]);
+  }, [applyRestoredProfile]);
 
   const finishOnboardingTo = useCallback(
     (target: 'STATE_MENU' | 'STATE_TUTORIAL' | 'STATE_LAN_LOBBY') => {
@@ -435,6 +450,13 @@ export default function App() {
         ? rankedTier.league
         : league;
       const effectiveLang = lanConfig ? lanConfig.lang : lang;
+      const effectiveSettings: MatchCustomSettings =
+        selectedMode === 'solo_roguelike' || isRanked
+          ? DEFAULT_MATCH_CUSTOM_SETTINGS
+          : lanConfig?.customSettings
+          ? normalizeMatchCustomSettings(lanConfig.customSettings)
+          : normalizeMatchCustomSettings(customSettings);
+      const effectiveWinLimits = computeMatchWinLimits(effectiveSettings);
       const effectiveTotalRounds =
         selectedMode === 'solo_roguelike'
           ? 0
@@ -442,11 +464,18 @@ export default function App() {
           ? 2
           : lanConfig
           ? lanConfig.totalRounds
-          : roundOption;
+          : effectiveWinLimits.winsNeeded;
       const seedForRun =
         selectedMode === 'solo_roguelike' && useDailySeed
           ? `daily_${getTodayDateKey()}`
           : null;
+
+      const charStartCash = getCharacterBalance(profile.equippedCharacter).startingCash;
+      const initialCash =
+        selectedMode === 'solo_roguelike' || isRanked
+          ? charStartCash
+          : effectiveSettings.startingCash +
+            (effectiveSettings.allowCharPassives ? Math.max(0, charStartCash - 6) : 0);
 
       setRunId((id) => id + 1);
       setMode(selectedMode);
@@ -454,6 +483,7 @@ export default function App() {
         setLeague(rankedTier.league);
       }
       setLanRoom(lanConfig);
+      setActiveMatchSettings(effectiveSettings);
       setRankedOpponent(null);
       setActiveDailySeed(seedForRun);
       setCurrentRound(1);
@@ -466,14 +496,14 @@ export default function App() {
         )
       );
       setArtisans([]);
-      setCash(getCharacterBalance(profile.equippedCharacter).startingCash);
+      setCash(initialCash);
       setMaxHpBonusPct(0);
       setPinnedQuickbuy(null);
       setRunDiscoveredItems([]);
       setMatchStats(null);
       setGameState(isRanked ? 'STATE_MATCHMAKING' : 'STATE_FACEOFF');
     },
-    [lang, league, profile.equippedCharacter, profile.rankPoints, roundOption]
+    [customSettings, lang, league, profile.equippedCharacter, profile.rankPoints]
   );
 
   const handleQuitToMenu = useCallback(() => {
@@ -789,7 +819,18 @@ export default function App() {
           league={league}
           onChangeLeague={setLeague}
           roundOption={roundOption}
-          onChangeRoundOption={setRoundOption}
+          onChangeRoundOption={(r) => {
+            setRoundOption(r);
+            setCustomSettings((prev) => ({
+              ...prev,
+              roundLimit: Math.max(1, Math.min(9, r || 3)),
+            }));
+          }}
+          customSettings={customSettings}
+          onChangeCustomSettings={(next) => {
+            setCustomSettings(next);
+            setRoundOption(next.roundLimit);
+          }}
           dailyRunActive={dailyRunActive}
           onChangeDailyRun={setDailyRunActive}
           characterId={profile.equippedCharacter}
@@ -1052,11 +1093,25 @@ export default function App() {
           }
           onChangeLeague={setLeague}
           onChangeLang={handleChangeLang}
-          onChangeRoundOption={setRoundOption}
+          onChangeRoundOption={(r) => {
+            setRoundOption(r);
+            setCustomSettings((prev) => ({
+              ...prev,
+              roundLimit: Math.max(1, Math.min(9, r || 3)),
+            }));
+          }}
+          customSettings={customSettings}
+          onChangeCustomSettings={(next) => {
+            setCustomSettings(next);
+            setRoundOption(next.roundLimit);
+          }}
           onMatchStart={(config) => {
             setInitialRoomCode(null);
             setLeague(config.league);
             setLang(config.lang);
+            if (config.customSettings) {
+              setCustomSettings(config.customSettings);
+            }
             setRoundOption(config.totalRounds);
             startNewMatch(config.teamMode === '2v2' ? 'lan_2v2' : 'lan_duel', config);
           }}
@@ -1121,6 +1176,7 @@ export default function App() {
           profile={profile}
           lanRoom={lanRoom}
           rankedOpponent={mode === 'ranked_1v1' ? rankedOpponent : null}
+          customSettings={activeMatchSettings}
           onReady={() => setGameState('STATE_BATTLE')}
         />
         {renderGlobalOverlays()}
@@ -1153,6 +1209,7 @@ export default function App() {
           dailySeed={activeDailySeed}
           lanRoom={lanRoom}
           rankedOpponent={mode === 'ranked_1v1' ? rankedOpponent : null}
+          customSettings={activeMatchSettings}
           pinnedQuickbuy={pinnedQuickbuy}
           discoveredMerges={profile.discoveredMerges}
           onPinQuickbuy={setPinnedQuickbuy}

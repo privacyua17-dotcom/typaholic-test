@@ -1,13 +1,22 @@
 import { getLexicon } from '../data/lexicon';
 import {
+  computeLanTeamBlocks,
+  computeMatchWinLimits,
+  DEFAULT_MATCH_CUSTOM_SETTINGS,
+  normalizeMatchCustomSettings,
+  resolveRoundByBlocks,
+} from '../data/matchRules';
+import {
   ArenaBackgroundId,
   DisruptionType,
   KeyboardCharacterId,
   LanAvatarId,
   LanEmoteId,
+  LanTeamBlockSnapshot,
   LaneType,
   Language,
   LeagueId,
+  MatchCustomSettings,
   RoundOption,
   SkinId,
 } from '../types/game';
@@ -26,6 +35,7 @@ export interface OpenRoomSummary {
   lang: Language;
   targetWins: number;
   totalRounds: number;
+  customSettings?: MatchCustomSettings;
   characterId?: KeyboardCharacterId;
   skinId?: SkinId;
   keyboardShape?: string;
@@ -101,6 +111,7 @@ export type LanServerEvent =
       lang: Language;
       totalRounds: RoundOption;
       targetWins?: number;
+      customSettings?: MatchCustomSettings;
     }
   | {
       type: 'REJOIN_ACCEPTED';
@@ -114,6 +125,7 @@ export type LanServerEvent =
       lang: Language;
       totalRounds: RoundOption;
       targetWins: number;
+      customSettings?: MatchCustomSettings;
       round: number;
       phase: number;
       timerMode: 'combat' | 'buy' | 'stage_shop';
@@ -130,6 +142,7 @@ export type LanServerEvent =
       lang: Language;
       totalRounds: RoundOption;
       targetWins?: number;
+      customSettings?: MatchCustomSettings;
       round: number;
       status?: 'waiting' | 'playing';
       players?: LanRoomMemberSnapshot[];
@@ -174,6 +187,7 @@ export type LanServerEvent =
       lang: Language;
       totalRounds: RoundOption;
       targetWins?: number;
+      customSettings?: MatchCustomSettings;
       aqua?: AuthoritativeTeamSnapshot;
       coral?: AuthoritativeTeamSnapshot;
     }
@@ -185,6 +199,7 @@ export type LanServerEvent =
       lang: Language;
       totalRounds: RoundOption;
       targetWins?: number;
+      customSettings?: MatchCustomSettings;
       aqua?: AuthoritativeTeamSnapshot;
       coral?: AuthoritativeTeamSnapshot;
     }
@@ -327,7 +342,18 @@ export type LanServerEvent =
   | { type: 'PARRY_TRIGGER'; reflectedDamage: number; fromTeam?: 'aqua' | 'coral' }
   | { type: 'DISRUPTION_APPLIED'; disruption: DisruptionType; fromTeam?: 'aqua' | 'coral' }
   | { type: 'HP_SYNC'; hp: number; guard: number; overdrive: number; fromTeam?: 'aqua' | 'coral' }
-  | { type: 'ROUND_RESULT'; lostByKo: boolean; losingTeam?: 'aqua' | 'coral'; surrenderedBy?: string }
+  | {
+      type: 'ROUND_RESULT';
+      lostByKo: boolean;
+      reason?: 'KO' | 'TIMER_HP' | 'SURRENDER';
+      winningTeam?: 'aqua' | 'coral';
+      losingTeam?: 'aqua' | 'coral';
+      surrenderedBy?: string;
+      aquaWins?: number;
+      coralWins?: number;
+      matchOver?: boolean;
+      matchWinnerTeam?: 'aqua' | 'coral';
+    }
   | { type: 'PONG'; ts: number }
   | { type: 'OPPONENT_LEFT'; slotIndex?: number; name?: string; reason?: string }
   | { type: 'LAN_ERROR'; message: string };
@@ -339,8 +365,6 @@ type TransportListener = (transport: LanTransportKind) => void;
 const PLAYER_ID_STORAGE_KEY = 'typaholic_lan_player_id';
 const ROOM_CODE_STORAGE_KEY = 'typaholic_lan_room_code';
 const LOBBY_TOPIC = 'realtime:typa_lobby';
-const COMBAT_PHASE_SECONDS = 45;
-const BUY_PHASE_SECONDS = 20;
 const KEY_TAP_THROTTLE_MS = 80;
 const EMOTE_COOLDOWN_MS = 3000;
 
@@ -368,12 +392,16 @@ interface SupaHostRoomState {
   lang: Language;
   totalRounds: number;
   targetWins: number;
+  settings: MatchCustomSettings;
+  aquaWins: number;
+  coralWins: number;
   round: number;
   phase: number;
   status: 'waiting' | 'playing';
   timerMode: 'combat' | 'buy' | 'stage_shop';
   combatSecondsLeft: number;
   buySecondsLeft: number;
+  stageShopTimer: ReturnType<typeof setTimeout> | null;
   neutralWaveCounter: number;
   activeNeutralPackets: Map<string, SupaNeutralPacket>;
   processedEvents: Set<string>;
@@ -449,19 +477,18 @@ function generateSupaRoomCode(): string {
   return code;
 }
 
-function defaultSupaTeamState(is2v2: boolean): SupaTeamState {
-  const side = is2v2 ? 100 : 80;
-  const main = is2v2 ? 320 : 160;
+function createSupaTeamState(
+  teamMode: '1v1' | '2v2',
+  players: SupaPlayerRecord[],
+  team: 'aqua' | 'coral',
+  settings: MatchCustomSettings = DEFAULT_MATCH_CUSTOM_SETTINGS
+): SupaTeamState {
+  const charIds = players
+    .filter((p) => p.team === team)
+    .map((p) => p.characterId || 'gaming_65_oled');
+  const snap: LanTeamBlockSnapshot = computeLanTeamBlocks(teamMode, charIds, settings);
   return {
-    left: side,
-    leftMax: side,
-    main,
-    mainMax: main,
-    right: side,
-    rightMax: side,
-    guard: 0,
-    guardCap: Math.round(main * 0.6),
-    overdrive: 0,
+    ...snap,
     fuseUsedLeft: false,
     fuseUsedRight: false,
   };
@@ -516,6 +543,7 @@ class LanClient {
   private hostRoom: SupaHostRoomState | null = null;
   private hostClockTimer: ReturnType<typeof setInterval> | null = null;
   private joinTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
+  private joinRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private lastKeyTapSentAt = 0;
   private pendingPing: { ref: string; ts: number } | null = null;
 
@@ -1012,11 +1040,24 @@ class LanClient {
           clearTimeout(this.joinTimeoutTimer);
           this.joinTimeoutTimer = null;
         }
+        if (this.joinRetryTimer) {
+          clearTimeout(this.joinRetryTimer);
+          this.joinRetryTimer = null;
+        }
         const joinedEvt = inner as unknown as Extract<LanServerEvent, { type: 'ROOM_JOINED' }>;
         this.myRoleInRoom = 'guest';
         this.myTeamInRoom = joinedEvt.myTeam || 'coral';
         this.mySlotInRoom = joinedEvt.mySlotIndex ?? 1;
         this.setActiveRoomCode(joinedEvt.roomCode);
+      } else if (msgType === 'LAN_ERROR') {
+        if (this.joinTimeoutTimer) {
+          clearTimeout(this.joinTimeoutTimer);
+          this.joinTimeoutTimer = null;
+        }
+        if (this.joinRetryTimer) {
+          clearTimeout(this.joinRetryTimer);
+          this.joinRetryTimer = null;
+        }
       } else if (msgType === 'ROOM_STATE') {
         const rs = inner as unknown as Extract<LanServerEvent, { type: 'ROOM_STATE' }>;
         const me = rs.players?.find((p) => p.id === this.playerId);
@@ -1025,6 +1066,11 @@ class LanClient {
           this.mySlotInRoom = me.slotIndex;
         }
       } else if (msgType === 'OPPONENT_LEFT' && this.myRoleInRoom === 'guest') {
+        if (inner.reason === 'KICKED' || targetPlayerId === this.playerId) {
+          this.leavePhxChannel(this.currentRoomTopic);
+          this.currentRoomTopic = null;
+          this.myRoleInRoom = null;
+        }
         this.setActiveRoomCode(null);
       }
 
@@ -1050,6 +1096,7 @@ class LanClient {
       lang: this.hostRoom.lang,
       targetWins: this.hostRoom.targetWins,
       totalRounds: this.hostRoom.totalRounds,
+      customSettings: this.hostRoom.settings,
       characterId: host?.characterId,
       skinId: host?.skinId,
       keyboardShape: host?.keyboardShape,
@@ -1094,6 +1141,7 @@ class LanClient {
       lang: room.lang,
       totalRounds: room.totalRounds,
       targetWins: room.targetWins,
+      customSettings: room.settings,
       round: room.round,
       status: room.status,
       players: room.players.map((p) => ({ ...p })),
@@ -1257,7 +1305,7 @@ class LanClient {
 
         if (
           room.combatSecondsLeft > 3 &&
-          room.combatSecondsLeft < COMBAT_PHASE_SECONDS &&
+          room.combatSecondsLeft < room.settings.roundSeconds &&
           room.combatSecondsLeft % 4 === 0 &&
           room.activeNeutralPackets.size < 4
         ) {
@@ -1265,16 +1313,40 @@ class LanClient {
         }
 
         if (room.combatSecondsLeft === 0) {
-          room.timerMode = 'buy';
-          room.buySecondsLeft = BUY_PHASE_SECONDS;
-          room.players.forEach((p) => {
-            p.shopReady = false;
-          });
-          this.hostDispatch({
-            type: 'ENTER_BUY_PHASE',
-            phase: room.phase,
-            buySecondsLeft: room.buySecondsLeft,
-          });
+          if (room.settings.endRule === 'timer_score') {
+            const { winningTeam, losingTeam } = resolveRoundByBlocks(
+              room.teamStates.aqua,
+              room.teamStates.coral
+            );
+            this.hostConcludeRound({
+              lostByKo: false,
+              reason: 'TIMER_HP',
+              winningTeam,
+              losingTeam,
+            });
+          } else if (room.settings.buySeconds === 0) {
+            room.phase += 1;
+            room.timerMode = 'combat';
+            room.combatSecondsLeft = room.settings.roundSeconds;
+            room.activeNeutralPackets.clear();
+            room.players.forEach((p) => {
+              p.shopReady = false;
+            });
+            this.hostDispatch({ type: 'START_PHASE', phase: room.phase });
+            this.hostBroadcastTimerSync();
+            this.hostSpawnNeutralPacket();
+          } else {
+            room.timerMode = 'buy';
+            room.buySecondsLeft = room.settings.buySeconds;
+            room.players.forEach((p) => {
+              p.shopReady = false;
+            });
+            this.hostDispatch({
+              type: 'ENTER_BUY_PHASE',
+              phase: room.phase,
+              buySecondsLeft: room.buySecondsLeft,
+            });
+          }
         }
       } else if (room.timerMode === 'buy') {
         room.buySecondsLeft = Math.max(0, room.buySecondsLeft - 1);
@@ -1282,7 +1354,7 @@ class LanClient {
         if (room.buySecondsLeft === 0) {
           room.phase += 1;
           room.timerMode = 'combat';
-          room.combatSecondsLeft = COMBAT_PHASE_SECONDS;
+          room.combatSecondsLeft = room.settings.roundSeconds;
           room.activeNeutralPackets.clear();
           room.players.forEach((p) => {
             p.shopReady = false;
@@ -1300,22 +1372,125 @@ class LanClient {
       clearInterval(this.hostClockTimer);
       this.hostClockTimer = null;
     }
+    if (this.hostRoom?.stageShopTimer) {
+      clearTimeout(this.hostRoom.stageShopTimer);
+      this.hostRoom.stageShopTimer = null;
+    }
+  }
+
+  private hostEmitStartNextRound() {
+    const room = this.hostRoom;
+    if (!room) return;
+    if (room.stageShopTimer) {
+      clearTimeout(room.stageShopTimer);
+      room.stageShopTimer = null;
+    }
+    room.round += 1;
+    room.phase = 1;
+    room.timerMode = 'combat';
+    room.combatSecondsLeft = room.settings.roundSeconds;
+    room.buySecondsLeft = room.settings.buySeconds;
+    room.activeNeutralPackets.clear();
+    room.teamStates = {
+      aqua: createSupaTeamState(room.teamMode, room.players, 'aqua', room.settings),
+      coral: createSupaTeamState(room.teamMode, room.players, 'coral', room.settings),
+    };
+    room.players.forEach((p) => {
+      p.shopReady = false;
+    });
+    this.hostDispatch({
+      type: 'START_ROUND',
+      round: room.round,
+      teamMode: room.teamMode,
+      league: room.league,
+      lang: room.lang,
+      totalRounds: room.totalRounds,
+      targetWins: room.targetWins,
+      customSettings: room.settings,
+      aqua: serializeTeamSnapshot(room.teamStates.aqua),
+      coral: serializeTeamSnapshot(room.teamStates.coral),
+    });
+    this.hostBroadcastTimerSync();
+    this.hostSpawnNeutralPacket();
+  }
+
+  private hostConcludeRound(opts: {
+    lostByKo: boolean;
+    reason: 'KO' | 'TIMER_HP' | 'SURRENDER';
+    winningTeam: 'aqua' | 'coral';
+    losingTeam: 'aqua' | 'coral';
+    surrenderedBy?: string;
+  }) {
+    const room = this.hostRoom;
+    if (!room || room.timerMode === 'stage_shop') return;
+    if (room.stageShopTimer) {
+      clearTimeout(room.stageShopTimer);
+      room.stageShopTimer = null;
+    }
+
+    if (opts.winningTeam === 'aqua') room.aquaWins += 1;
+    else room.coralWins += 1;
+
+    const { winsNeeded, maxRounds } = computeMatchWinLimits(room.settings);
+    const matchOver =
+      room.aquaWins >= winsNeeded ||
+      room.coralWins >= winsNeeded ||
+      room.round >= maxRounds;
+    const matchWinnerTeam: 'aqua' | 'coral' | undefined = matchOver
+      ? room.aquaWins >= room.coralWins
+        ? 'aqua'
+        : 'coral'
+      : undefined;
+
+    room.timerMode = 'stage_shop';
+    this.hostDispatch({
+      type: 'ROUND_RESULT',
+      lostByKo: opts.lostByKo,
+      reason: opts.reason,
+      winningTeam: opts.winningTeam,
+      losingTeam: opts.losingTeam,
+      surrenderedBy: opts.surrenderedBy,
+      aquaWins: room.aquaWins,
+      coralWins: room.coralWins,
+      matchOver,
+      matchWinnerTeam,
+    });
+
+    if (matchOver) {
+      this.stopHostClock();
+    } else if (room.settings.buySeconds === 0) {
+      const targetRoom = room;
+      room.stageShopTimer = setTimeout(() => {
+        if (this.hostRoom === targetRoom && targetRoom.timerMode === 'stage_shop') {
+          this.hostEmitStartNextRound();
+        }
+      }, 2500);
+    }
   }
 
   private hostEmitStartMatch() {
     const room = this.hostRoom;
     if (!room) return;
+    if (room.stageShopTimer) {
+      clearTimeout(room.stageShopTimer);
+      room.stageShopTimer = null;
+    }
+    const limits = computeMatchWinLimits(room.settings);
+    room.targetWins = limits.winsNeeded;
+    room.totalRounds = limits.maxRounds;
+    room.aquaWins = 0;
+    room.coralWins = 0;
     room.status = 'playing';
     room.round = 1;
     room.phase = 1;
     room.timerMode = 'combat';
-    room.combatSecondsLeft = COMBAT_PHASE_SECONDS;
-    room.buySecondsLeft = BUY_PHASE_SECONDS;
+    room.combatSecondsLeft = room.settings.roundSeconds;
+    room.buySecondsLeft = room.settings.buySeconds;
     room.neutralWaveCounter = 0;
     room.activeNeutralPackets.clear();
     room.teamStates = {
-      aqua: defaultSupaTeamState(room.teamMode === '2v2'),
-      coral: defaultSupaTeamState(room.teamMode === '2v2'),
+      aqua: createSupaTeamState(room.teamMode, room.players, 'aqua', room.settings),
+      coral: createSupaTeamState(room.teamMode, room.players, 'coral', room.settings),
     };
     this.untrackLobbyRoomPresence();
     this.hostDispatch({
@@ -1326,6 +1501,7 @@ class LanClient {
       lang: room.lang,
       totalRounds: room.totalRounds,
       targetWins: room.targetWins,
+      customSettings: room.settings,
       aqua: serializeTeamSnapshot(room.teamStates.aqua),
       coral: serializeTeamSnapshot(room.teamStates.coral),
     });
@@ -1373,6 +1549,7 @@ class LanClient {
             lang: room.lang,
             totalRounds: room.totalRounds,
             targetWins: room.targetWins,
+            customSettings: room.settings,
           } as unknown as LanServerEvent,
           false
         );
@@ -1439,6 +1616,7 @@ class LanClient {
           lang: room.lang,
           totalRounds: room.totalRounds,
           targetWins: room.targetWins,
+          customSettings: room.settings,
         } as unknown as LanServerEvent,
         false
       );
@@ -1502,13 +1680,90 @@ class LanClient {
         if (msg.league === 'beginner' || msg.league === 'standard' || msg.league === 'pro') {
           room.league = msg.league;
         }
-        const rawTarget = Number(msg.targetWins ?? msg.totalRounds);
-        if (Number.isFinite(rawTarget) && rawTarget >= 1 && rawTarget <= 20) {
-          room.targetWins = Math.round(rawTarget);
-          room.totalRounds = Math.round(rawTarget);
+        if (msg.customSettings) {
+          room.settings = normalizeMatchCustomSettings(msg.customSettings);
+          const limits = computeMatchWinLimits(room.settings);
+          room.targetWins = limits.winsNeeded;
+          room.totalRounds = limits.maxRounds;
+          room.combatSecondsLeft = room.settings.roundSeconds;
+          room.buySecondsLeft = room.settings.buySeconds;
+        } else {
+          const rawTarget = Number(msg.targetWins ?? msg.totalRounds);
+          if (Number.isFinite(rawTarget) && rawTarget >= 1 && rawTarget <= 9) {
+            room.settings = normalizeMatchCustomSettings({
+              ...room.settings,
+              roundLimit: Math.round(rawTarget),
+            });
+            const limits = computeMatchWinLimits(room.settings);
+            room.targetWins = limits.winsNeeded;
+            room.totalRounds = limits.maxRounds;
+          }
         }
       }
       this.hostBroadcastRoomState();
+      return true;
+    }
+
+    if (type === 'UPDATE_ROOM_SETTINGS') {
+      if (sender.slotIndex === 0 && room.status === 'waiting') {
+        if (msg.league === 'beginner' || msg.league === 'standard' || msg.league === 'pro') {
+          room.league = msg.league;
+        }
+        room.settings = normalizeMatchCustomSettings(msg.customSettings);
+        const limits = computeMatchWinLimits(room.settings);
+        room.targetWins = limits.winsNeeded;
+        room.totalRounds = limits.maxRounds;
+        room.combatSecondsLeft = room.settings.roundSeconds;
+        room.buySecondsLeft = room.settings.buySeconds;
+        this.hostBroadcastRoomState();
+      }
+      return true;
+    }
+
+    if (type === 'KICK_PLAYER') {
+      if (sender.slotIndex === 0 && room.status === 'waiting') {
+        const targetId = String(msg.targetPlayerId || '');
+        const kicked = room.players.find(
+          (p) => p.id === targetId && p.slotIndex !== 0
+        );
+        if (kicked) {
+          room.players = room.players.filter((p) => p.id !== kicked.id);
+          this.hostDispatch(
+            {
+              type: 'OPPONENT_LEFT',
+              targetPlayerId: kicked.id,
+              slotIndex: kicked.slotIndex,
+              name: kicked.name,
+              reason: 'KICKED',
+            } as unknown as LanServerEvent,
+            false
+          );
+          this.hostBroadcastRoomState();
+        }
+      }
+      return true;
+    }
+
+    if (type === 'SWITCH_TEAM') {
+      if (room.teamMode === '2v2' && room.status === 'waiting') {
+        const taken = new Set(room.players.map((p) => p.slotIndex));
+        let targetSlot: number | undefined;
+        if (typeof msg.targetSlot === 'number') {
+          const s = Math.max(0, Math.min(3, Math.round(msg.targetSlot)));
+          if (!taken.has(s)) targetSlot = s;
+        } else if (msg.targetTeam === 'aqua' || msg.targetTeam === 'coral') {
+          const candidates = msg.targetTeam === 'aqua' ? [0, 1] : [2, 3];
+          targetSlot = candidates.find((s) => !taken.has(s));
+        }
+        if (typeof targetSlot === 'number') {
+          sender.slotIndex = targetSlot;
+          sender.team = targetSlot <= 1 ? 'aqua' : 'coral';
+          if (sender.id !== room.players[0]?.id) {
+            sender.ready = false;
+          }
+          this.hostBroadcastRoomState();
+        }
+      }
       return true;
     }
 
@@ -1547,7 +1802,7 @@ class LanClient {
       if (activePlayers.length > 0 && activePlayers.every((p) => p.shopReady)) {
         room.phase += 1;
         room.timerMode = 'combat';
-        room.combatSecondsLeft = COMBAT_PHASE_SECONDS;
+        room.combatSecondsLeft = room.settings.roundSeconds;
         room.activeNeutralPackets.clear();
         room.players.forEach((p) => {
           p.shopReady = false;
@@ -1565,32 +1820,7 @@ class LanClient {
       this.hostBroadcastRoomState();
       const activePlayers = room.players.filter((p) => p.connected !== false);
       if (activePlayers.length >= 2 && activePlayers.every((p) => p.shopReady)) {
-        room.round += 1;
-        room.phase = 1;
-        room.timerMode = 'combat';
-        room.combatSecondsLeft = COMBAT_PHASE_SECONDS;
-        room.buySecondsLeft = BUY_PHASE_SECONDS;
-        room.activeNeutralPackets.clear();
-        room.teamStates = {
-          aqua: defaultSupaTeamState(room.teamMode === '2v2'),
-          coral: defaultSupaTeamState(room.teamMode === '2v2'),
-        };
-        room.players.forEach((p) => {
-          p.shopReady = false;
-        });
-        this.hostDispatch({
-          type: 'START_ROUND',
-          round: room.round,
-          teamMode: room.teamMode,
-          league: room.league,
-          lang: room.lang,
-          totalRounds: room.totalRounds,
-          targetWins: room.targetWins,
-          aqua: serializeTeamSnapshot(room.teamStates.aqua),
-          coral: serializeTeamSnapshot(room.teamStates.coral),
-        });
-        this.hostBroadcastTimerSync();
-        this.hostSpawnNeutralPacket();
+        this.hostEmitStartNextRound();
       }
       return true;
     }
@@ -1664,10 +1894,11 @@ class LanClient {
     }
 
     if (type === 'SURRENDER') {
-      room.timerMode = 'stage_shop';
-      this.hostDispatch({
-        type: 'ROUND_RESULT',
+      const winningTeam = sender.team === 'aqua' ? 'coral' : 'aqua';
+      this.hostConcludeRound({
         lostByKo: true,
+        reason: 'SURRENDER',
+        winningTeam,
         losingTeam: sender.team,
         surrenderedBy: sender.name,
       });
@@ -1721,10 +1952,11 @@ class LanClient {
 
       this.hostBroadcastTeamState('hit');
       if (ts.main <= 0) {
-        room.timerMode = 'stage_shop';
-        this.hostDispatch({
-          type: 'ROUND_RESULT',
+        const winningTeam = targetTeam === 'aqua' ? 'coral' : 'aqua';
+        this.hostConcludeRound({
           lostByKo: true,
+          reason: 'KO',
+          winningTeam,
           losingTeam: targetTeam,
         });
       }
@@ -1809,11 +2041,14 @@ class LanClient {
       this.stopHostClock();
       const code = generateSupaRoomCode();
       const teamMode = payload.teamMode === '2v2' ? '2v2' : '1v1';
-      const rawTarget = Number(payload.targetWins ?? payload.totalRounds);
-      const safeTarget =
-        Number.isFinite(rawTarget) && rawTarget >= 1 && rawTarget <= 20
-          ? Math.round(rawTarget)
-          : 5;
+      const fallbackLimit = Number(payload.targetWins ?? payload.totalRounds);
+      const settings = normalizeMatchCustomSettings(
+        (payload.customSettings as Partial<MatchCustomSettings> | undefined) ??
+          (Number.isFinite(fallbackLimit) && fallbackLimit >= 1
+            ? { roundLimit: fallbackLimit }
+            : undefined)
+      );
+      const limits = computeMatchWinLimits(settings);
       const safeLeague: LeagueId =
         payload.league === 'beginner' || payload.league === 'pro' ? payload.league : 'standard';
       const safeLang: Language = payload.lang === 'en' ? 'en' : 'id';
@@ -1845,21 +2080,25 @@ class LanClient {
         teamMode,
         league: safeLeague,
         lang: safeLang,
-        totalRounds: safeTarget,
-        targetWins: safeTarget,
+        totalRounds: limits.maxRounds,
+        targetWins: limits.winsNeeded,
+        settings,
+        aquaWins: 0,
+        coralWins: 0,
         round: 1,
         phase: 1,
         status: 'waiting',
         timerMode: 'combat',
-        combatSecondsLeft: COMBAT_PHASE_SECONDS,
-        buySecondsLeft: BUY_PHASE_SECONDS,
+        combatSecondsLeft: settings.roundSeconds,
+        buySecondsLeft: settings.buySeconds,
+        stageShopTimer: null,
         neutralWaveCounter: 0,
         activeNeutralPackets: new Map(),
         processedEvents: new Set(),
         processedEventQueue: [],
         teamStates: {
-          aqua: defaultSupaTeamState(teamMode === '2v2'),
-          coral: defaultSupaTeamState(teamMode === '2v2'),
+          aqua: createSupaTeamState(teamMode, [hostPlayer], 'aqua', settings),
+          coral: createSupaTeamState(teamMode, [], 'coral', settings),
         },
         createdAt: Date.now(),
         players: [hostPlayer],
@@ -1904,6 +2143,21 @@ class LanClient {
       await this.ensureChannelJoined(this.currentRoomTopic);
 
       if (this.joinTimeoutTimer) clearTimeout(this.joinTimeoutTimer);
+      if (this.joinRetryTimer) clearTimeout(this.joinRetryTimer);
+
+      const joinMsg = {
+        ...enriched,
+        type: 'JOIN_ROOM',
+        roomCode: code,
+      };
+      const topicAtJoin = this.currentRoomTopic;
+
+      this.joinRetryTimer = setTimeout(() => {
+        if (!this.activeRoomCode && this.myRoleInRoom !== 'guest' && this.currentRoomTopic === topicAtJoin) {
+          this.broadcastRoomMsg(topicAtJoin, joinMsg);
+        }
+      }, 1500);
+
       this.joinTimeoutTimer = setTimeout(() => {
         if (!this.activeRoomCode && this.myRoleInRoom !== 'guest') {
           this.emitLocal({
@@ -1913,13 +2167,9 @@ class LanClient {
           this.leavePhxChannel(this.currentRoomTopic);
           this.currentRoomTopic = null;
         }
-      }, 3800);
+      }, 6000);
 
-      this.broadcastRoomMsg(this.currentRoomTopic, {
-        ...enriched,
-        type: 'JOIN_ROOM',
-        roomCode: code,
-      });
+      this.broadcastRoomMsg(this.currentRoomTopic, joinMsg);
       return;
     }
 
@@ -1927,6 +2177,10 @@ class LanClient {
       if (this.joinTimeoutTimer) {
         clearTimeout(this.joinTimeoutTimer);
         this.joinTimeoutTimer = null;
+      }
+      if (this.joinRetryTimer) {
+        clearTimeout(this.joinRetryTimer);
+        this.joinRetryTimer = null;
       }
       this.stopHostClock();
       this.untrackLobbyRoomPresence();
@@ -2026,6 +2280,10 @@ class LanClient {
     if (this.joinTimeoutTimer) {
       clearTimeout(this.joinTimeoutTimer);
       this.joinTimeoutTimer = null;
+    }
+    if (this.joinRetryTimer) {
+      clearTimeout(this.joinRetryTimer);
+      this.joinRetryTimer = null;
     }
     if (this.phxHeartbeatTimer) {
       clearInterval(this.phxHeartbeatTimer);

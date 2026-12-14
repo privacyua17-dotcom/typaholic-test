@@ -75,9 +75,10 @@ interface BattleTrackStageProps {
 
 export function computePacketXPx(progress: number, trackW: number, cardW: number): number {
   const clampedProg = Math.min(1.0, Math.max(-0.04, progress));
-  const centerX = (0.16 + (1 - clampedProg) * 0.68) * trackW;
-  const maxRight = Math.max(8, trackW - cardW - 8);
-  return Math.max(8, Math.min(maxRight, centerX - cardW / 2));
+  const minLeft = 8;
+  const maxRight = Math.max(16, trackW - cardW - 8);
+  const xPx = minLeft + (1 - clampedProg) * (maxRight - minLeft);
+  return Math.max(minLeft, Math.min(maxRight, xPx));
 }
 
 export function computePacketYPx(progress: number, trackH: number, cardH: number): number {
@@ -88,7 +89,10 @@ export function computePacketYPx(progress: number, trackH: number, cardH: number
 }
 
 export function computeShotXPx(progress: number, trackW: number): number {
-  return Math.min(Math.max(8, trackW - 76), Math.max(8, (0.08 + progress * 0.8) * trackW));
+  const clampedProg = Math.min(1.0, Math.max(0, progress));
+  const minLeft = 8;
+  const maxRight = Math.max(16, trackW - 76 - 8);
+  return Math.min(maxRight, Math.max(minLeft, minLeft + clampedProg * (maxRight - minLeft)));
 }
 
 export function computeShotYPx(progress: number, trackH: number): number {
@@ -203,7 +207,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
   return (
     <div
       ref={stageContainerRef}
-      className={`relative flex-1 min-h-0 flex flex-col gap-2 rounded-2xl transition-all duration-300 ${feverClass} ${
+      className={`relative flex-1 min-h-0 flex flex-col gap-1 sm:gap-2 rounded-xl sm:rounded-2xl transition-all duration-300 ${feverClass} ${
         streakPulseActive ? 'animate-streak-pulse ring-2 ring-[#F5C84C]' : ''
       } ${stageHitFlash ? 'brightness-125' : ''}`}
     >
@@ -482,7 +486,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex flex-col gap-2">
+      <div className="flex-1 min-h-0 flex flex-col gap-1 sm:gap-2">
         {LANE_ORDER.map((lane) => {
           const rowPackets = enemyPackets.filter((p) => p.lane === lane);
           const rowShots = counterShots.filter((c) => c.lane === lane);
@@ -555,12 +559,12 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
           return (
             <div
               key={lane}
-              className={`relative flex-1 min-h-[78px] rounded-2xl border-[3px] ${rowIdentityBorder} px-2.5 py-1.5 flex flex-col justify-between overflow-hidden transition-colors duration-200`}
+              className={`relative flex-1 min-h-[56px] sm:min-h-[78px] rounded-xl sm:rounded-2xl border-2 sm:border-[3px] ${rowIdentityBorder} px-1.5 sm:px-2.5 py-1 sm:py-1.5 flex flex-col justify-between overflow-hidden transition-colors duration-200`}
             >
               {/* Horizontal Side-vs-Side Track Header */}
-              <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-mono-keeb">
+              <div className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-2 text-[9px] sm:text-[11px] font-mono-keeb whitespace-nowrap">
                 <span
-                  className={`rounded px-2 py-0.5 font-extrabold ${
+                  className={`rounded px-1.5 sm:px-2 py-0.5 font-extrabold whitespace-nowrap ${
                     is2v2
                       ? lane === 'left'
                         ? 'bg-[#123444] text-[#57DCE0] border border-[#57DCE0]/60'
@@ -578,8 +582,8 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                 </span>
 
                 {catPawLane === lane ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#3B261C] px-2.5 py-0.5 font-pixel text-[9px] text-[#FF9159] shadow animate-pulse">
-                    <CatPawSprite size={24} />
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#3B261C] px-2 sm:px-2.5 py-0.5 font-pixel text-[8px] sm:text-[9px] text-[#FF9159] shadow animate-pulse">
+                    <CatPawSprite size={20} />
                     <span>
                       {lang === 'id'
                         ? 'CAKAR MEONG! SELESAIKAN 1 KATA!'
@@ -607,7 +611,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                 )}
 
                 <span
-                  className={`rounded px-2 py-0.5 font-extrabold ${
+                  className={`rounded px-1.5 sm:px-2 py-0.5 font-extrabold whitespace-nowrap ${
                     rHp <= 0 ? 'bg-[#382329] text-[#FF5559]' : 'bg-[#252A3A] text-[#F4EBDD]/85'
                   }`}
                 >
@@ -631,7 +635,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                     if (el.clientHeight > 0) trackHeightsRef.current[lane] = el.clientHeight;
                   }
                 }}
-                className={`relative flex-1 min-h-[60px] mt-1 rounded-xl border-2 ${railTintClass} overflow-hidden transition-colors duration-200`}
+                className={`relative flex-1 min-h-[42px] sm:min-h-[60px] mt-0.5 sm:mt-1 rounded-lg sm:rounded-xl border sm:border-2 ${railTintClass} overflow-hidden transition-colors duration-200`}
               >
                 {/* Copper PCB Edge Trace Lines */}
                 <div
@@ -732,7 +736,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                       className="absolute z-20"
                     >
                       <div
-                        className={`min-h-[56px] px-3 py-1.5 gap-2.5 rounded-xl border-[3px] flex items-center shadow-lg transition-transform duration-75 ${
+                        className={`min-h-[40px] sm:min-h-[56px] px-2 sm:px-3 py-1 sm:py-1.5 gap-1.5 sm:gap-2.5 rounded-lg sm:rounded-xl border-2 sm:border-[3px] flex items-center shadow-lg transition-transform duration-75 ${
                           isGold
                             ? 'bg-[#4B3910] border-[#F5C84C] shadow-[0_0_16px_rgba(245,200,76,0.45)]'
                             : isDoubleshot
@@ -767,7 +771,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                         ) : null}
 
                         <span
-                          className={`w-8 h-8 rounded-lg border-2 border-[#181822] flex items-center justify-center shrink-0 ${
+                          className={`w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg border sm:border-2 border-[#181822] flex items-center justify-center shrink-0 ${
                             isGold
                               ? 'bg-[#F5C84C] text-[#181822]'
                               : isDoubleshot
@@ -776,11 +780,11 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                           }`}
                         >
                           {isGold ? (
-                            <Coins className="w-4 h-4" />
+                            <Coins className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           ) : isDoubleshot ? (
-                            <Shield className="w-4 h-4" />
+                            <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           ) : (
-                            <Swords className="w-4 h-4" />
+                            <Swords className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           )}
                         </span>
 
@@ -791,22 +795,22 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                             spawnedAt: pkt.spawnedAt,
                           })}
                           {isDoubleshot && pkt.layer === 1 && pkt.nextWord && (
-                            <div className="mt-0.5 flex items-center gap-1 rounded border border-[#A98BEF]/45 bg-[#181526]/90 px-1.5 py-0.5 leading-none">
+                            <div className="mt-0.5 flex items-center gap-1 rounded border border-[#A98BEF]/45 bg-[#181526]/90 px-1 sm:px-1.5 py-0.5 leading-none">
                               <span className="font-pixel text-[7px] text-[#A98BEF]">2:</span>
-                              <span className="font-mono-keeb text-xs font-extrabold text-[#F4EBDD]/75 tracking-wider">
+                              <span className="font-mono-keeb text-[10px] sm:text-xs font-extrabold text-[#F4EBDD]/75 tracking-wider">
                                 {pkt.nextWord}
                               </span>
                             </div>
                           )}
                           {isDoubleshot && pkt.layer === 2 && (
-                            <span className="font-mono-keeb text-[9px] font-bold text-[#F5C84C] leading-none mt-0.5">
+                            <span className="font-mono-keeb text-[8px] sm:text-[9px] font-bold text-[#F5C84C] leading-none mt-0.5">
                               {arenaText.coreReady(2)}
                             </span>
                           )}
                         </div>
 
                         <span
-                          className={`rounded-lg border border-[#181822] px-2 py-1 text-xs sm:text-sm font-mono-keeb font-extrabold shrink-0 ${
+                          className={`rounded-md sm:rounded-lg border border-[#181822] px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-sm font-mono-keeb font-extrabold shrink-0 ${
                             isGold ? 'bg-[#F5C84C] text-[#181822]' : 'bg-[#181822] text-[#FF5559]'
                           }`}
                         >

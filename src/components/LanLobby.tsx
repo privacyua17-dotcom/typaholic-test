@@ -13,6 +13,12 @@ import {
   WsConnectionStatus,
 } from '../engine/lanClient';
 import {
+  DEFAULT_MATCH_CUSTOM_SETTINGS,
+  computeMatchWinLimits,
+  formatMatchFormatShort,
+  normalizeMatchCustomSettings,
+} from '../data/matchRules';
+import {
   ArenaBackgroundId,
   KeyboardCharacterId,
   LanAvatarId,
@@ -20,6 +26,7 @@ import {
   LanRoomParticipant,
   Language,
   LeagueId,
+  MatchCustomSettings,
   PlayerProfile,
   RoundOption,
   SkinId,
@@ -27,6 +34,7 @@ import {
 import { MascotPixel } from './BrandAndVfxAssets';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
+import { MatchRulesPanel } from './MatchRulesPanel';
 import { RankEmblemArt } from './assets/RankEmblemArt';
 import {
   buildRoomShareUrl,
@@ -47,6 +55,7 @@ import {
   RefreshCw,
   ShieldAlert,
   Swords,
+  UserX,
   Users,
   Wifi,
   X,
@@ -56,6 +65,8 @@ interface LanLobbyProps {
   lang: Language;
   league: LeagueId;
   roundOption: RoundOption;
+  customSettings?: MatchCustomSettings;
+  onChangeCustomSettings?: (next: MatchCustomSettings) => void;
   initialRoomCode?: string | null;
   profile?: PlayerProfile;
   characterId?: KeyboardCharacterId;
@@ -107,6 +118,8 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
   lang,
   league,
   roundOption,
+  customSettings,
+  onChangeCustomSettings,
   initialRoomCode = null,
   profile,
   characterId = 'gaming_65_oled',
@@ -143,6 +156,14 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
   const [openRooms, setOpenRooms] = useState<OpenRoomSummary[]>([]);
   const [isRefreshingRooms, setIsRefreshingRooms] = useState(false);
 
+  const effectiveSettings = normalizeMatchCustomSettings(
+    customSettings ?? {
+      ...DEFAULT_MATCH_CUSTOM_SETTINGS,
+      roundLimit: roundOption >= 1 && roundOption <= 9 ? roundOption : 3,
+    }
+  );
+  const [roomCustomSettings, setRoomCustomSettings] = useState<MatchCustomSettings>(effectiveSettings);
+
   const [role, setRole] = useState<'host' | 'guest' | null>(null);
   const [teamMode, setTeamMode] = useState<'1v1' | '2v2'>('1v1');
   const [roomTeamMode, setRoomTeamMode] = useState<'1v1' | '2v2'>('1v1');
@@ -178,8 +199,17 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
   hostStateRef.current = hostState;
   const guestStateRef = useRef(guestState);
   guestStateRef.current = guestState;
+  const roundOptionRef = useRef(roundOption);
+  roundOptionRef.current = roundOption;
+  const effectiveSettingsRef = useRef(effectiveSettings);
+  effectiveSettingsRef.current = effectiveSettings;
+  const roomCustomSettingsRef = useRef(roomCustomSettings);
+  roomCustomSettingsRef.current = roomCustomSettings;
+  const onChangeCustomSettingsRef = useRef(onChangeCustomSettings);
+  onChangeCustomSettingsRef.current = onChangeCustomSettings;
 
-  const effectiveWinTarget = roundOption <= 0 ? 5 : Math.min(10, Math.max(1, roundOption));
+  const winLimits = computeMatchWinLimits(effectiveSettings);
+  const effectiveWinTarget = winLimits.winsNeeded;
 
   const requestRoomList = useCallback(() => {
     setIsRefreshingRooms(true);
@@ -228,6 +258,8 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         mySlotIndexRef.current = evt.mySlotIndex ?? 0;
         setRoomCode(evt.roomCode);
         roomCodeRef.current = evt.roomCode;
+        setRoomCustomSettings(effectiveSettingsRef.current);
+        roomCustomSettingsRef.current = effectiveSettingsRef.current;
         setErrorMsg(null);
       } else if (evt.type === 'ROOM_JOINED') {
         setRole('guest');
@@ -242,7 +274,15 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         roomCodeRef.current = evt.roomCode;
         onChangeLeague(evt.league);
         onChangeLang(evt.lang);
-        onChangeRoundOption?.(evt.targetWins ?? evt.totalRounds);
+        if (evt.customSettings) {
+          const norm = normalizeMatchCustomSettings(evt.customSettings);
+          setRoomCustomSettings(norm);
+          roomCustomSettingsRef.current = norm;
+          onChangeCustomSettingsRef.current?.(norm);
+          onChangeRoundOption?.(norm.roundLimit);
+        } else {
+          onChangeRoundOption?.(evt.targetWins ?? evt.totalRounds);
+        }
         setErrorMsg(null);
       } else if (evt.type === 'ROOM_STATE') {
         setRoomCode(evt.roomCode);
@@ -251,9 +291,28 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
           setRoomTeamMode(evt.teamMode);
           roomTeamModeRef.current = evt.teamMode;
         }
+        if (evt.customSettings) {
+          const norm = normalizeMatchCustomSettings(evt.customSettings);
+          setRoomCustomSettings(norm);
+          roomCustomSettingsRef.current = norm;
+          if (roleRef.current === 'guest') {
+            onChangeCustomSettingsRef.current?.(norm);
+            onChangeLeague(evt.league);
+            onChangeLang(evt.lang);
+            onChangeRoundOption?.(norm.roundLimit);
+          }
+        }
         if (evt.players) {
           setRoomPlayers(evt.players);
           roomPlayersRef.current = evt.players;
+          const myPid = lanClient.getPlayerId();
+          const meInRoom = evt.players.find((p) => p.id === myPid);
+          if (meInRoom) {
+            setMyTeam(meInRoom.team);
+            myTeamRef.current = meInRoom.team;
+            setMySlotIndex(meInRoom.slotIndex);
+            mySlotIndexRef.current = meInRoom.slotIndex;
+          }
         }
         const h: ParticipantMeta = {
           name: evt.host.username || evt.host.name,
@@ -319,6 +378,10 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             skinId: p.skinId,
             backgroundId: p.backgroundId,
           }));
+          const resolvedSettings = normalizeMatchCustomSettings(
+            evt.customSettings || roomCustomSettingsRef.current
+          );
+          const resolvedLimits = computeMatchWinLimits(resolvedSettings);
           onMatchStart({
             roomCode: curCode,
             role: curRole,
@@ -327,7 +390,10 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             mySlotIndex: mSlot,
             league: evt.league,
             lang: evt.lang,
-            totalRounds: evt.targetWins ?? evt.totalRounds ?? roundOption,
+            totalRounds: evt.targetWins ?? resolvedLimits.winsNeeded ?? evt.totalRounds ?? roundOptionRef.current,
+            customSettings: resolvedSettings,
+            initialAqua: evt.aqua,
+            initialCoral: evt.coral,
             opponentName:
               opponents[0]?.username ||
               opponents[0]?.name ||
@@ -374,20 +440,32 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         setErrorMsg(evt.message);
         soundEngine.playTypo();
       } else if (evt.type === 'OPPONENT_LEFT') {
+        const reason = evt.reason;
         if (roleRef.current === 'guest') {
           setRoomCode(null);
           roomCodeRef.current = null;
           setRole(null);
           roleRef.current = null;
+          setRoomPlayers([]);
+          roomPlayersRef.current = [];
           setHostState(null);
           setGuestState(null);
+          setErrorMsg(
+            reason === 'KICKED'
+              ? lang === 'id'
+                ? 'Kamu dikeluarkan oleh Host dari ruangan.'
+                : 'You were kicked from the room by the Host.'
+              : lang === 'id'
+              ? 'Host menutup ruangan atau keluar.'
+              : 'Host closed or left the room.'
+          );
         } else {
           setGuestState(null);
           guestStateRef.current = null;
+          setErrorMsg(
+            lang === 'id' ? 'Lawan keluar dari ruangan.' : 'Opponent left the room.'
+          );
         }
-        setErrorMsg(
-          lang === 'id' ? 'Lawan keluar dari ruangan.' : 'Opponent left the room.'
-        );
       }
     });
 
@@ -395,6 +473,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
       .connect()
       .then(() => {
         lanClient.send({ type: 'LIST_ROOMS' });
+        lanClient.send({ type: 'PING', ts: performance.now() });
       })
       .catch(() => {});
 
@@ -403,7 +482,17 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
       unsubStatus();
       unsubEvents();
     };
-  }, [lang, onChangeLang, onChangeLeague, onChangeRoundOption, onMatchStart, roundOption]);
+  }, [lang, onChangeLang, onChangeLeague, onChangeRoundOption, onMatchStart]);
+
+  // Background 15s live ping indicator while connected
+  useEffect(() => {
+    if (wsStatus !== 'connected') return;
+    lanClient.send({ type: 'PING', ts: performance.now() });
+    const id = setInterval(() => {
+      lanClient.send({ type: 'PING', ts: performance.now() });
+    }, 15000);
+    return () => clearInterval(id);
+  }, [wsStatus]);
 
   // Auto-focus & auto-join via ?room=CODE on boot
   useEffect(() => {
@@ -468,13 +557,16 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
       backgroundId,
       deskmat: backgroundId,
       ...(role === 'host'
-        ? { league, targetWins: effectiveWinTarget, totalRounds: effectiveWinTarget }
+        ? {
+            league,
+            targetWins: winLimits.winsNeeded,
+            totalRounds: winLimits.maxRounds,
+          }
         : {}),
     });
   }, [
     backgroundId,
     characterId,
-    effectiveWinTarget,
     league,
     myAvatarId,
     myBestWpm,
@@ -486,6 +578,8 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
     role,
     roomCode,
     skinId,
+    winLimits.maxRounds,
+    winLimits.winsNeeded,
     wsStatus,
   ]);
 
@@ -521,11 +615,39 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onBack, showHelpModal]);
 
+  const handlePreCreateRulesChange = (next: MatchCustomSettings) => {
+    onChangeCustomSettings?.(next);
+    onChangeRoundOption?.(next.roundLimit);
+    setRoomCustomSettings(next);
+  };
+
+  const handleHostUpdateRoomRules = (next: MatchCustomSettings) => {
+    setRoomCustomSettings(next);
+    roomCustomSettingsRef.current = next;
+    onChangeCustomSettings?.(next);
+    onChangeRoundOption?.(next.roundLimit);
+    if (role === 'host' && roomCode) {
+      lanClient.send({
+        type: 'UPDATE_ROOM_SETTINGS',
+        customSettings: next,
+        league,
+        lang,
+      });
+    }
+  };
+
+  const handleKickPlayer = (targetPlayerId: string) => {
+    if (role !== 'host' || !roomCode || !targetPlayerId) return;
+    soundEngine.playKeystroke(0);
+    lanClient.send({ type: 'KICK_PLAYER', targetPlayerId });
+  };
+
   const handleCreateRoom = async () => {
     try {
       setErrorMsg(null);
       await lanClient.connect();
       const cleanName = playerName.trim() || 'Montir';
+      const limits = computeMatchWinLimits(effectiveSettings);
       lanClient.send({
         type: 'CREATE_ROOM',
         teamMode,
@@ -539,8 +661,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         totalWins: myTotalWins,
         league,
         lang,
-        targetWins: effectiveWinTarget,
-        totalRounds: effectiveWinTarget,
+        targetWins: limits.winsNeeded,
+        totalRounds: limits.maxRounds,
+        customSettings: effectiveSettings,
         characterId,
         skinId,
         keyboardShape: characterId,
@@ -878,6 +1001,11 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                   ? 'Menghubungkan Ulang...'
                   : 'Reconnecting...'}
               </span>
+              {isConnected && wsLatencyMs !== null && (
+                <span className="rounded bg-[#181822]/80 px-1.5 py-0.5 text-[10px] font-extrabold text-[#F5C84C] tabular-nums">
+                  {wsLatencyMs} ms
+                </span>
+              )}
             </div>
 
             <button
@@ -1094,36 +1222,13 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                   </div>
                 </div>
 
-                {/* Target Menang Slider + Number Input (1-10) */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#F4EBDD]/85">
-                    <span>{lang === 'id' ? 'Menang N Tahap Duluan (1–10)' : 'First to N Wins (1–10)'}</span>
-                    <span className="font-mono-keeb text-[#F5C84C]">
-                      {effectiveWinTarget} {lang === 'id' ? 'Menang' : 'Wins'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="range"
-                      min={1}
-                      max={10}
-                      value={effectiveWinTarget}
-                      onChange={(e) => onChangeRoundOption?.(Number(e.target.value))}
-                      className="flex-1 accent-[#57DCE0] cursor-pointer"
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      max={10}
-                      value={effectiveWinTarget}
-                      onChange={(e) => {
-                        const n = Math.min(10, Math.max(1, Number(e.target.value) || 1));
-                        onChangeRoundOption?.(n);
-                      }}
-                      className="w-16 rounded-lg border-2 border-[#181822] bg-[#20202C] px-2 py-1.5 text-center font-mono-keeb text-sm font-bold text-white"
-                    />
-                  </div>
-                </div>
+                {/* Match Rules Panel (Best-of / First-to, Timer, Shop, Tactics) */}
+                <MatchRulesPanel
+                  lang={lang}
+                  settings={effectiveSettings}
+                  onChange={handlePreCreateRulesChange}
+                  compact
+                />
 
                 {/* Primary Host CTA */}
                 <button
@@ -1221,6 +1326,15 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                   </div>
                 </div>
 
+                {/* Live Room Rules (Host Editable / Guest Read-Only) */}
+                <MatchRulesPanel
+                  lang={lang}
+                  settings={roomCustomSettings}
+                  onChange={handleHostUpdateRoomRules}
+                  readOnly={role !== 'host'}
+                  compact
+                />
+
                 {/* Player Slots: 2 slots (1v1) or 4 slots (2v2 Team Aqua vs Team Coral) */}
                 {roomTeamMode === '2v2' ? (
                   <div className="space-y-2.5">
@@ -1292,10 +1406,10 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                                 )}
                               </div>
                             ) : (
-                              <div className="font-display text-sm font-extrabold text-white mt-0.5 truncate">
+                              <div className="font-display text-xs sm:text-sm font-extrabold text-[#F4EBDD]/75 mt-1 truncate">
                                 {lang === 'id'
-                                  ? 'Kosong (Bot / Menunggu)'
-                                  : 'Open Seat (Bot / Waiting)'}
+                                  ? 'Bot Pengisi (Dikelola Host)'
+                                  : 'Fill Bot (Host-Managed)'}
                               </div>
                             )}
                             <div className="flex items-center justify-between gap-2 mt-1.5">
@@ -1316,17 +1430,29 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                                   ? 'Bot Siaga'
                                   : 'AI Standby'}
                               </span>
-                              {!occupant && role === 'guest' && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    lanClient.send({ type: 'UPDATE_LOADOUT', targetSlot: entry.slot })
-                                  }
-                                  className="rounded border border-[#181822] bg-[#2F2F40] px-2 py-0.5 font-mono-keeb text-[10px] text-[#57DCE0] cursor-pointer"
-                                >
-                                  {lang === 'id' ? 'Pindah' : 'Switch'}
-                                </button>
-                              )}
+                              <div className="flex items-center gap-1.5">
+                                {occupant && role === 'host' && occupant.slotIndex !== mySlotIndex && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleKickPlayer(occupant.id)}
+                                    className="inline-flex items-center gap-1 rounded border border-[#FF5559]/50 bg-[#36232B] px-2 py-0.5 font-mono-keeb text-[10px] text-[#FF5559] hover:bg-[#492D38] cursor-pointer"
+                                  >
+                                    <UserX className="w-3 h-3" />
+                                    <span>{lang === 'id' ? 'Keluarkan' : 'Kick'}</span>
+                                  </button>
+                                )}
+                                {!occupant && role === 'guest' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      lanClient.send({ type: 'SWITCH_TEAM', targetSlot: entry.slot })
+                                    }
+                                    className="rounded border border-[#181822] bg-[#2F2F40] px-2 py-0.5 font-mono-keeb text-[10px] text-[#57DCE0] hover:bg-[#3A3A50] cursor-pointer"
+                                  >
+                                    {lang === 'id' ? 'Gabung Tim Ini' : 'Join Seat'}
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         );
@@ -1433,20 +1559,36 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                                 {charLabel(guestState?.characterId)}
                               </div>
                             )}
-                            <div
-                              className={`text-xs font-bold ${
-                                guestState?.ready ? 'text-[#8CCF8A]' : 'text-[#F5C84C]'
-                              }`}
-                            >
-                              {guestState
-                                ? guestState.ready
-                                  ? lang === 'id'
-                                    ? 'SIAP'
-                                    : 'READY'
-                                  : lang === 'id'
-                                  ? 'Belum Siap'
-                                  : 'Not Ready'
-                                : '—'}
+                            <div className="flex items-center justify-between gap-2">
+                              <div
+                                className={`text-xs font-bold ${
+                                  guestState?.ready ? 'text-[#8CCF8A]' : 'text-[#F5C84C]'
+                                }`}
+                              >
+                                {guestState
+                                  ? guestState.ready
+                                    ? lang === 'id'
+                                      ? 'SIAP'
+                                      : 'READY'
+                                    : lang === 'id'
+                                    ? 'Belum Siap'
+                                    : 'Not Ready'
+                                  : '—'}
+                              </div>
+                              {guestState && role === 'host' && (() => {
+                                const guestMember = roomPlayers.find((p) => p.slotIndex !== 0);
+                                if (!guestMember) return null;
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleKickPlayer(guestMember.id)}
+                                    className="inline-flex items-center gap-1 rounded border border-[#FF5559]/50 bg-[#36232B] px-2 py-0.5 font-mono-keeb text-[10px] text-[#FF5559] hover:bg-[#492D38] cursor-pointer"
+                                  >
+                                    <UserX className="w-3 h-3" />
+                                    <span>{lang === 'id' ? 'Keluarkan' : 'Kick'}</span>
+                                  </button>
+                                );
+                              })()}
                             </div>
                           </div>
                         </>
@@ -1587,19 +1729,43 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                             #{rm.roomCode}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-[#F4EBDD]/70">
-                          <span>{leagueBadgeLabel(rm.league)}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
-                            {rm.targetWins} {lang === 'id' ? 'Ronde' : 'Wins'}
-                          </span>
-                          {charLabel(rm.characterId) && (
-                            <>
+                        {(() => {
+                          const rmSettings = rm.customSettings
+                            ? normalizeMatchCustomSettings(rm.customSettings)
+                            : null;
+                          const formatLabel = rmSettings
+                            ? formatMatchFormatShort(rmSettings, lang)
+                            : `${rm.targetWins} ${lang === 'id' ? 'Menang' : 'Wins'}`;
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#F4EBDD]/75">
+                              <span>{leagueBadgeLabel(rm.league)}</span>
                               <span aria-hidden="true">·</span>
-                              <span className="truncate">{charLabel(rm.characterId)}</span>
-                            </>
-                          )}
-                        </div>
+                              <span className="rounded border border-[#57DCE0]/40 bg-[#142029] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#57DCE0] tabular-nums">
+                                {formatLabel}
+                              </span>
+                              {rmSettings && (
+                                <>
+                                  <span className="rounded border border-[#3E3E54] bg-[#16161F] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#F5C84C] tabular-nums">
+                                    {rmSettings.roundSeconds}s
+                                  </span>
+                                  <span className="rounded border border-[#3E3E54] bg-[#16161F] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#8CCF8A]">
+                                    {rmSettings.endRule === 'until_ko'
+                                      ? 'KO'
+                                      : lang === 'id'
+                                      ? 'HP'
+                                      : 'HP'}
+                                  </span>
+                                </>
+                              )}
+                              {charLabel(rm.characterId) && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="truncate">{charLabel(rm.characterId)}</span>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       <button

@@ -1,8 +1,16 @@
-import { BgmPreset, SwitchSoundProfile } from '../types/game';
+import { BgmPreset, KeyboardShapeId, SwitchSoundProfile } from '../types/game';
 
 const PENTATONIC_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
 
-export type BgmScene = 'menu' | 'faceoff' | 'battle' | 'shop';
+export type BgmScene =
+  | 'menu'
+  | 'shop'
+  | 'faceoff'
+  | 'battle_kroco'
+  | 'battle_elite'
+  | 'battle_boss'
+  | 'victory'
+  | 'defeat';
 
 interface ChordBar {
   bass: number;
@@ -11,8 +19,12 @@ interface ChordBar {
   lead: number[];
 }
 
-// 1) LO-FI WARNET (90 BPM, Swung 4/4): Warm jazz-hop Fmaj7 -> Em7 -> Dm9 -> Cmaj7
-const LOFI_BARS: ChordBar[] = [
+// =============================================================================
+// DISTINCT MUSICAL ARRANGEMENTS PER SCENE (4 bars x 16 steps = 64-step loops)
+// =============================================================================
+
+// MENU: Warm welcoming Major-7th theme (Fmaj7 -> Em7 -> Dm9 -> Cmaj7)
+const MENU_BARS: ChordBar[] = [
   {
     bass: 87.31, // F2
     chord: [174.61, 220.0, 261.63, 329.63], // Fmaj7
@@ -39,75 +51,266 @@ const LOFI_BARS: ChordBar[] = [
   },
 ];
 
-// 2) 16-BIT ARCADE (134 BPM, Straight 4/4): Heroic Am -> F -> C -> G/E7 chiptune
-const ARCADE_BARS: ChordBar[] = [
+// SHOP: Cozy "Workshop Lounge" (Bbmaj7 -> Am7 -> Gm9 -> C13sus4) — completely distinct from menu!
+const SHOP_BARS: ChordBar[] = [
+  {
+    bass: 116.54, // Bb2
+    chord: [174.61, 220.0, 293.66, 349.23], // Bbmaj7
+    arp: [293.66, 349.23, 440.0, 466.16],
+    lead: [440.0, 0, 0, 392.0, 349.23, 0, 293.66, 0, 0, 349.23, 392.0, 0, 440.0, 0, 0, 0],
+  },
   {
     bass: 110.0, // A2
-    chord: [220.0, 261.63, 329.63], // Am
-    arp: [440.0, 523.25, 659.25, 523.25],
-    lead: [440.0, 0, 523.25, 0, 659.25, 659.25, 587.33, 523.25, 440.0, 0, 392.0, 0, 440.0, 523.25, 659.25, 0],
+    chord: [164.81, 196.0, 261.63, 329.63], // Am7
+    arp: [261.63, 329.63, 392.0, 440.0],
+    lead: [392.0, 0, 0, 349.23, 329.63, 0, 261.63, 0, 0, 293.66, 329.63, 0, 392.0, 0, 0, 0],
   },
   {
-    bass: 87.31, // F2
-    chord: [174.61, 220.0, 261.63], // F
-    arp: [349.23, 440.0, 523.25, 440.0],
-    lead: [523.25, 0, 659.25, 0, 698.46, 0, 659.25, 523.25, 440.0, 0, 349.23, 0, 440.0, 523.25, 587.33, 0],
+    bass: 98.0, // G2
+    chord: [146.83, 174.61, 220.0, 293.66], // Gm9
+    arp: [233.08, 293.66, 349.23, 440.0],
+    lead: [349.23, 0, 0, 329.63, 293.66, 0, 233.08, 0, 261.63, 0, 293.66, 0, 349.23, 0, 0, 0],
   },
   {
-    bass: 130.81, // C3
-    chord: [261.63, 329.63, 392.0], // C
-    arp: [523.25, 659.25, 783.99, 659.25],
-    lead: [783.99, 0, 659.25, 0, 523.25, 587.33, 659.25, 0, 523.25, 0, 392.0, 0, 523.25, 659.25, 783.99, 0],
-  },
-  {
-    bass: 98.0, // G2 -> E2 turnaround
-    chord: [196.0, 246.94, 293.66], // G / E7
-    arp: [392.0, 493.88, 587.33, 659.25],
-    lead: [587.33, 0, 493.88, 0, 392.0, 493.88, 587.33, 0, 659.25, 0, 587.33, 493.88, 415.3, 493.88, 659.25, 0],
+    bass: 65.41, // C2
+    chord: [130.81, 174.61, 233.08, 293.66], // C9sus4
+    arp: [261.63, 293.66, 349.23, 440.0],
+    lead: [293.66, 0, 349.23, 0, 392.0, 0, 440.0, 0, 392.0, 0, 349.23, 0, 329.63, 0, 293.66, 0],
   },
 ];
 
-// 3) SYNTHWAVE CYBER (120 BPM, Driving 16th): Dark retrowave Dm -> Bb -> Gm -> A7
-const SYNTHWAVE_BARS: ChordBar[] = [
+// FACEOFF: Rising pre-duel tension pulse (Am -> Bb -> Bdim -> E7)
+const FACEOFF_BARS: ChordBar[] = [
   {
-    bass: 73.42, // D2 running 16ths
-    chord: [146.83, 174.61, 220.0], // Dm
-    arp: [293.66, 349.23, 440.0, 587.33],
-    lead: [587.33, 0, 0, 523.25, 440.0, 0, 349.23, 0, 392.0, 0, 440.0, 0, 523.25, 0, 440.0, 0],
+    bass: 110.0, // A2
+    chord: [220.0, 261.63, 329.63],
+    arp: [220.0, 329.63, 440.0, 329.63],
+    lead: [440.0, 0, 0, 0, 440.0, 0, 0, 0, 493.88, 0, 0, 0, 523.25, 0, 0, 0],
   },
   {
-    bass: 58.27, // Bb1 running 16ths
-    chord: [116.54, 146.83, 174.61], // Bb
-    arp: [233.08, 293.66, 349.23, 466.16],
-    lead: [466.16, 0, 0, 440.0, 349.23, 0, 293.66, 0, 349.23, 0, 440.0, 0, 466.16, 0, 587.33, 0],
+    bass: 116.54, // Bb2
+    chord: [233.08, 293.66, 349.23],
+    arp: [233.08, 349.23, 466.16, 349.23],
+    lead: [466.16, 0, 0, 0, 466.16, 0, 0, 0, 523.25, 0, 0, 0, 587.33, 0, 0, 0],
   },
   {
-    bass: 98.0, // G2 running 16ths
-    chord: [196.0, 233.08, 293.66], // Gm
-    arp: [392.0, 466.16, 587.33, 783.99],
-    lead: [587.33, 0, 466.16, 0, 392.0, 0, 349.23, 0, 392.0, 0, 466.16, 0, 587.33, 0, 698.46, 0],
+    bass: 123.47, // B2
+    chord: [246.94, 293.66, 349.23],
+    arp: [246.94, 349.23, 493.88, 349.23],
+    lead: [493.88, 0, 493.88, 0, 523.25, 0, 523.25, 0, 587.33, 0, 587.33, 0, 622.25, 0, 659.25, 0],
   },
   {
-    bass: 55.0, // A1 running 16ths
-    chord: [110.0, 138.59, 164.81, 196.0], // A7
-    arp: [220.0, 277.18, 329.63, 440.0],
-    lead: [554.37, 0, 440.0, 0, 329.63, 0, 392.0, 0, 440.0, 0, 554.37, 0, 659.25, 0, 554.37, 0],
+    bass: 82.41, // E2
+    chord: [164.81, 207.65, 246.94, 293.66],
+    arp: [329.63, 415.3, 493.88, 659.25],
+    lead: [659.25, 0, 622.25, 0, 659.25, 0, 739.99, 0, 830.61, 0, 880.0, 0, 987.77, 0, 0, 0],
   },
 ];
+
+// BATTLE KROCO: Playful upbeat arcade groove (C -> G/B -> Am -> F)
+const BATTLE_KROCO_BARS: ChordBar[] = [
+  {
+    bass: 130.81, // C3
+    chord: [261.63, 329.63, 392.0],
+    arp: [261.63, 329.63, 392.0, 523.25],
+    lead: [523.25, 0, 659.25, 0, 783.99, 0, 659.25, 587.33, 523.25, 0, 392.0, 0, 440.0, 523.25, 659.25, 0],
+  },
+  {
+    bass: 123.47, // B2
+    chord: [246.94, 293.66, 392.0],
+    arp: [246.94, 392.0, 493.88, 587.33],
+    lead: [587.33, 0, 493.88, 0, 392.0, 0, 493.88, 587.33, 659.25, 0, 587.33, 0, 493.88, 440.0, 392.0, 0],
+  },
+  {
+    bass: 110.0, // A2
+    chord: [220.0, 261.63, 329.63],
+    arp: [220.0, 261.63, 329.63, 440.0],
+    lead: [440.0, 0, 523.25, 0, 659.25, 0, 523.25, 493.88, 440.0, 0, 392.0, 0, 329.63, 392.0, 440.0, 0],
+  },
+  {
+    bass: 87.31, // F2
+    chord: [174.61, 220.0, 261.63, 349.23],
+    arp: [261.63, 349.23, 440.0, 523.25],
+    lead: [523.25, 0, 440.0, 0, 349.23, 0, 440.0, 523.25, 587.33, 0, 659.25, 0, 783.99, 0, 659.25, 0],
+  },
+];
+
+// BATTLE ELITE: Faster driving tactical groove (Dm -> Bb -> C -> A7)
+const BATTLE_ELITE_BARS: ChordBar[] = [
+  {
+    bass: 73.42, // D2
+    chord: [146.83, 174.61, 220.0],
+    arp: [293.66, 349.23, 440.0, 587.33],
+    lead: [587.33, 0, 523.25, 587.33, 659.25, 0, 587.33, 0, 440.0, 0, 523.25, 0, 440.0, 392.0, 349.23, 0],
+  },
+  {
+    bass: 58.27, // Bb1
+    chord: [116.54, 146.83, 174.61],
+    arp: [233.08, 293.66, 349.23, 466.16],
+    lead: [466.16, 0, 440.0, 466.16, 587.33, 0, 466.16, 0, 349.23, 0, 440.0, 0, 466.16, 523.25, 587.33, 0],
+  },
+  {
+    bass: 65.41, // C2
+    chord: [130.81, 164.81, 196.0],
+    arp: [261.63, 329.63, 392.0, 523.25],
+    lead: [659.25, 0, 587.33, 523.25, 587.33, 0, 523.25, 0, 392.0, 0, 523.25, 0, 659.25, 587.33, 523.25, 0],
+  },
+  {
+    bass: 55.0, // A1
+    chord: [110.0, 138.59, 164.81, 196.0],
+    arp: [220.0, 277.18, 329.63, 440.0],
+    lead: [554.37, 0, 440.0, 554.37, 659.25, 0, 554.37, 0, 440.0, 0, 392.0, 0, 440.0, 554.37, 659.25, 0],
+  },
+];
+
+// BATTLE BOSS: Dramatic Phrygian / Harmonic Minor Boss Theme (Em -> F -> Dm -> B7)
+const BATTLE_BOSS_BARS: ChordBar[] = [
+  {
+    bass: 82.41, // E2
+    chord: [164.81, 196.0, 246.94], // Em
+    arp: [329.63, 392.0, 493.88, 659.25],
+    lead: [659.25, 659.25, 0, 587.33, 659.25, 0, 783.99, 0, 659.25, 0, 523.25, 493.88, 440.0, 493.88, 523.25, 0],
+  },
+  {
+    bass: 87.31, // F2 (Phrygian bII)
+    chord: [174.61, 220.0, 261.63], // F
+    arp: [349.23, 440.0, 523.25, 698.46],
+    lead: [698.46, 698.46, 0, 659.25, 698.46, 0, 783.99, 0, 698.46, 0, 659.25, 587.33, 523.25, 493.88, 440.0, 0],
+  },
+  {
+    bass: 73.42, // D2
+    chord: [146.83, 174.61, 220.0], // Dm
+    arp: [293.66, 349.23, 440.0, 587.33],
+    lead: [587.33, 0, 659.25, 587.33, 523.25, 0, 493.88, 440.0, 523.25, 0, 587.33, 0, 659.25, 587.33, 523.25, 0],
+  },
+  {
+    bass: 61.74, // B1
+    chord: [123.47, 155.56, 185.0, 220.0], // B7 (D# leading tone)
+    arp: [246.94, 311.13, 369.99, 493.88],
+    lead: [622.25, 0, 493.88, 622.25, 739.99, 0, 622.25, 0, 493.88, 0, 622.25, 739.99, 987.77, 0, 880.0, 0],
+  },
+];
+
+// VICTORY / DEFEAT soft ambient loop (should someone ever start them as BGM directly)
+const VICTORY_BARS: ChordBar[] = [
+  {
+    bass: 130.81,
+    chord: [261.63, 329.63, 392.0, 493.88],
+    arp: [523.25, 659.25, 783.99, 659.25],
+    lead: [523.25, 0, 659.25, 0, 783.99, 0, 1046.5, 0, 783.99, 0, 659.25, 0, 523.25, 0, 0, 0],
+  },
+  {
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63, 329.63],
+    arp: [349.23, 440.0, 523.25, 659.25],
+    lead: [698.46, 0, 659.25, 0, 587.33, 0, 523.25, 0, 440.0, 0, 523.25, 0, 587.33, 0, 0, 0],
+  },
+  {
+    bass: 98.0,
+    chord: [196.0, 246.94, 293.66, 392.0],
+    arp: [392.0, 493.88, 587.33, 783.99],
+    lead: [783.99, 0, 659.25, 0, 587.33, 0, 493.88, 0, 587.33, 0, 659.25, 0, 783.99, 0, 0, 0],
+  },
+  {
+    bass: 130.81,
+    chord: [261.63, 329.63, 392.0, 493.88],
+    arp: [523.25, 659.25, 783.99, 1046.5],
+    lead: [1046.5, 0, 0, 0, 783.99, 0, 0, 0, 659.25, 0, 0, 0, 523.25, 0, 0, 0],
+  },
+];
+
+const DEFEAT_BARS: ChordBar[] = [
+  {
+    bass: 110.0,
+    chord: [220.0, 261.63, 329.63],
+    arp: [220.0, 261.63, 329.63, 261.63],
+    lead: [440.0, 0, 0, 0, 392.0, 0, 0, 0, 349.23, 0, 0, 0, 329.63, 0, 0, 0],
+  },
+  {
+    bass: 98.0,
+    chord: [196.0, 246.94, 293.66],
+    arp: [196.0, 246.94, 293.66, 246.94],
+    lead: [392.0, 0, 0, 0, 349.23, 0, 0, 0, 329.63, 0, 0, 0, 293.66, 0, 0, 0],
+  },
+  {
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63],
+    arp: [174.61, 220.0, 261.63, 220.0],
+    lead: [349.23, 0, 0, 0, 329.63, 0, 0, 0, 293.66, 0, 0, 0, 261.63, 0, 0, 0],
+  },
+  {
+    bass: 82.41,
+    chord: [164.81, 196.0, 246.94],
+    arp: [164.81, 196.0, 246.94, 196.0],
+    lead: [329.63, 0, 0, 0, 293.66, 0, 0, 0, 246.94, 0, 0, 0, 220.0, 0, 0, 0],
+  },
+];
+
+function getSceneBars(scene: BgmScene): ChordBar[] {
+  switch (scene) {
+    case 'shop':
+      return SHOP_BARS;
+    case 'faceoff':
+      return FACEOFF_BARS;
+    case 'battle_kroco':
+      return BATTLE_KROCO_BARS;
+    case 'battle_elite':
+      return BATTLE_ELITE_BARS;
+    case 'battle_boss':
+      return BATTLE_BOSS_BARS;
+    case 'victory':
+      return VICTORY_BARS;
+    case 'defeat':
+      return DEFEAT_BARS;
+    case 'menu':
+    default:
+      return MENU_BARS;
+  }
+}
+
+function getSceneBpm(scene: BgmScene, preset: BgmPreset, intensity: number): number {
+  const presetOffset =
+    preset === 'arcade_16bit' ? 4 : preset === 'synthwave_cyber' ? 2 : -2;
+  switch (scene) {
+    case 'menu':
+      return Math.max(92, Math.min(100, 96 + presetOffset));
+    case 'shop':
+      return Math.max(84, Math.min(88, 86 + (preset === 'arcade_16bit' ? 2 : -1)));
+    case 'faceoff':
+      return 124;
+    case 'battle_kroco':
+      return Math.max(114, Math.min(124, 118 + presetOffset));
+    case 'battle_elite':
+      return Math.max(124, Math.min(132, 127 + presetOffset + (intensity > 0.7 ? 2 : 0)));
+    case 'battle_boss':
+      return Math.max(134, Math.min(142, 138 + presetOffset + (intensity > 0.85 ? 2 : 0)));
+    case 'victory':
+      return 112;
+    case 'defeat':
+      return 84;
+    default:
+      return 96;
+  }
+}
+
+const LOOKAHEAD_MS = 25;
+const SCHEDULE_AHEAD_SEC = 0.1;
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private compressor: DynamicsCompressorNode | null = null;
+  private bgmMasterGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
   private switchProfile: SwitchSoundProfile = 'tactile_brown';
 
-  // Adaptive Procedural BGM Sequencer (64 steps = 4 bars x 16 sixteenth-note subdivisions)
+  // Sample-accurate Web Audio lookahead sequencer (64 steps = 4 bars x 16 sixteenth notes)
   private bgmScene: BgmScene | null = null;
   private bgmIntensity = 0.25; // 0.0 -> 1.0
   private bgmPaused = false;
   private bgmStep = 0;
-  private bgmTimerId: ReturnType<typeof setTimeout> | null = null;
+  private nextNoteTime = 0;
+  private schedulerIntervalId: ReturnType<typeof setInterval> | null = null;
   private bgmPreset: BgmPreset = 'lofi_warnet';
   private bgmVolume = 0.7; // 0.0 -> 1.0
   private sfxVolume = 0.85; // 0.0 -> 1.0
@@ -116,14 +319,30 @@ class SoundEngine {
     return this.compressor || ctx.destination;
   }
 
+  private getBgmOutputNode(ctx: AudioContext): AudioNode {
+    return this.bgmMasterGain || this.getOutputNode(ctx);
+  }
+
+  private rampBgmMasterGain(targetVol: number, rampSec = 0.18) {
+    if (!this.ctx || !this.bgmMasterGain) return;
+    const now = this.ctx.currentTime;
+    const g = this.bgmMasterGain.gain;
+    const clamped = Math.max(0.0001, Math.min(1, targetVol));
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(Math.max(0.0001, g.value), now);
+    g.linearRampToValueAtTime(clamped, now + rampSec);
+  }
+
   public setMuted(muted: boolean) {
     this.muted = muted;
     if (muted) {
-      this.clearBgmTimer();
+      this.rampBgmMasterGain(0.0001, 0.18);
+      this.stopSchedulerTimer();
     } else {
-      this.ensureContext();
-      if (this.bgmScene && !this.bgmPaused) {
-        this.scheduleNextBgmTick();
+      const ctx = this.ensureContext();
+      if (ctx && this.bgmScene && !this.bgmPaused) {
+        this.rampBgmMasterGain(this.bgmVolume, 0.18);
+        this.startSchedulerLoop();
       }
     }
   }
@@ -136,14 +355,19 @@ class SoundEngine {
     const changed = this.bgmPreset !== preset;
     this.bgmPreset = preset;
     if (preset === 'asmr_only') {
-      this.clearBgmTimer();
+      this.rampBgmMasterGain(0.0001, 0.18);
+      this.stopSchedulerTimer();
       return;
     }
-    if (changed) {
+    if (changed && this.ctx) {
       this.bgmStep = 0;
+      this.nextNoteTime = this.ctx.currentTime + 0.04;
     }
-    if (this.bgmScene && !this.muted && !this.bgmPaused && (changed || !this.bgmTimerId)) {
-      this.scheduleNextBgmTick();
+    if (this.bgmScene && !this.muted && !this.bgmPaused) {
+      this.rampBgmMasterGain(this.bgmVolume, 0.18);
+      if (!this.schedulerIntervalId) {
+        this.startSchedulerLoop();
+      }
     }
   }
 
@@ -153,6 +377,9 @@ class SoundEngine {
 
   public setBgmVolume(volPct: number) {
     this.bgmVolume = Math.max(0, Math.min(1, volPct / 100));
+    if (!this.muted && !this.bgmPaused && this.bgmPreset !== 'asmr_only') {
+      this.rampBgmMasterGain(this.bgmVolume > 0 ? this.bgmVolume : 0.0001, 0.12);
+    }
   }
 
   public setSfxVolume(volPct: number) {
@@ -171,11 +398,32 @@ class SoundEngine {
     const changed = this.bgmScene !== scene;
     this.bgmScene = scene;
     this.bgmIntensity = Math.max(0, Math.min(1, intensity));
+
+    if (this.muted || this.bgmPaused || this.bgmPreset === 'asmr_only' || this.bgmVolume <= 0) {
+      if (changed) this.bgmStep = 0;
+      return;
+    }
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
     if (changed) {
       this.bgmStep = 0;
+      this.nextNoteTime = ctx.currentTime + 0.065;
+      if (this.bgmMasterGain) {
+        const now = ctx.currentTime;
+        const g = this.bgmMasterGain.gain;
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, this.bgmVolume * 0.18), now + 0.055);
+        g.linearRampToValueAtTime(Math.max(0.0001, this.bgmVolume), now + 0.18);
+      }
+    } else if (this.bgmMasterGain) {
+      this.rampBgmMasterGain(this.bgmVolume, 0.18);
     }
-    if (!this.muted && !this.bgmPaused && (changed || !this.bgmTimerId)) {
-      this.scheduleNextBgmTick();
+
+    if (!this.schedulerIntervalId) {
+      this.startSchedulerLoop();
     }
   }
 
@@ -184,93 +432,147 @@ class SoundEngine {
   }
 
   public setBgmPaused(paused: boolean) {
+    if (this.bgmPaused === paused) return;
     this.bgmPaused = paused;
     if (paused) {
-      this.clearBgmTimer();
-    } else if (this.bgmScene && !this.muted && !this.bgmTimerId) {
-      this.scheduleNextBgmTick();
+      this.rampBgmMasterGain(0.0001, 0.18);
+      this.stopSchedulerTimer();
+    } else if (this.bgmScene && !this.muted && this.bgmPreset !== 'asmr_only' && this.bgmVolume > 0) {
+      const ctx = this.ensureContext();
+      if (ctx) {
+        this.nextNoteTime = Math.max(this.nextNoteTime, ctx.currentTime + 0.05);
+        this.rampBgmMasterGain(this.bgmVolume, 0.18);
+        this.startSchedulerLoop();
+      }
     }
   }
 
   public stopBgm() {
     this.bgmScene = null;
-    this.clearBgmTimer();
+    this.rampBgmMasterGain(0.0001, 0.18);
+    this.stopSchedulerTimer();
   }
 
-  private clearBgmTimer() {
-    if (this.bgmTimerId !== null) {
-      clearTimeout(this.bgmTimerId);
-      this.bgmTimerId = null;
+  private stopSchedulerTimer() {
+    if (this.schedulerIntervalId !== null) {
+      clearInterval(this.schedulerIntervalId);
+      this.schedulerIntervalId = null;
     }
   }
 
-  private scheduleNextBgmTick() {
-    this.clearBgmTimer();
+  private startSchedulerLoop() {
+    this.stopSchedulerTimer();
+    if (
+      typeof window === 'undefined' ||
+      this.muted ||
+      this.bgmPaused ||
+      this.bgmPreset === 'asmr_only' ||
+      this.bgmVolume <= 0 ||
+      !this.bgmScene
+    ) {
+      return;
+    }
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    if (this.nextNoteTime < ctx.currentTime) {
+      this.nextNoteTime = ctx.currentTime + 0.04;
+    }
+
+    this.schedulerIntervalId = setInterval(() => {
+      this.runLookaheadScheduler();
+    }, LOOKAHEAD_MS);
+
+    this.runLookaheadScheduler();
+  }
+
+  private runLookaheadScheduler() {
     if (
       this.muted ||
       this.bgmPaused ||
       this.bgmPreset === 'asmr_only' ||
       this.bgmVolume <= 0 ||
-      !this.bgmScene ||
-      typeof window === 'undefined'
+      !this.bgmScene
     ) {
+      this.stopSchedulerTimer();
       return;
     }
 
-    const scene = this.bgmScene;
-    const isClimax = (scene === 'battle' || scene === 'faceoff') && this.bgmIntensity >= 0.78;
-    const preset = this.bgmPreset;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
 
-    // Distinct tempo per genre with smooth scene adaptation
-    const baseBpm =
-      preset === 'arcade_16bit'
-        ? 134
-        : preset === 'synthwave_cyber'
-        ? 120
-        : 90; // lofi_warnet
-
-    const sceneRate =
-      scene === 'shop'
-        ? 0.8
-        : scene === 'menu'
-        ? 0.94
-        : isClimax
-        ? 1.07
-        : 1.0;
-
-    const bpm = baseBpm * sceneRate;
-    const sixteenthMs = 60000 / bpm / 4;
-
-    // Swung 4/4 timing for Lo-Fi Warnet (delays off-beat 8th/16th steps for laid-back pocket)
-    let stepMs = sixteenthMs;
-    if (preset === 'lofi_warnet') {
-      const sub = this.bgmStep % 2;
-      stepMs = sub === 0 ? sixteenthMs * 1.18 : sixteenthMs * 0.82;
+    // Catch up cleanly if the browser tab was throttled
+    if (this.nextNoteTime < ctx.currentTime - 0.25) {
+      this.nextNoteTime = ctx.currentTime + 0.03;
     }
 
-    this.playBgmStep(scene, this.bgmStep);
-    this.bgmStep = (this.bgmStep + 1) % 64;
+    const scene = this.bgmScene;
+    const preset = this.bgmPreset;
+    const bpm = getSceneBpm(scene, preset, this.bgmIntensity);
+    const sixteenthSec = 60 / bpm / 4;
 
-    this.bgmTimerId = setTimeout(() => {
-      this.bgmTimerId = null;
-      this.scheduleNextBgmTick();
-    }, Math.max(45, Math.round(stepMs)));
+    while (this.nextNoteTime < ctx.currentTime + SCHEDULE_AHEAD_SEC) {
+      this.scheduleBgmStep(scene, this.bgmStep, this.nextNoteTime, sixteenthSec);
+
+      // Gentle swing pocket on Lo-Fi Warnet & Shop Lounge; straight grid on battles/faceoff
+      const isSwung =
+        preset === 'lofi_warnet' && (scene === 'menu' || scene === 'shop' || scene === 'battle_kroco');
+      const swingFactor = isSwung ? (this.bgmStep % 2 === 0 ? 1.14 : 0.86) : 1.0;
+
+      this.nextNoteTime += sixteenthSec * swingFactor;
+      this.bgmStep = (this.bgmStep + 1) % 64;
+    }
   }
 
-  private playBgmStep(scene: BgmScene, step: number) {
+  private scheduleBgmStep(
+    scene: BgmScene,
+    step: number,
+    when: number,
+    sixteenthSec: number
+  ) {
     if (!this.ctx || this.ctx.state !== 'running' || this.bgmPreset === 'asmr_only') return;
     const ctx = this.ctx;
-    const out = this.getOutputNode(ctx);
-    const now = ctx.currentTime;
-    const volScale = this.bgmVolume;
+    const out = this.getBgmOutputNode(ctx);
     const preset = this.bgmPreset;
-    const isClimax = (scene === 'battle' || scene === 'faceoff') && this.bgmIntensity >= 0.78;
-    const isBattleLike = scene === 'battle' || scene === 'faceoff';
-    const barIdx = Math.floor(step / 16) % 4;
+    const bars = getSceneBars(scene);
+    const barIdx = Math.floor(step / 16) % bars.length;
     const stepInBar = step % 16;
+    const bar = bars[barIdx];
 
-    // Carve melodic tones gently below 1.1 kHz so 1.5-4 kHz mechanical switches remain prominent
-    const lpCutoff = scene === 'shop' ? 560 : scene === 'menu' ? 880 : 1060;
+    // Keep melodic BGM sculpted cleanly below 1.15 kHz so 1.5–4 kHz mechanical switches always pop
+    const sceneCutoff =
+      scene === 'shop'
+        ? 620
+        : scene === 'menu'
+        ? 860
+        : scene === 'battle_boss'
+        ? 1120
+        : 1040;
+
+    // Timbre adaptation per preset
+    const chordWave: OscillatorType =
+      preset === 'arcade_16bit'
+        ? 'triangle'
+        : preset === 'synthwave_cyber'
+        ? 'sawtooth'
+        : 'sine';
+    const bassWave: OscillatorType =
+      preset === 'arcade_16bit'
+        ? 'triangle'
+        : preset === 'synthwave_cyber'
+        ? 'sawtooth'
+        : 'sine';
+    const leadWave: OscillatorType =
+      preset === 'arcade_16bit'
+        ? 'square'
+        : preset === 'synthwave_cyber'
+        ? 'sawtooth'
+        : scene === 'battle_boss'
+        ? 'triangle'
+        : 'sine';
+    const detuneAmount =
+      preset === 'synthwave_cyber' ? 8 : preset === 'lofi_warnet' ? 5 : 3;
 
     const triggerTone = (
       freq: number,
@@ -278,57 +580,56 @@ class SoundEngine {
       vol: number,
       dur: number,
       detuneCents = 0,
-      cutoff = lpCutoff
+      cutoff = sceneCutoff
     ) => {
       if (freq <= 0) return;
-      const clampedFreq = Math.min(freq, 880);
-      const scaledVol = Math.max(0.0005, vol * volScale);
+      const clampedFreq = Math.min(freq, 980);
+      const clampedCutoff = Math.min(1150, cutoff);
+      const scaledVol = Math.max(0.0005, vol);
 
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(cutoff, now);
+      lp.frequency.setValueAtTime(clampedCutoff, when);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(scaledVol, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0007, now + dur);
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.linearRampToValueAtTime(scaledVol, when + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0006, when + Math.max(0.04, dur));
 
       const oscA = ctx.createOscillator();
       oscA.type = type;
-      oscA.frequency.setValueAtTime(clampedFreq, now);
-      if (detuneCents !== 0) {
-        oscA.detune.setValueAtTime(-detuneCents, now);
-      }
+      oscA.frequency.setValueAtTime(clampedFreq, when);
+      if (detuneCents !== 0) oscA.detune.setValueAtTime(-detuneCents, when);
       oscA.connect(lp);
-      oscA.start(now);
-      oscA.stop(now + dur + 0.03);
+      oscA.start(when);
+      oscA.stop(when + dur + 0.03);
 
       if (detuneCents !== 0) {
         const oscB = ctx.createOscillator();
         oscB.type = type;
-        oscB.frequency.setValueAtTime(clampedFreq, now);
-        oscB.detune.setValueAtTime(detuneCents, now);
+        oscB.frequency.setValueAtTime(clampedFreq, when);
+        oscB.detune.setValueAtTime(detuneCents, when);
         oscB.connect(lp);
-        oscB.start(now);
-        oscB.stop(now + dur + 0.03);
+        oscB.start(when);
+        oscB.stop(when + dur + 0.03);
       }
 
       lp.connect(gain);
       gain.connect(out);
     };
 
-    const triggerKick = (punchVol: number, startHz: number, dur = 0.13) => {
+    const triggerKick = (punchVol: number, startHz: number, dur = 0.12) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(startHz, now);
-      osc.frequency.exponentialRampToValueAtTime(42, now + dur);
-      gain.gain.setValueAtTime(Math.max(0.0005, punchVol * volScale), now);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      osc.frequency.setValueAtTime(startHz, when);
+      osc.frequency.exponentialRampToValueAtTime(42, when + dur);
+      gain.gain.setValueAtTime(Math.max(0.0005, punchVol), when);
+      gain.gain.exponentialRampToValueAtTime(0.0007, when + dur);
       osc.connect(gain);
       gain.connect(out);
-      osc.start(now);
-      osc.stop(now + dur + 0.02);
+      osc.start(when);
+      osc.stop(when + dur + 0.02);
     };
 
     const triggerNoisePerc = (
@@ -343,194 +644,198 @@ class SoundEngine {
       noise.buffer = this.noiseBuffer;
       const filt = ctx.createBiquadFilter();
       filt.type = filterType;
-      filt.frequency.setValueAtTime(freq, now);
-      filt.Q.setValueAtTime(q, now);
+      filt.frequency.setValueAtTime(Math.min(1150, freq), when);
+      filt.Q.setValueAtTime(q, when);
       const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(Math.max(0.0005, vol * volScale), now);
-      nGain.gain.exponentialRampToValueAtTime(0.0007, now + dur);
+      nGain.gain.setValueAtTime(Math.max(0.0005, vol), when);
+      nGain.gain.exponentialRampToValueAtTime(0.0006, when + dur);
       noise.connect(filt);
       filt.connect(nGain);
       nGain.connect(out);
-      noise.start(now);
-      noise.stop(now + dur + 0.02);
+      noise.start(when);
+      noise.stop(when + dur + 0.02);
     };
 
-    // =========================================================================
-    // 1. LO-FI WARNET (90 BPM, Swung 4/4): Fmaj7 -> Em7 -> Dm9 -> Cmaj7
-    // =========================================================================
-    if (preset === 'lofi_warnet') {
-      const bar = LOFI_BARS[barIdx];
-
-      // Detuned Rhodes sine-wave chords on beat 1 (and warm turnaround stab on step 10)
-      if (stepInBar === 0 || (stepInBar === 10 && isBattleLike)) {
-        const chordDur = stepInBar === 0 ? 0.72 : 0.34;
-        const chordVol = scene === 'shop' ? 0.015 : 0.019;
+    // ── 1. MENU: Warm welcoming Major-7th theme, light arp, no heavy drums ──
+    if (scene === 'menu') {
+      if (stepInBar === 0) {
         bar.chord.forEach((hz) => {
-          triggerTone(hz, 'sine', chordVol, chordDur, 6, scene === 'shop' ? 540 : 880);
+          triggerTone(hz, chordWave, 0.017, sixteenthSec * 12, detuneAmount, 820);
         });
       }
-
-      // Walking warm sub-bass (steps 0, 6, 8, 14)
-      if (stepInBar === 0 || stepInBar === 6 || stepInBar === 8 || stepInBar === 14) {
-        const bassMult = stepInBar === 8 ? 1.5 : stepInBar === 14 ? 1.25 : 1.0;
-        triggerTone(
-          bar.bass * bassMult,
-          'sine',
-          isBattleLike ? 0.048 : 0.032,
-          0.28,
-          0,
-          420
-        );
+      if (stepInBar === 0 || stepInBar === 8) {
+        triggerTone(bar.bass, bassWave, 0.03, sixteenthSec * 4, 0, 420);
       }
-
-      // Gentle Rhodes bell lead melody
-      const leadHz = bar.lead[stepInBar];
-      if (leadHz > 0 && (scene !== 'shop' || stepInBar % 4 === 0)) {
-        triggerTone(
-          leadHz,
-          'sine',
-          isClimax ? 0.022 : 0.016,
-          0.26,
-          5,
-          scene === 'shop' ? 560 : 960
-        );
-      }
-
-      // Soft boom-bap kick + rim-snare on beats 2 & 4 (steps 4 & 12) + ultra-subtle vinyl texture
-      if (isBattleLike) {
-        if (stepInBar === 0 || stepInBar === 7 || stepInBar === 10) {
-          triggerKick(0.055, 105, 0.14);
-        }
-        if (stepInBar === 4 || stepInBar === 12) {
-          // Rim-snare (warm wood-rim tone + subtle brush)
-          triggerTone(340, 'triangle', 0.02, 0.055, 0, 950);
-          triggerNoisePerc(0.016, 'bandpass', 1800, 0.05, 1.8);
-        }
-      }
-
-      // Ultra-subtle warm vinyl crackle / brush texture (even on menu/shop)
-      if (stepInBar % 4 === 2) {
-        triggerNoisePerc(isClimax ? 0.008 : 0.004, 'bandpass', 2400, 0.035, 1.2);
-      }
-      return;
-    }
-
-    // =========================================================================
-    // 2. 16-BIT ARCADE (134 BPM, Straight 4/4): Am -> F -> C -> G/E7
-    // =========================================================================
-    if (preset === 'arcade_16bit') {
-      const bar = ARCADE_BARS[barIdx];
-
-      // Octave-jumping triangle bassline on 8th-note steps
       if (stepInBar % 2 === 0) {
-        const baseBass = barIdx === 3 && stepInBar >= 8 ? 82.41 : bar.bass; // E2 turnaround
-        const octaveJump = stepInBar % 4 === 2 ? 2.0 : 1.0;
-        triggerTone(
-          baseBass * octaveJump,
-          'triangle',
-          isBattleLike ? 0.044 : 0.026,
-          0.14,
-          0,
-          760
-        );
+        const arpHz = bar.arp[(stepInBar / 2) % bar.arp.length];
+        triggerTone(arpHz, preset === 'arcade_16bit' ? 'triangle' : 'sine', 0.012, sixteenthSec * 2.2, 3, 880);
       }
-
-      // Fast 16th-note pulse-square arpeggio lead (muted in shop, soft in menu, full in battle/climax)
-      if (scene !== 'shop') {
-        const arpHz = bar.arp[stepInBar % bar.arp.length];
-        const playArp =
-          isClimax || isBattleLike || stepInBar % 2 === 0;
-        if (playArp) {
-          triggerTone(
-            arpHz,
-            'square',
-            isClimax ? 0.016 : isBattleLike ? 0.013 : 0.009,
-            0.09,
-            3,
-            980
-          );
-        }
-      }
-
-      // Heroic chiptune lead motif
       const leadHz = bar.lead[stepInBar];
       if (leadHz > 0) {
-        triggerTone(
-          leadHz,
-          scene === 'shop' ? 'triangle' : 'square',
-          scene === 'shop' ? 0.014 : 0.018,
-          0.16,
-          4,
-          scene === 'shop' ? 580 : 1040
-        );
+        triggerTone(leadHz, leadWave, 0.016, sixteenthSec * 3, detuneAmount, 920);
       }
-
-      // Crisp white-noise arcade snares + tight 8-bit kick
-      if (isBattleLike) {
-        if (stepInBar === 0 || stepInBar === 8 || (isClimax && stepInBar === 14)) {
-          triggerKick(0.048, 145, 0.095);
-        }
-        if (stepInBar === 4 || stepInBar === 12) {
-          triggerNoisePerc(0.024, 'bandpass', 2200, 0.07, 1.1);
-        }
-        if (isClimax && stepInBar % 2 === 1) {
-          triggerNoisePerc(0.009, 'highpass', 5200, 0.024);
-        }
+      if (stepInBar % 4 === 2) {
+        triggerNoisePerc(0.005, 'bandpass', 950, 0.03, 1.2);
       }
       return;
     }
 
-    // =========================================================================
-    // 3. SYNTHWAVE CYBER (120 BPM, Driving 16th): Dm -> Bb -> Gm -> A7
-    // =========================================================================
-    const bar = SYNTHWAVE_BARS[barIdx];
-
-    // Driving 16th-note running synth bass (D-D-D-D...)
-    if (scene !== 'shop' || stepInBar % 4 === 0) {
-      const accent = stepInBar % 4 === 0;
-      triggerTone(
-        bar.bass,
-        'sawtooth',
-        isBattleLike ? (accent ? 0.04 : 0.028) : 0.022,
-        0.1,
-        0,
-        accent ? 680 : 480
-      );
+    // ── 2. SHOP: Cozy "Workshop Lounge" groove, swung pluck bass, relaxing melody ──
+    if (scene === 'shop') {
+      if (stepInBar === 0 || stepInBar === 10) {
+        const dur = stepInBar === 0 ? sixteenthSec * 7 : sixteenthSec * 4;
+        bar.chord.forEach((hz) => {
+          triggerTone(hz, chordWave, 0.014, dur, 4, 580);
+        });
+      }
+      // Swung lounge bass pluck (steps 0, 6, 10, 14)
+      if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10 || stepInBar === 14) {
+        const mult = stepInBar === 10 ? 1.5 : stepInBar === 14 ? 1.25 : 1.0;
+        triggerTone(bar.bass * mult, 'sine', 0.032, sixteenthSec * 2.4, 0, 380);
+      }
+      const leadHz = bar.lead[stepInBar];
+      if (leadHz > 0) {
+        triggerTone(leadHz, preset === 'arcade_16bit' ? 'triangle' : 'sine', 0.015, sixteenthSec * 3.2, 4, 620);
+      }
+      // Soft jazz brush on beat 2 & 4
+      if (stepInBar === 4 || stepInBar === 12) {
+        triggerNoisePerc(0.008, 'bandpass', 880, 0.045, 1.4);
+      }
+      return;
     }
 
-    // Dual-detuned sawtooth pads on beat 1 (and sustain pulse on beat 3)
-    if (stepInBar === 0 || (stepInBar === 8 && scene !== 'shop')) {
-      const padVol = scene === 'shop' ? 0.011 : 0.014;
-      bar.chord.forEach((hz) => {
-        triggerTone(hz, 'sawtooth', padVol, 0.52, 9, scene === 'shop' ? 540 : 860);
-      });
-    }
-
-    // Retrowave lead / climax arp
-    const synthLead = isClimax ? bar.arp[stepInBar % bar.arp.length] : bar.lead[stepInBar];
-    if (synthLead > 0 && (scene !== 'shop' || stepInBar % 4 === 0)) {
-      triggerTone(
-        synthLead,
-        'sawtooth',
-        isClimax ? 0.017 : 0.014,
-        0.19,
-        7,
-        scene === 'shop' ? 580 : 1020
-      );
-    }
-
-    // Four-on-the-floor kick (steps 0, 4, 8, 12) + punchy gated snare (steps 4, 12)
-    if (isBattleLike) {
+    // ── 3. FACEOFF: Rising 124 BPM tension pulse + snare build-up ──
+    if (scene === 'faceoff') {
+      if (stepInBar % 2 === 0) {
+        triggerTone(bar.bass, bassWave, 0.038, sixteenthSec * 1.4, 0, 640);
+      }
+      if (stepInBar === 0 || stepInBar === 8) {
+        bar.chord.forEach((hz) => triggerTone(hz, chordWave, 0.015, sixteenthSec * 4, detuneAmount, 900));
+      }
+      const leadHz = bar.lead[stepInBar];
+      if (leadHz > 0) {
+        triggerTone(leadHz, leadWave, 0.02, sixteenthSec * 2, detuneAmount, 1060);
+      }
       if (stepInBar % 4 === 0) {
-        triggerKick(0.058, 130, 0.12);
+        triggerKick(0.052, 130, 0.1);
+      }
+      // Escalating snare roll in bars 3 & 4
+      if ((barIdx >= 2 && stepInBar % 2 === 0) || (barIdx === 3 && stepInBar >= 8) || stepInBar === 4 || stepInBar === 12) {
+        const rollVol = barIdx === 3 && stepInBar >= 8 ? 0.022 : 0.014;
+        triggerNoisePerc(rollVol, 'bandpass', 1050, 0.055, 1.1);
+      }
+      return;
+    }
+
+    // ── 4. BATTLE KROCO: Upbeat playful arcade groove ──
+    if (scene === 'battle_kroco') {
+      if (stepInBar % 2 === 0) {
+        const oct = stepInBar % 4 === 2 ? 2.0 : 1.0;
+        triggerTone(bar.bass * oct, bassWave, 0.036, sixteenthSec * 1.6, 0, 620);
+      }
+      if (stepInBar === 0 || stepInBar === 6) {
+        bar.chord.forEach((hz) => triggerTone(hz, chordWave, 0.014, sixteenthSec * 3.5, detuneAmount, 880));
+      }
+      if (stepInBar % 2 === 1 && this.bgmIntensity > 0.45) {
+        const arpHz = bar.arp[stepInBar % bar.arp.length];
+        triggerTone(arpHz, chordWave, 0.011, sixteenthSec * 1.2, 3, 960);
+      }
+      const leadHz = bar.lead[stepInBar];
+      if (leadHz > 0) {
+        triggerTone(leadHz, leadWave, 0.019, sixteenthSec * 1.9, detuneAmount, 1040);
+      }
+      if (stepInBar === 0 || stepInBar === 8 || stepInBar === 10) {
+        triggerKick(0.05, 132, 0.11);
       }
       if (stepInBar === 4 || stepInBar === 12) {
-        triggerTone(195, 'triangle', 0.022, 0.09, 0, 720);
-        triggerNoisePerc(0.026, 'bandpass', 1650, 0.11, 0.9);
+        triggerTone(210, 'triangle', 0.018, 0.05, 0, 720);
+        triggerNoisePerc(0.018, 'bandpass', 1020, 0.06, 1.0);
       }
-      if (isClimax && stepInBar % 4 === 2) {
-        triggerNoisePerc(0.011, 'highpass', 5400, 0.03);
+      return;
+    }
+
+    // ── 5. BATTLE ELITE: Faster driving groove + 16th hi-hats & counter-arps ──
+    if (scene === 'battle_elite') {
+      const bassAccent = stepInBar % 4 === 0;
+      triggerTone(
+        bar.bass * (stepInBar % 4 === 2 ? 2.0 : 1.0),
+        bassWave,
+        bassAccent ? 0.042 : 0.026,
+        sixteenthSec * 0.9,
+        0,
+        bassAccent ? 720 : 500
+      );
+      if (stepInBar === 0 || stepInBar === 8) {
+        bar.chord.forEach((hz) => triggerTone(hz, chordWave, 0.014, sixteenthSec * 4, detuneAmount, 920));
       }
+      // Constant counter-arpeggio
+      const arpHz = bar.arp[(stepInBar + barIdx) % bar.arp.length];
+      triggerTone(arpHz, preset === 'arcade_16bit' ? 'square' : 'triangle', 0.012, sixteenthSec * 0.9, 4, 980);
+
+      const leadHz = bar.lead[stepInBar];
+      if (leadHz > 0) {
+        triggerTone(leadHz, leadWave, 0.02, sixteenthSec * 1.7, detuneAmount, 1080);
+      }
+      if (stepInBar % 4 === 0 || stepInBar === 14) {
+        triggerKick(0.056, 138, 0.1);
+      }
+      if (stepInBar === 4 || stepInBar === 12) {
+        triggerTone(195, 'triangle', 0.02, 0.065, 0, 740);
+        triggerNoisePerc(0.022, 'bandpass', 1080, 0.075, 0.95);
+      }
+      // 16th-note driving hi-hat ticks
+      if (stepInBar % 2 === 1) {
+        triggerNoisePerc(0.01, 'bandpass', 1140, 0.024, 1.6);
+      }
+      return;
+    }
+
+    // ── 6. BATTLE BOSS: Dramatic Phrygian / Harmonic Minor, double-kick, octave lead ──
+    if (scene === 'battle_boss') {
+      // Aggressive 16th driving bass with octave jumps
+      const isDouble = stepInBar === 0 || stepInBar === 2 || stepInBar === 6 || stepInBar === 8 || stepInBar === 10 || stepInBar === 14;
+      triggerTone(
+        bar.bass * (stepInBar % 4 === 3 ? 2.0 : 1.0),
+        preset === 'lofi_warnet' ? 'sawtooth' : bassWave,
+        isDouble ? 0.046 : 0.028,
+        sixteenthSec * 0.9,
+        4,
+        780
+      );
+      if (stepInBar === 0 || stepInBar === 6 || stepInBar === 12) {
+        bar.chord.forEach((hz) =>
+          triggerTone(hz, preset === 'lofi_warnet' ? 'sawtooth' : chordWave, 0.016, sixteenthSec * 3.5, 9, 980)
+        );
+      }
+      const arpHz = bar.arp[stepInBar % bar.arp.length];
+      triggerTone(arpHz, 'square', 0.013, sixteenthSec * 0.85, 5, 1060);
+
+      const leadHz = bar.lead[stepInBar];
+      if (leadHz > 0) {
+        triggerTone(leadHz, preset === 'lofi_warnet' ? 'sawtooth' : leadWave, 0.022, sixteenthSec * 1.8, 8, 1120);
+        triggerTone(leadHz * 0.5, 'triangle', 0.014, sixteenthSec * 1.8, 0, 880);
+      }
+      // Double-kick pattern
+      if (isDouble) {
+        triggerKick(0.064, 152, 0.095);
+      }
+      if (stepInBar === 4 || stepInBar === 12) {
+        triggerTone(215, 'triangle', 0.024, 0.075, 0, 780);
+        triggerNoisePerc(0.026, 'bandpass', 1120, 0.085, 0.9);
+      }
+      if (stepInBar % 2 === 1) {
+        triggerNoisePerc(0.012, 'bandpass', 1140, 0.026, 1.4);
+      }
+      return;
+    }
+
+    // ── 7. VICTORY / DEFEAT soft ambient continuation ──
+    if (stepInBar === 0) {
+      bar.chord.forEach((hz) => triggerTone(hz, 'sine', 0.014, sixteenthSec * 10, 4, 780));
+    }
+    const endLead = bar.lead[stepInBar];
+    if (endLead > 0) {
+      triggerTone(endLead, 'triangle', 0.014, sixteenthSec * 3, 3, 860);
     }
   }
 
@@ -552,13 +857,20 @@ class SoundEngine {
         comp.connect(this.ctx.destination);
         this.compressor = comp;
       }
+      const bgmGain = this.ctx.createGain();
+      bgmGain.gain.setValueAtTime(
+        this.muted || this.bgmPaused || this.bgmPreset === 'asmr_only' ? 0.0001 : Math.max(0.0001, this.bgmVolume),
+        this.ctx.currentTime
+      );
+      bgmGain.connect(this.compressor || this.ctx.destination);
+      this.bgmMasterGain = bgmGain;
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     if (!this.noiseBuffer && this.ctx) {
       const sampleRate = this.ctx.sampleRate;
-      const length = Math.floor(sampleRate * 0.12);
+      const length = Math.floor(sampleRate * 0.22);
       const buffer = this.ctx.createBuffer(1, length, sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < length; i++) {
@@ -571,10 +883,15 @@ class SoundEngine {
 
   public unlock() {
     const ctx = this.ensureContext();
-    if (ctx && this.bgmScene && !this.bgmPaused && !this.bgmTimerId && !this.muted) {
-      this.scheduleNextBgmTick();
+    if (ctx && this.bgmScene && !this.bgmPaused && !this.schedulerIntervalId && !this.muted) {
+      this.rampBgmMasterGain(this.bgmVolume, 0.18);
+      this.startSchedulerLoop();
     }
   }
+
+  // ===========================================================================
+  // TACTILE SFX & SIGNATURE ULTIMATE / RESULT STINGERS
+  // ===========================================================================
 
   public playKeystroke(streakStep = 0, profileOverride?: SwitchSoundProfile) {
     if (this.sfxVolume <= 0) return;
@@ -584,6 +901,8 @@ class SoundEngine {
     const now = ctx.currentTime;
     const profile = profileOverride || this.switchProfile;
     const sfx = this.sfxVolume;
+    // Organic ±3.5% pitch micro-variation so 90+ WPM bursts feel like real switches
+    const pitchJitter = 0.965 + Math.random() * 0.07;
 
     // 1. Switch housing / typewriter hammer noise transient
     const noise = ctx.createBufferSource();
@@ -594,26 +913,25 @@ class SoundEngine {
 
     if (profile === 'linear_red') {
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1100, now);
+      filter.frequency.setValueAtTime(1100 * pitchJitter, now);
       noiseGain.gain.setValueAtTime(0.14 * sfx, now);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
     } else if (profile === 'tactile_brown') {
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1900, now);
+      filter.frequency.setValueAtTime(1900 * pitchJitter, now);
       filter.Q.setValueAtTime(1.8, now);
       noiseGain.gain.setValueAtTime(0.18 * sfx, now);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
     } else if (profile === 'typewriter_classic') {
-      // Heavy mechanical typewriter clack + paper strike
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(2800, now);
+      filter.frequency.setValueAtTime(2800 * pitchJitter, now);
       filter.Q.setValueAtTime(2.6, now);
       noiseGain.gain.setValueAtTime(0.28 * sfx, now);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
     } else {
       // clicky_blue
       filter.type = 'highpass';
-      filter.frequency.setValueAtTime(3600, now);
+      filter.frequency.setValueAtTime(3600 * pitchJitter, now);
       noiseGain.gain.setValueAtTime(0.22 * sfx, now);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
     }
@@ -638,9 +956,9 @@ class SoundEngine {
         : 190;
     const ladderHz = PENTATONIC_HZ[streakStep % PENTATONIC_HZ.length];
     const blendedHz =
-      profile === 'typewriter_classic'
+      (profile === 'typewriter_classic'
         ? baseHz
-        : baseHz * 0.72 + ladderHz * 0.28;
+        : baseHz * 0.72 + ladderHz * 0.28) * pitchJitter;
 
     osc.type =
       profile === 'typewriter_classic'
@@ -649,7 +967,7 @@ class SoundEngine {
         ? 'triangle'
         : 'sine';
     osc.frequency.setValueAtTime(blendedHz * 1.18, now);
-    osc.frequency.exponentialRampToValueAtTime(baseHz * 0.55, now + 0.05);
+    osc.frequency.exponentialRampToValueAtTime(baseHz * 0.55 * pitchJitter, now + 0.05);
 
     oscGain.gain.setValueAtTime((profile === 'typewriter_classic' ? 0.14 : 0.16) * sfx, now);
     oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.054);
@@ -667,7 +985,6 @@ class SoundEngine {
     const out = this.getOutputNode(ctx);
     const sfx = this.sfxVolume;
     const now = ctx.currentTime;
-    // Crisp carriage-return metallic "DING!" bell
     [1567.98, 3135.96].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -725,18 +1042,273 @@ class SoundEngine {
     if (this.sfxVolume <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
+    const out = this.getOutputNode(ctx);
+    const sfx = this.sfxVolume;
     const now = ctx.currentTime;
+
+    // Layer 1: Sub-bass punch
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = isMega ? 'sawtooth' : 'sine';
-    osc.frequency.setValueAtTime(isMega ? 160 : 130, now);
-    osc.frequency.exponentialRampToValueAtTime(38, now + (isMega ? 0.28 : 0.14));
-    gain.gain.setValueAtTime((isMega ? 0.24 : 0.16) * this.sfxVolume, now);
+    osc.frequency.setValueAtTime(isMega ? 175 : 135, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + (isMega ? 0.28 : 0.14));
+    gain.gain.setValueAtTime((isMega ? 0.24 : 0.16) * sfx, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + (isMega ? 0.3 : 0.15));
     osc.connect(gain);
-    gain.connect(this.getOutputNode(ctx));
+    gain.connect(out);
     osc.start(now);
     osc.stop(now + 0.32);
+
+    // Layer 2: Crisp filtered noise thwack
+    if (this.noiseBuffer) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(isMega ? 1650 : 1200, now);
+      filt.Q.setValueAtTime(1.2, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime((isMega ? 0.22 : 0.13) * sfx, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + (isMega ? 0.12 : 0.065));
+      noise.connect(filt);
+      filt.connect(nGain);
+      nGain.connect(out);
+      noise.start(now);
+      noise.stop(now + 0.14);
+    }
+  }
+
+  public playUltimateSfx(shape: KeyboardShapeId) {
+    if (this.sfxVolume <= 0) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const out = this.getOutputNode(ctx);
+    const sfx = this.sfxVolume;
+    const now = ctx.currentTime;
+
+    if (shape === 'oled_65' || shape === 'true_split') {
+      // Sweeping twin-laser beam charge + electric burst
+      [340, 510].forEach((startHz, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(startHz, now);
+        osc.frequency.exponentialRampToValueAtTime(startHz * 4.2, now + 0.24);
+        osc.frequency.exponentialRampToValueAtTime(220 + idx * 110, now + 0.52);
+        gain.gain.setValueAtTime(0.14 * sfx, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(now);
+        osc.stop(now + 0.58);
+      });
+      if (this.noiseBuffer) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2600, now + 0.22);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.001, now);
+        ng.gain.linearRampToValueAtTime(0.24 * sfx, now + 0.24);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(out);
+        noise.start(now);
+        noise.stop(now + 0.58);
+      }
+      return;
+    }
+
+    if (shape === 'ergo_wave') {
+      // Resonant sonic wave sweep + shimmer
+      const osc = ctx.createOscillator();
+      const filt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(196, now);
+      osc.frequency.exponentialRampToValueAtTime(784, now + 0.34);
+      osc.frequency.exponentialRampToValueAtTime(392, now + 0.62);
+      filt.type = 'bandpass';
+      filt.Q.setValueAtTime(4.5, now);
+      filt.frequency.setValueAtTime(420, now);
+      filt.frequency.exponentialRampToValueAtTime(2800, now + 0.32);
+      gain.gain.setValueAtTime(0.2 * sfx, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+      osc.connect(filt);
+      filt.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.66);
+
+      [987.77, 1318.51, 1567.98].forEach((freq, i) => {
+        const sh = ctx.createOscillator();
+        const sg = ctx.createGain();
+        sh.type = 'sine';
+        sh.frequency.setValueAtTime(freq, now + 0.16 + i * 0.055);
+        sg.gain.setValueAtTime(0.1 * sfx, now + 0.16 + i * 0.055);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        sh.connect(sg);
+        sg.connect(out);
+        sh.start(now + 0.16 + i * 0.055);
+        sh.stop(now + 0.6);
+      });
+      return;
+    }
+
+    if (shape === 'maltron_3d') {
+      // Spinning pitch-rising whirr + heavy trackball slam
+      const whirr = ctx.createOscillator();
+      const wGain = ctx.createGain();
+      whirr.type = 'sawtooth';
+      whirr.frequency.setValueAtTime(140, now);
+      whirr.frequency.exponentialRampToValueAtTime(720, now + 0.28);
+      wGain.gain.setValueAtTime(0.13 * sfx, now);
+      wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      whirr.connect(wGain);
+      wGain.connect(out);
+      whirr.start(now);
+      whirr.stop(now + 0.33);
+
+      const slam = ctx.createOscillator();
+      const sGain = ctx.createGain();
+      slam.type = 'sine';
+      slam.frequency.setValueAtTime(185, now + 0.28);
+      slam.frequency.exponentialRampToValueAtTime(34, now + 0.65);
+      sGain.gain.setValueAtTime(0.001, now);
+      sGain.gain.setValueAtTime(0.28 * sfx, now + 0.28);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+      slam.connect(sGain);
+      sGain.connect(out);
+      slam.start(now + 0.28);
+      slam.stop(now + 0.7);
+      return;
+    }
+
+    if (shape === 'typewriter_vintage' || shape === 'typewriter_mansion') {
+      // Rapid carriage-return zip + resonant iron "TING!" bell
+      for (let i = 0; i < 4; i++) {
+        const t0 = now + i * 0.045;
+        const clack = ctx.createOscillator();
+        const cg = ctx.createGain();
+        clack.type = 'square';
+        clack.frequency.setValueAtTime(320 + i * 75, t0);
+        cg.gain.setValueAtTime(0.11 * sfx, t0);
+        cg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.038);
+        clack.connect(cg);
+        cg.connect(out);
+        clack.start(t0);
+        clack.stop(t0 + 0.042);
+      }
+      const tingAt = now + 0.21;
+      [1567.98, 2349.32, 3135.96].forEach((freq, idx) => {
+        const bell = ctx.createOscillator();
+        const bg = ctx.createGain();
+        bell.type = 'sine';
+        bell.frequency.setValueAtTime(freq, tingAt);
+        bg.gain.setValueAtTime((idx === 0 ? 0.22 : 0.09) * sfx, tingAt);
+        bg.gain.exponentialRampToValueAtTime(0.001, tingAt + 0.52);
+        bell.connect(bg);
+        bg.connect(out);
+        bell.start(tingAt);
+        bell.stop(tingAt + 0.55);
+      });
+      return;
+    }
+
+    // calculator: Rapid receipt-printer burst (trrrt) + cash register "CHA-CHING!" chime
+    for (let i = 0; i < 6; i++) {
+      const t0 = now + i * 0.036;
+      const tick = ctx.createOscillator();
+      const tg = ctx.createGain();
+      tick.type = 'square';
+      tick.frequency.setValueAtTime(620 + (i % 2) * 180, t0);
+      tg.gain.setValueAtTime(0.09 * sfx, t0);
+      tg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.025);
+      tick.connect(tg);
+      tg.connect(out);
+      tick.start(t0);
+      tick.stop(t0 + 0.028);
+    }
+    const chingAt = now + 0.24;
+    [1046.5, 1318.51, 2093.0].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === 2 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, chingAt + (i > 0 ? 0.055 : 0));
+      gain.gain.setValueAtTime(0.16 * sfx, chingAt + (i > 0 ? 0.055 : 0));
+      gain.gain.exponentialRampToValueAtTime(0.001, chingAt + 0.52);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(chingAt + (i > 0 ? 0.055 : 0));
+      osc.stop(chingAt + 0.55);
+    });
+  }
+
+  public playResultStinger(won: boolean) {
+    if (this.sfxVolume <= 0 && this.bgmVolume <= 0) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const out = this.getOutputNode(ctx);
+    const vol = Math.max(0.25, this.sfxVolume || this.bgmVolume);
+    const now = ctx.currentTime;
+
+    if (won) {
+      // Crisp 1.5s victory fanfare (C5 -> E5 -> G5 -> C6 chord shimmer)
+      const notes = [
+        { hz: 523.25, t: 0, dur: 0.14 },
+        { hz: 659.25, t: 0.11, dur: 0.14 },
+        { hz: 783.99, t: 0.22, dur: 0.16 },
+        { hz: 1046.5, t: 0.35, dur: 1.05 },
+      ];
+      notes.forEach((n) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.hz, now + n.t);
+        gain.gain.setValueAtTime(0.0001, now + n.t);
+        gain.gain.linearRampToValueAtTime(0.16 * vol, now + n.t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.dur);
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.dur + 0.04);
+      });
+      [523.25, 659.25, 783.99].forEach((hz) => {
+        const pad = ctx.createOscillator();
+        const pg = ctx.createGain();
+        pad.type = 'sine';
+        pad.frequency.setValueAtTime(hz, now + 0.35);
+        pg.gain.setValueAtTime(0.08 * vol, now + 0.35);
+        pg.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+        pad.connect(pg);
+        pg.connect(out);
+        pad.start(now + 0.35);
+        pad.stop(now + 1.5);
+      });
+    } else {
+      // Gentle melancholic 1.5s outro stinger (A4 -> G4 -> F4 -> E4)
+      const notes = [
+        { hz: 440.0, t: 0, dur: 0.24 },
+        { hz: 392.0, t: 0.2, dur: 0.24 },
+        { hz: 349.23, t: 0.4, dur: 0.28 },
+        { hz: 329.63, t: 0.62, dur: 0.85 },
+      ];
+      notes.forEach((n) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.hz, now + n.t);
+        gain.gain.setValueAtTime(0.0001, now + n.t);
+        gain.gain.linearRampToValueAtTime(0.14 * vol, now + n.t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.dur);
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.dur + 0.04);
+      });
+    }
   }
 
   public playGuardClank() {
@@ -822,7 +1394,6 @@ class SoundEngine {
     });
   }
 
-  // Balatro-inspired sequential +2 semitone ascending skill chimes staggered by 65ms
   public playSkillTriggerChain(triggerCount: number, hasCash = false) {
     if (this.sfxVolume <= 0) return;
     const ctx = this.ensureContext();
@@ -917,7 +1488,6 @@ class SoundEngine {
     const sfx = this.sfxVolume;
     const now = ctx.currentTime;
 
-    // Descending pitch-drop crack SFX for breaking a >=3x combo
     [420, 310, 195].forEach((startHz, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();

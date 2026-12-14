@@ -22,7 +22,34 @@ export type GameMode =
 
 export type LayoutMode = 'vertical' | 'horizontal';
 
-export type RoundOption = number; // 0 = Endless Survival, 1..10 = Custom Win Target
+export type RoundOption = number; // 0 = Endless Survival, 1..9 = Best-of / First-to Round Target
+
+export type RoundEndRule = 'timer_score' | 'until_ko';
+export type MatchFormatMode = 'best_of' | 'first_to';
+
+export interface MatchCustomSettings {
+  formatMode: MatchFormatMode;
+  roundLimit: number; // 1..9
+  roundSeconds: 30 | 45 | 60 | 90;
+  buySeconds: 0 | 15 | 20 | 30;
+  endRule: RoundEndRule;
+  hpScalePct: 75 | 100 | 140;
+  startingCash: 4 | 6 | 10 | 15;
+  allowDisruptions: boolean;
+  allowCharPassives: boolean;
+}
+
+export interface LanTeamBlockSnapshot {
+  left: number;
+  leftMax: number;
+  main: number;
+  mainMax: number;
+  right: number;
+  rightMax: number;
+  guard: number;
+  guardCap: number;
+  overdrive: number;
+}
 
 export type LeagueId = 'beginner' | 'standard' | 'pro';
 
@@ -615,5 +642,8 @@ export interface LanRoomConfig {
   rival2SkinId?: SkinId;
   rival2BackgroundId?: ArenaBackgroundId;
   participants?: LanRoomParticipant[];
+  customSettings?: MatchCustomSettings;
+  initialAqua?: LanTeamBlockSnapshot;
+  initialCoral?: LanTeamBlockSnapshot;
 }
 

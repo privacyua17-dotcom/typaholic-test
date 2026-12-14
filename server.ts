@@ -4,10 +4,16 @@ import os from 'os';
 import path from 'path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { getLexicon } from './src/data/lexicon';
+import {
+  computeLanTeamBlocks,
+  computeMatchWinLimits,
+  DEFAULT_MATCH_CUSTOM_SETTINGS,
+  normalizeMatchCustomSettings,
+  resolveRoundByBlocks,
+} from './src/data/matchRules';
+import type { MatchCustomSettings } from './src/types/game';
 
 const PORT = Number(process.env.PORT || 3000);
-const COMBAT_PHASE_SECONDS = 45;
-const BUY_PHASE_SECONDS = 20;
 const RECONNECT_GRACE_MS = 6000;
 const EMOTE_COOLDOWN_MS = 3000;
 
@@ -93,12 +99,16 @@ interface LanRoom {
   lang: 'id' | 'en';
   totalRounds: number;
   targetWins: number;
+  settings: MatchCustomSettings;
+  aquaWins: number;
+  coralWins: number;
   round: number;
   phase: number;
   status: 'waiting' | 'playing';
   timerMode: 'combat' | 'buy' | 'stage_shop';
   combatSecondsLeft: number;
   buySecondsLeft: number;
+  stageShopTimer: ReturnType<typeof setTimeout> | null;
   pausedByDisconnect: boolean;
   pausedPlayerId: string | null;
   pausedPlayerName: string | null;
@@ -212,19 +222,31 @@ function sendJson(ws: WebSocket, payload: unknown) {
   }
 }
 
-function defaultBlocks(is2v2 = false): LanBlockSyncState {
-  const side = is2v2 ? 100 : 80;
-  const main = is2v2 ? 320 : 160;
-  return { left: side, leftMax: side, main, mainMax: main, right: side, rightMax: side };
+function defaultBlocks(
+  is2v2 = false,
+  settings: MatchCustomSettings = DEFAULT_MATCH_CUSTOM_SETTINGS
+): LanBlockSyncState {
+  const snap = computeLanTeamBlocks(is2v2 ? '2v2' : '1v1', [], settings);
+  return {
+    left: snap.left,
+    leftMax: snap.leftMax,
+    main: snap.main,
+    mainMax: snap.mainMax,
+    right: snap.right,
+    rightMax: snap.rightMax,
+  };
 }
 
-function createTeamState(is2v2 = false): TeamState {
-  const base = defaultBlocks(is2v2);
+function createTeamStateForRoom(
+  teamMode: '1v1' | '2v2',
+  players: LanPlayer[],
+  team: 'aqua' | 'coral',
+  settings: MatchCustomSettings
+): TeamState {
+  const charIds = players.filter((p) => p.team === team).map((p) => p.characterId);
+  const snap = computeLanTeamBlocks(teamMode, charIds, settings);
   return {
-    ...base,
-    guard: 0,
-    guardCap: Math.round(base.mainMax * 0.6),
-    overdrive: 0,
+    ...snap,
     fuseUsedLeft: false,
     fuseUsedRight: false,
   };
@@ -382,6 +404,7 @@ function serializeOpenRooms() {
     lang: 'id' | 'en';
     targetWins: number;
     totalRounds: number;
+    customSettings: MatchCustomSettings;
     characterId: string;
     skinId: string;
     keyboardShape: string;
@@ -402,6 +425,7 @@ function serializeOpenRooms() {
         lang: room.lang,
         targetWins: room.targetWins,
         totalRounds: room.totalRounds,
+        customSettings: room.settings,
         characterId: room.host.characterId,
         skinId: room.host.skinId,
         keyboardShape: room.host.keyboardShape,
@@ -436,6 +460,7 @@ function broadcastRoomState(room: LanRoom) {
     lang: room.lang,
     totalRounds: room.totalRounds,
     targetWins: room.targetWins,
+    customSettings: room.settings,
     round: room.round,
     status: room.status,
     players: room.players.map((p) => ({
@@ -516,13 +541,113 @@ function relayToOthers(
   }
 }
 
+function clearRoomStageShopTimer(room: LanRoom) {
+  if (room.stageShopTimer) {
+    clearTimeout(room.stageShopTimer);
+    room.stageShopTimer = null;
+  }
+}
+
+function emitStartNextRound(room: LanRoom) {
+  clearRoomStageShopTimer(room);
+  room.round += 1;
+  room.phase = 1;
+  room.timerMode = 'combat';
+  room.combatSecondsLeft = room.settings.roundSeconds;
+  room.buySecondsLeft = room.settings.buySeconds;
+  room.activeNeutralPackets.clear();
+  room.teamStates = {
+    aqua: createTeamStateForRoom(room.teamMode, room.players, 'aqua', room.settings),
+    coral: createTeamStateForRoom(room.teamMode, room.players, 'coral', room.settings),
+  };
+  room.players.forEach((p) => {
+    p.shopReady = false;
+  });
+  const startPayload = {
+    type: 'START_ROUND',
+    round: room.round,
+    teamMode: room.teamMode,
+    league: room.league,
+    lang: room.lang,
+    totalRounds: room.totalRounds,
+    targetWins: room.targetWins,
+    customSettings: room.settings,
+    aqua: serializeTeamSnapshot(room.teamStates.aqua),
+    coral: serializeTeamSnapshot(room.teamStates.coral),
+  };
+  room.players.forEach((p) => {
+    if (p.connected) sendJson(p.ws, startPayload);
+  });
+  broadcastTimerSync(room);
+  broadcastSeededNeutralPacket(room);
+}
+
+function concludeRoomRound(
+  room: LanRoom,
+  opts: {
+    lostByKo: boolean;
+    reason: 'KO' | 'TIMER_HP' | 'SURRENDER';
+    winningTeam: 'aqua' | 'coral';
+    losingTeam: 'aqua' | 'coral';
+    surrenderedBy?: string;
+  }
+) {
+  if (room.timerMode === 'stage_shop') return;
+  clearRoomStageShopTimer(room);
+
+  if (opts.winningTeam === 'aqua') room.aquaWins += 1;
+  else room.coralWins += 1;
+
+  const { winsNeeded, maxRounds } = computeMatchWinLimits(room.settings);
+  const matchOver =
+    room.aquaWins >= winsNeeded ||
+    room.coralWins >= winsNeeded ||
+    room.round >= maxRounds;
+  const matchWinnerTeam: 'aqua' | 'coral' | undefined = matchOver
+    ? room.aquaWins >= room.coralWins
+      ? 'aqua'
+      : 'coral'
+    : undefined;
+
+  room.timerMode = 'stage_shop';
+  const resPayload = {
+    type: 'ROUND_RESULT',
+    lostByKo: opts.lostByKo,
+    reason: opts.reason,
+    winningTeam: opts.winningTeam,
+    losingTeam: opts.losingTeam,
+    surrenderedBy: opts.surrenderedBy,
+    aquaWins: room.aquaWins,
+    coralWins: room.coralWins,
+    matchOver,
+    matchWinnerTeam,
+  };
+  room.players.forEach((p) => {
+    if (p.connected) sendJson(p.ws, resPayload);
+  });
+
+  if (!matchOver && room.settings.buySeconds === 0) {
+    room.stageShopTimer = setTimeout(() => {
+      if (rooms.get(room.code) === room && room.timerMode === 'stage_shop') {
+        emitStartNextRound(room);
+      }
+    }, 2500);
+  }
+}
+
 function emitStartMatch(room: LanRoom) {
+  clearRoomStageShopTimer(room);
+  const limits = computeMatchWinLimits(room.settings);
+  room.targetWins = limits.winsNeeded;
+  room.totalRounds = limits.maxRounds;
+  room.aquaWins = 0;
+  room.coralWins = 0;
   room.status = 'playing';
   room.round = 1;
   room.phase = 1;
   room.timerMode = 'combat';
-  room.combatSecondsLeft = COMBAT_PHASE_SECONDS;
-  room.buySecondsLeft = BUY_PHASE_SECONDS;
+  room.combatSecondsLeft = room.settings.roundSeconds;
+  room.buySecondsLeft = room.settings.buySeconds;
   room.pausedByDisconnect = false;
   room.pausedPlayerId = null;
   room.pausedPlayerName = null;
@@ -530,8 +655,8 @@ function emitStartMatch(room: LanRoom) {
   room.neutralWaveCounter = 0;
   room.activeNeutralPackets.clear();
   room.teamStates = {
-    aqua: createTeamState(room.teamMode === '2v2'),
-    coral: createTeamState(room.teamMode === '2v2'),
+    aqua: createTeamStateForRoom(room.teamMode, room.players, 'aqua', room.settings),
+    coral: createTeamStateForRoom(room.teamMode, room.players, 'coral', room.settings),
   };
 
   const payload = {
@@ -542,6 +667,7 @@ function emitStartMatch(room: LanRoom) {
     lang: room.lang,
     totalRounds: room.totalRounds,
     targetWins: room.targetWins,
+    customSettings: room.settings,
     aqua: serializeTeamSnapshot(room.teamStates.aqua),
     coral: serializeTeamSnapshot(room.teamStates.coral),
   };
@@ -719,7 +845,7 @@ async function startServer() {
         // Broadcast deterministic seeded ambient wave every 4s while combat is active
         if (
           room.combatSecondsLeft > 3 &&
-          room.combatSecondsLeft < COMBAT_PHASE_SECONDS &&
+          room.combatSecondsLeft < room.settings.roundSeconds &&
           room.combatSecondsLeft % 4 === 0 &&
           room.activeNeutralPackets.size < 4
         ) {
@@ -727,19 +853,46 @@ async function startServer() {
         }
 
         if (room.combatSecondsLeft === 0) {
-          room.timerMode = 'buy';
-          room.buySecondsLeft = BUY_PHASE_SECONDS;
-          room.players.forEach((p) => {
-            p.shopReady = false;
-          });
-          const buyPayload = {
-            type: 'ENTER_BUY_PHASE',
-            phase: room.phase,
-            buySecondsLeft: room.buySecondsLeft,
-          };
-          room.players.forEach((p) => {
-            if (p.connected) sendJson(p.ws, buyPayload);
-          });
+          if (room.settings.endRule === 'timer_score') {
+            const { winningTeam, losingTeam } = resolveRoundByBlocks(
+              room.teamStates.aqua,
+              room.teamStates.coral
+            );
+            concludeRoomRound(room, {
+              lostByKo: false,
+              reason: 'TIMER_HP',
+              winningTeam,
+              losingTeam,
+            });
+          } else if (room.settings.buySeconds === 0) {
+            room.phase += 1;
+            room.timerMode = 'combat';
+            room.combatSecondsLeft = room.settings.roundSeconds;
+            room.activeNeutralPackets.clear();
+            room.players.forEach((p) => {
+              p.shopReady = false;
+            });
+            const phasePayload = { type: 'START_PHASE', phase: room.phase };
+            room.players.forEach((p) => {
+              if (p.connected) sendJson(p.ws, phasePayload);
+            });
+            broadcastTimerSync(room);
+            broadcastSeededNeutralPacket(room);
+          } else {
+            room.timerMode = 'buy';
+            room.buySecondsLeft = room.settings.buySeconds;
+            room.players.forEach((p) => {
+              p.shopReady = false;
+            });
+            const buyPayload = {
+              type: 'ENTER_BUY_PHASE',
+              phase: room.phase,
+              buySecondsLeft: room.buySecondsLeft,
+            };
+            room.players.forEach((p) => {
+              if (p.connected) sendJson(p.ws, buyPayload);
+            });
+          }
         }
       } else if (room.timerMode === 'buy') {
         room.buySecondsLeft = Math.max(0, room.buySecondsLeft - 1);
@@ -747,7 +900,7 @@ async function startServer() {
         if (room.buySecondsLeft === 0) {
           room.phase += 1;
           room.timerMode = 'combat';
-          room.combatSecondsLeft = COMBAT_PHASE_SECONDS;
+          room.combatSecondsLeft = room.settings.roundSeconds;
           room.activeNeutralPackets.clear();
           room.players.forEach((p) => {
             p.shopReady = false;
@@ -794,6 +947,7 @@ async function startServer() {
             }
           }
         }
+        clearRoomStageShopTimer(room);
         rooms.delete(room.code);
         broadcastRoomsUpdated(wss);
       } else {
@@ -886,11 +1040,14 @@ async function startServer() {
 
           const code = generateRoomCode();
           const teamMode = msg.teamMode === '2v2' ? '2v2' : '1v1';
-          const rawTarget = Number(msg.targetWins ?? msg.totalRounds);
-          const safeTarget =
-            Number.isFinite(rawTarget) && rawTarget >= 1 && rawTarget <= 20
-              ? Math.round(rawTarget)
-              : 5;
+          const fallbackLimit = Number(msg.targetWins ?? msg.totalRounds);
+          const settings = normalizeMatchCustomSettings(
+            msg.customSettings ??
+              (Number.isFinite(fallbackLimit) && fallbackLimit >= 1
+                ? { roundLimit: fallbackLimit }
+                : undefined)
+          );
+          const limits = computeMatchWinLimits(settings);
           const safeLeague =
             msg.league === 'beginner' || msg.league === 'pro' ? msg.league : 'standard';
           const safeLang = msg.lang === 'en' ? 'en' : 'id';
@@ -903,6 +1060,7 @@ async function startServer() {
           const hostPlayerId = msgPlayerId || `host_${Date.now().toString(36)}`;
 
           const hostName = String(msg.username || msg.name || 'Montir').slice(0, 18);
+          const hostInitBlocks = computeLanTeamBlocks(teamMode, [charId], settings);
           const hostPlayer: LanPlayer = {
             id: hostPlayerId,
             name: hostName,
@@ -920,10 +1078,17 @@ async function startServer() {
             connected: true,
             disconnectedAt: null,
             lastEmoteAt: 0,
-            hp: teamMode === '2v2' ? 460 : 320,
+            hp: hostInitBlocks.left + hostInitBlocks.main + hostInitBlocks.right,
             guard: 0,
             overdrive: 0,
-            blocks: defaultBlocks(teamMode === '2v2'),
+            blocks: {
+              left: hostInitBlocks.left,
+              leftMax: hostInitBlocks.leftMax,
+              main: hostInitBlocks.main,
+              mainMax: hostInitBlocks.mainMax,
+              right: hostInitBlocks.right,
+              rightMax: hostInitBlocks.rightMax,
+            },
             characterId: charId,
             skinId,
             keyboardShape: String(msg.keyboardShape || charId).slice(0, 32),
@@ -937,14 +1102,18 @@ async function startServer() {
             teamMode,
             league: safeLeague,
             lang: safeLang,
-            totalRounds: safeTarget,
-            targetWins: safeTarget,
+            totalRounds: limits.maxRounds,
+            targetWins: limits.winsNeeded,
+            settings,
+            aquaWins: 0,
+            coralWins: 0,
             round: 1,
             phase: 1,
             status: 'waiting',
             timerMode: 'combat',
-            combatSecondsLeft: COMBAT_PHASE_SECONDS,
-            buySecondsLeft: BUY_PHASE_SECONDS,
+            combatSecondsLeft: settings.roundSeconds,
+            buySecondsLeft: settings.buySeconds,
+            stageShopTimer: null,
             pausedByDisconnect: false,
             pausedPlayerId: null,
             pausedPlayerName: null,
@@ -954,8 +1123,8 @@ async function startServer() {
             processedEvents: new Set(),
             processedEventQueue: [],
             teamStates: {
-              aqua: createTeamState(teamMode === '2v2'),
-              coral: createTeamState(teamMode === '2v2'),
+              aqua: createTeamStateForRoom(teamMode, [hostPlayer], 'aqua', settings),
+              coral: createTeamStateForRoom(teamMode, [], 'coral', settings),
             },
             createdAt: Date.now(),
             host: hostPlayer,
@@ -1030,6 +1199,7 @@ async function startServer() {
             lang: room.lang,
             totalRounds: room.totalRounds,
             targetWins: room.targetWins,
+            customSettings: room.settings,
             round: room.round,
             phase: room.phase,
             timerMode: room.timerMode,
@@ -1115,10 +1285,10 @@ async function startServer() {
             connected: true,
             disconnectedAt: null,
             lastEmoteAt: 0,
-            hp: room.teamMode === '2v2' ? 460 : 320,
+            hp: defaultBlocks(room.teamMode === '2v2', room.settings).main + defaultBlocks(room.teamMode === '2v2', room.settings).left * 2,
             guard: 0,
             overdrive: 0,
-            blocks: defaultBlocks(room.teamMode === '2v2'),
+            blocks: defaultBlocks(room.teamMode === '2v2', room.settings),
             characterId: charId,
             skinId,
             keyboardShape: String(msg.keyboardShape || charId).slice(0, 32),
@@ -1143,6 +1313,7 @@ async function startServer() {
             lang: room.lang,
             totalRounds: room.totalRounds,
             targetWins: room.targetWins,
+            customSettings: room.settings,
           });
           broadcastRoomState(room);
           broadcastRoomsUpdated(wss);
@@ -1197,14 +1368,94 @@ async function startServer() {
             if (msg.league === 'beginner' || msg.league === 'standard' || msg.league === 'pro') {
               room.league = msg.league;
             }
-            const rawTarget = Number(msg.targetWins ?? msg.totalRounds);
-            if (Number.isFinite(rawTarget) && rawTarget >= 1 && rawTarget <= 20) {
-              room.targetWins = Math.round(rawTarget);
-              room.totalRounds = Math.round(rawTarget);
+            if (msg.customSettings) {
+              room.settings = normalizeMatchCustomSettings(msg.customSettings);
+              const limits = computeMatchWinLimits(room.settings);
+              room.targetWins = limits.winsNeeded;
+              room.totalRounds = limits.maxRounds;
+              room.combatSecondsLeft = room.settings.roundSeconds;
+              room.buySecondsLeft = room.settings.buySeconds;
+            } else {
+              const rawTarget = Number(msg.targetWins ?? msg.totalRounds);
+              if (Number.isFinite(rawTarget) && rawTarget >= 1 && rawTarget <= 9) {
+                room.settings = normalizeMatchCustomSettings({
+                  ...room.settings,
+                  roundLimit: Math.round(rawTarget),
+                });
+                const limits = computeMatchWinLimits(room.settings);
+                room.targetWins = limits.winsNeeded;
+                room.totalRounds = limits.maxRounds;
+              }
             }
           }
           broadcastRoomState(room);
           broadcastRoomsUpdated(wss);
+          return;
+        }
+
+        if (type === 'UPDATE_ROOM_SETTINGS') {
+          if (room.host.id === sender.id && room.status === 'waiting') {
+            if (msg.league === 'beginner' || msg.league === 'standard' || msg.league === 'pro') {
+              room.league = msg.league;
+            }
+            room.settings = normalizeMatchCustomSettings(msg.customSettings);
+            const limits = computeMatchWinLimits(room.settings);
+            room.targetWins = limits.winsNeeded;
+            room.totalRounds = limits.maxRounds;
+            room.combatSecondsLeft = room.settings.roundSeconds;
+            room.buySecondsLeft = room.settings.buySeconds;
+            broadcastRoomState(room);
+            broadcastRoomsUpdated(wss);
+          }
+          return;
+        }
+
+        if (type === 'KICK_PLAYER') {
+          if (room.host.id === sender.id && room.status === 'waiting') {
+            const targetId = String(msg.targetPlayerId || '');
+            const kicked = room.players.find(
+              (p) => p.id === targetId && p.id !== room.host.id
+            );
+            if (kicked) {
+              room.players = room.players.filter((p) => p.id !== kicked.id);
+              room.guest = room.players.find((p) => p.team === 'coral') || room.players[1] || null;
+              if (kicked.connected) {
+                sendJson(kicked.ws, {
+                  type: 'OPPONENT_LEFT',
+                  slotIndex: kicked.slotIndex,
+                  name: kicked.name,
+                  reason: 'KICKED',
+                });
+              }
+              broadcastRoomState(room);
+              broadcastRoomsUpdated(wss);
+            }
+          }
+          return;
+        }
+
+        if (type === 'SWITCH_TEAM') {
+          if (room.teamMode === '2v2' && room.status === 'waiting') {
+            const taken = new Set(room.players.map((p) => p.slotIndex));
+            let targetSlot: number | undefined;
+            if (typeof msg.targetSlot === 'number') {
+              const s = Math.max(0, Math.min(3, Math.round(msg.targetSlot)));
+              if (!taken.has(s)) targetSlot = s;
+            } else if (msg.targetTeam === 'aqua' || msg.targetTeam === 'coral') {
+              const candidates = msg.targetTeam === 'aqua' ? [0, 1] : [2, 3];
+              targetSlot = candidates.find((s) => !taken.has(s));
+            }
+            if (typeof targetSlot === 'number') {
+              sender.slotIndex = targetSlot;
+              sender.team = targetSlot <= 1 ? 'aqua' : 'coral';
+              if (sender.id !== room.host.id) {
+                sender.ready = false;
+              }
+              room.guest = room.players.find((p) => p.team === 'coral') || room.players[1] || null;
+              broadcastRoomState(room);
+              broadcastRoomsUpdated(wss);
+            }
+          }
           return;
         }
 
@@ -1250,7 +1501,7 @@ async function startServer() {
           if (activePlayers.length > 0 && activePlayers.every((p) => p.shopReady)) {
             room.phase += 1;
             room.timerMode = 'combat';
-            room.combatSecondsLeft = COMBAT_PHASE_SECONDS;
+            room.combatSecondsLeft = room.settings.roundSeconds;
             room.activeNeutralPackets.clear();
             room.players.forEach((p) => {
               p.shopReady = false;
@@ -1272,35 +1523,7 @@ async function startServer() {
 
           const activePlayers = room.players.filter((p) => p.connected);
           if (activePlayers.length >= 2 && activePlayers.every((p) => p.shopReady)) {
-            room.round += 1;
-            room.phase = 1;
-            room.timerMode = 'combat';
-            room.combatSecondsLeft = COMBAT_PHASE_SECONDS;
-            room.buySecondsLeft = BUY_PHASE_SECONDS;
-            room.activeNeutralPackets.clear();
-            room.teamStates = {
-              aqua: createTeamState(room.teamMode === '2v2'),
-              coral: createTeamState(room.teamMode === '2v2'),
-            };
-            room.players.forEach((p) => {
-              p.shopReady = false;
-            });
-            const startPayload = {
-              type: 'START_ROUND',
-              round: room.round,
-              teamMode: room.teamMode,
-              league: room.league,
-              lang: room.lang,
-              totalRounds: room.totalRounds,
-              targetWins: room.targetWins,
-              aqua: serializeTeamSnapshot(room.teamStates.aqua),
-              coral: serializeTeamSnapshot(room.teamStates.coral),
-            };
-            room.players.forEach((p) => {
-              if (p.connected) sendJson(p.ws, startPayload);
-            });
-            broadcastTimerSync(room);
-            broadcastSeededNeutralPacket(room);
+            emitStartNextRound(room);
           }
           return;
         }
@@ -1417,15 +1640,13 @@ async function startServer() {
         }
 
         if (type === 'SURRENDER') {
-          room.timerMode = 'stage_shop';
-          const resPayload = {
-            type: 'ROUND_RESULT',
+          const winningTeam = sender.team === 'aqua' ? 'coral' : 'aqua';
+          concludeRoomRound(room, {
             lostByKo: true,
+            reason: 'SURRENDER',
+            winningTeam,
             losingTeam: sender.team,
             surrenderedBy: sender.name,
-          };
-          room.players.forEach((p) => {
-            if (p.connected) sendJson(p.ws, resPayload);
           });
           return;
         }
@@ -1455,10 +1676,12 @@ async function startServer() {
           );
           broadcastTeamState(room, 'hit');
           if (losingTeam) {
-            room.timerMode = 'stage_shop';
-            const resPayload = { type: 'ROUND_RESULT', lostByKo: true, losingTeam };
-            room.players.forEach((p) => {
-              if (p.connected) sendJson(p.ws, resPayload);
+            const winningTeam = losingTeam === 'aqua' ? 'coral' : 'aqua';
+            concludeRoomRound(room, {
+              lostByKo: true,
+              reason: 'KO',
+              winningTeam,
+              losingTeam,
             });
           }
           return;

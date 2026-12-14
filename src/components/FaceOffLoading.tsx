@@ -15,6 +15,11 @@ import {
   getDeskmatMaterialBadgeStyle,
 } from '../data/deskmats';
 import { DEFAULT_RANK_POINTS, getRankedTier } from '../data/ranked';
+import {
+  DEFAULT_MATCH_CUSTOM_SETTINGS,
+  formatMatchFormatShort,
+  normalizeMatchCustomSettings,
+} from '../data/matchRules';
 import { getCompendiumStats, getPlayerTitleLabel, getTitleLabelById } from '../data/titles';
 import { soundEngine } from '../engine/audio';
 import { lanClient, LanServerEvent } from '../engine/lanClient';
@@ -31,6 +36,7 @@ import {
   LanRoomConfig,
   Language,
   LeagueId,
+  MatchCustomSettings,
   PlayerProfile,
   RankedOpponent,
 } from '../types/game';
@@ -57,6 +63,7 @@ export interface FaceOffLoadingProps {
   profile: PlayerProfile;
   lanRoom: LanRoomConfig | null;
   rankedOpponent?: RankedOpponent | null;
+  customSettings?: MatchCustomSettings;
   onReady: () => void;
 }
 
@@ -76,6 +83,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
   profile,
   lanRoom,
   rankedOpponent = null,
+  customSettings: customSettingsProp,
   onReady,
 }) => {
   const [progress, setProgress] = useState(0);
@@ -114,14 +122,41 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
   const playerRp = profile.rankPoints ?? DEFAULT_RANK_POINTS;
   const playerTier = getRankedTier(playerRp);
 
+  const effectiveSettings =
+    isLan && lanRoom?.customSettings
+      ? normalizeMatchCustomSettings(lanRoom.customSettings)
+      : isRanked || mode === 'solo_roguelike'
+      ? DEFAULT_MATCH_CUSTOM_SETTINGS
+      : normalizeMatchCustomSettings(customSettingsProp);
+  const myLanTeam = lanRoom?.myTeam || 'aqua';
+
   const charBal = getCharacterBalance(profile.equippedCharacter);
   const hasKonslet = artisans.some((a) => a.id === 'kabel_konslet');
-  const pCap = playerBlockHps(stage, charBal.hpMult, hasKonslet, maxHpBonusPct, is2v2);
+  const pCap = playerBlockHps(
+    stage,
+    effectiveSettings.allowCharPassives ? charBal.hpMult : 1.0,
+    hasKonslet,
+    maxHpBonusPct,
+    is2v2
+  );
   const rCap = rivalBlockHps(stage, league, is2v2);
-  const p1Side = pCap.leftMax;
-  const p1Main = pCap.mainMax;
-  const p2Side = rCap.leftMax;
-  const p2Main = rCap.mainMax;
+  const hpScale = effectiveSettings.hpScalePct / 100;
+  const initMyTeam =
+    isLan && lanRoom?.initialAqua && lanRoom?.initialCoral
+      ? myLanTeam === 'aqua'
+        ? lanRoom.initialAqua
+        : lanRoom.initialCoral
+      : null;
+  const initOppTeam =
+    isLan && lanRoom?.initialAqua && lanRoom?.initialCoral
+      ? myLanTeam === 'aqua'
+        ? lanRoom.initialCoral
+        : lanRoom.initialAqua
+      : null;
+  const p1Side = initMyTeam ? initMyTeam.leftMax : Math.max(25, Math.round(pCap.leftMax * hpScale));
+  const p1Main = initMyTeam ? initMyTeam.mainMax : Math.max(40, Math.round(pCap.mainMax * hpScale));
+  const p2Side = initOppTeam ? initOppTeam.leftMax : Math.max(25, Math.round(rCap.leftMax * hpScale));
+  const p2Main = initOppTeam ? initOppTeam.mainMax : Math.max(40, Math.round(rCap.mainMax * hpScale));
 
   const playerChar =
     KEYBOARD_CHARACTERS.find((c) => c.id === profile.equippedCharacter) ||
@@ -151,7 +186,9 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
     : isRanked && rankedOpponent
     ? getDeskmatById(rankedOpponent.backgroundId)
     : DESKMATS[(stage + 2) % DESKMATS.length];
-  const p1MainAdjusted = Math.max(40, Math.round(p1Main * playerDeskmat.materialMods.mainHpMult));
+  const p1MainAdjusted = initMyTeam
+    ? p1Main
+    : Math.max(40, Math.round(p1Main * playerDeskmat.materialMods.mainHpMult));
 
   const rivalAi = getRivalProfile(
     round,
@@ -308,18 +345,17 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
   const bossInfo = isBossStage && bossBlind ? BOSS_BLINDS.find((b) => b.id === bossBlind) : null;
 
+  const formatTag = formatMatchFormatShort(effectiveSettings, lang);
   const stageLabel =
     mode === 'solo_roguelike'
       ? getStageLabel(round, lang)
       : isRanked
-      ? `RANKED 1V1 · FT${totalRounds || 2} · 0% STAT SKIN`
+      ? `RANKED 1V1 · Bo3 · 0% STAT SKIN`
       : is2v2
-      ? `2V2 SQUAD · ${lang === 'id' ? 'TAHAP' : 'STAGE'} ${round} · FT${totalRounds || 1}`
+      ? `2V2 SQUAD · ${lang === 'id' ? 'RONDE' : 'ROUND'} ${round} · ${formatTag}`
       : totalRounds === 0
       ? `${lang === 'id' ? 'TAHAP' : 'STAGE'} ${round} · ENDLESS`
-      : `${lang === 'id' ? 'TAHAP' : 'STAGE'} ${round} · FT${totalRounds}`;
-
-  const myLanTeam = lanRoom?.myTeam || 'aqua';
+      : `${lang === 'id' ? 'RONDE' : 'ROUND'} ${round} · ${formatTag}`;
 
   const triggerEmoteBubble = React.useCallback(
     (emoteId: LanEmoteId, senderName: string, side: 'player' | 'rival') => {
@@ -455,17 +491,17 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
   return (
     <div
-      className={`min-h-screen w-full ${playerDeskmat.cssClass} px-4 py-6 flex items-center justify-center`}
+      className={`min-h-screen w-full ${playerDeskmat.cssClass} px-2.5 py-3 sm:px-4 sm:py-6 flex items-center justify-center`}
     >
-      <div className="w-full max-w-[1140px] rounded-2xl border-[3px] border-[#181822] bg-[#1D1D28]/95 p-5 sm:p-6 keeb-shadow-lg space-y-4">
+      <div className="w-full max-w-[1140px] rounded-2xl border-[3px] border-[#181822] bg-[#1D1D28]/95 p-3 sm:p-6 keeb-shadow-lg space-y-3 sm:space-y-4">
         {/* Top Stage Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#323246] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b-2 border-[#323246] pb-2.5 sm:pb-3">
           <TypaholicLogoPixel version="v0.7.0 // KEYCAP SIEGE" lang={lang} />
           <div className="text-right space-y-1">
-            <div className="inline-block rounded-md border-2 border-[#181822] bg-[#F5C84C] px-3 py-1 font-pixel text-xs text-[#181822]">
+            <div className="inline-block rounded-md border-2 border-[#181822] bg-[#F5C84C] px-2.5 sm:px-3 py-0.5 sm:py-1 font-pixel text-[10px] sm:text-xs text-[#181822]">
               {stageLabel} · {league.toUpperCase()}
             </div>
-            <div className="font-pixel text-sm sm:text-base text-white">
+            <div className="font-pixel text-xs sm:text-base text-white">
               {lang === 'id' ? 'SIAPKAN JARI DI HOME ROW!' : 'FINGERS ON HOME ROW!'}
             </div>
           </div>
@@ -473,9 +509,9 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
         {/* VS Split Cards: 4 individual cards in 2v2 mode, 2 cards in 1v1 */}
         {is2v2 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-11 gap-2.5 sm:gap-4 items-stretch">
             {/* TIM AQUA (Player 1 + Player 2 Partner) */}
-            <div className="relative lg:col-span-5 animate-faceoff-left rounded-2xl border-[3px] border-[#57DCE0] bg-[#14252C]/90 p-3.5 keeb-shadow flex flex-col justify-between gap-3">
+            <div className="relative lg:col-span-5 animate-faceoff-left rounded-2xl border-[3px] border-[#57DCE0] bg-[#14252C]/90 p-2.5 sm:p-3.5 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3">
               {playerEmote && (() => {
                 const def = LAN_EMOTES.find((d) => d.id === playerEmote.emoteId) || LAN_EMOTES[0];
                 return (
@@ -545,7 +581,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
                   {renderStatStrip(profile.bestWpm || 0, profile.totalWins || 0, discoveredCount)}
 
-                  <div className="relative z-10 w-full max-w-[230px] mx-auto">
+                  <div className="relative z-10 w-full max-w-[200px] sm:max-w-[230px] mx-auto">
                     <KeyboardVisual
                       shape={playerChar.shape}
                       skin={skin}
@@ -666,7 +702,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
             </div>
 
             {/* TIM CORAL (Rival 1 + Rival 2) */}
-            <div className="relative lg:col-span-5 animate-faceoff-right rounded-2xl border-[3px] border-[#FF5559] bg-[#2D1820]/90 p-3.5 keeb-shadow flex flex-col justify-between gap-3">
+            <div className="relative lg:col-span-5 animate-faceoff-right rounded-2xl border-[3px] border-[#FF5559] bg-[#2D1820]/90 p-2.5 sm:p-3.5 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3">
               {rivalEmote && (() => {
                 const def = LAN_EMOTES.find((d) => d.id === rivalEmote.emoteId) || LAN_EMOTES[0];
                 return (
@@ -850,10 +886,10 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-11 gap-2.5 sm:gap-4 items-stretch">
             {/* Player 1 Card (Uses Player's Equipped Deskmat) */}
             <div
-              className={`relative lg:col-span-5 animate-faceoff-left rounded-2xl border-[3px] border-[#181822] p-4 keeb-shadow flex flex-col justify-between gap-3 ${playerDeskmat.cssClass}`}
+              className={`relative lg:col-span-5 animate-faceoff-left rounded-2xl border-[3px] border-[#181822] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 ${playerDeskmat.cssClass}`}
               style={{ boxShadow: `4px 4px 0 #181822, inset 0 0 0 2px ${playerDeskmat.stitchColor}` }}
             >
               <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
@@ -922,7 +958,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
               {renderStatStrip(profile.bestWpm || 0, profile.totalWins || 0, discoveredCount)}
 
-              <div className="relative z-10 w-full max-w-[350px] mx-auto">
+              <div className="relative z-10 w-full max-w-[210px] sm:max-w-[350px] mx-auto">
                 <KeyboardVisual
                   shape={playerChar.shape}
                   skin={skin}
@@ -997,7 +1033,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
             {/* Player 2 / Rival Card (Uses Rival's Deskmat) */}
             <div
-              className={`relative lg:col-span-5 animate-faceoff-right rounded-2xl border-[3px] border-[#181822] p-4 keeb-shadow flex flex-col justify-between gap-3 ${rivalDeskmat.cssClass}`}
+              className={`relative lg:col-span-5 animate-faceoff-right rounded-2xl border-[3px] border-[#181822] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 ${rivalDeskmat.cssClass}`}
               style={{ boxShadow: `4px 4px 0 #181822, inset 0 0 0 2px ${rivalDeskmat.stitchColor}` }}
             >
               <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
@@ -1080,7 +1116,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
               {renderStatStrip(rival1Wpm, rival1Wins, rival1Codex)}
 
-              <div className="relative z-10 w-full max-w-[350px] mx-auto">
+              <div className="relative z-10 w-full max-w-[210px] sm:max-w-[350px] mx-auto">
                 <KeyboardVisual
                   shape={rivalChar.shape}
                   skin={rivalSkin}
@@ -1162,16 +1198,16 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
         )}
 
         {/* 2.6s Loading Progress Bar + Instant Start CTA */}
-        <div className="space-y-2">
-          <div className="relative h-4 rounded-lg border-2 border-[#181822] bg-[#181822] overflow-hidden">
+        <div className="sticky bottom-2 z-30 rounded-xl border border-[#323246] bg-[#1D1D28]/95 p-2 sm:p-0 sm:border-0 sm:bg-transparent sm:static space-y-2">
+          <div className="relative h-3.5 sm:h-4 rounded-lg border-2 border-[#181822] bg-[#181822] overflow-hidden">
             <div
               className="h-full bg-[#57DCE0] transition-all duration-75"
               style={{ width: `${progress}%` }}
             />
             <div className="absolute inset-0 hp-segments pointer-events-none" />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono-keeb text-[#F4EBDD]/75">
-            <span>
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs font-mono-keeb text-[#F4EBDD]/75">
+            <span className="hidden sm:inline">
               {lang === 'id'
                 ? 'Menyiapkan deskmat & kalibrasi 3 jalur serangan...'
                 : 'Calibrating deskmats & 3-lane keycap siege...'}
@@ -1200,10 +1236,15 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                 soundEngine.playKeystroke(3);
                 triggerReady();
               }}
-              className="inline-flex items-center gap-1 rounded-lg border-2 border-[#181822] bg-[#F5C84C] px-3.5 py-1.5 font-pixel text-[10px] text-[#181822] keeb-shadow-sm cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1 rounded-lg border-2 border-[#181822] bg-[#F5C84C] px-3.5 py-2 sm:py-1.5 font-pixel text-[10px] text-[#181822] keeb-shadow-sm cursor-pointer whitespace-nowrap"
             >
               <Zap className="w-3 h-3" />
-              <span>{lang === 'id' ? 'MULAI SEKARANG [SPASI]' : 'FIGHT NOW [SPACE]'}</span>
+              <span className="hidden md:inline">
+                {lang === 'id' ? 'MULAI SEKARANG [SPASI]' : 'FIGHT NOW [SPACE]'}
+              </span>
+              <span className="md:hidden">
+                {lang === 'id' ? 'MULAI SEKARANG' : 'FIGHT NOW'}
+              </span>
             </button>
           </div>
         </div>

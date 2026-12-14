@@ -163,15 +163,15 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 py-6 flex items-center justify-center overflow-x-hidden`}
+      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-2.5 py-3 sm:px-4 sm:py-6 flex items-center justify-center overflow-x-hidden`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
         <div className="absolute inset-0 bg-black/25" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[980px] rounded-2xl border-[3px] border-[#181822] bg-[#1E2130]/95 p-5 sm:p-7 keeb-shadow-lg space-y-5">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#343B52] pb-3.5">
+      <div className="relative z-10 w-full max-w-[980px] rounded-2xl border-[3px] border-[#181822] bg-[#1E2130]/95 p-3 sm:p-7 keeb-shadow-lg space-y-3 sm:space-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b-2 border-[#343B52] pb-2.5 sm:pb-3.5">
           <TypaholicLogoPixel version="RANKED 1V1 // MATCHMAKING" lang={lang} />
           <div className="flex items-center gap-2 flex-wrap">
             <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#8CCF8A]/45 bg-[#15281F] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#8CCF8A]">
@@ -199,10 +199,10 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
         </header>
 
         {/* Left Full Player Profile Card vs Center Radar vs Right Scanning/Matched Rival */}
-        <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-11 gap-2.5 sm:gap-4 items-stretch">
           {/* LEFT: FULL PLAYER PROFILE CARD */}
           <div
-            className={`relative lg:col-span-5 rounded-2xl border-[3px] border-[#181822] p-4 keeb-shadow flex flex-col justify-between gap-3 overflow-hidden ${activeDeskmat.cssClass}`}
+            className={`relative lg:col-span-5 rounded-2xl border-[3px] border-[#181822] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden ${activeDeskmat.cssClass}`}
             style={{ boxShadow: `4px 4px 0 #181822, inset 0 0 0 2px ${activeDeskmat.stitchColor}` }}
           >
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
@@ -243,7 +243,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               </span>
             </div>
 
-            <div className="relative z-10 w-full max-w-[280px] mx-auto rounded-xl border border-[#181822] bg-[#111520]/85 p-2">
+            <div className="relative z-10 w-full max-w-[210px] sm:max-w-[280px] mx-auto rounded-xl border border-[#181822] bg-[#111520]/85 p-1.5 sm:p-2">
               <KeyboardVisual
                 shape={playerChar.shape}
                 skin={playerSkin}
@@ -269,8 +269,8 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
           </div>
 
           {/* CENTER: RADAR / VS BADGE */}
-          <div className="lg:col-span-1 flex flex-col items-center justify-center gap-2 py-1">
-            <div className="relative h-20 w-20 rounded-full border-[3px] border-[#57DCE0]/70 bg-[#0F131E] flex items-center justify-center overflow-hidden shadow-[0_0_24px_rgba(87,220,224,0.22)]">
+          <div className="lg:col-span-1 flex flex-col items-center justify-center gap-1.5 sm:gap-2 py-0.5 sm:py-1">
+            <div className="relative h-14 w-14 sm:h-20 sm:w-20 rounded-full border-[3px] border-[#57DCE0]/70 bg-[#0F131E] flex items-center justify-center overflow-hidden shadow-[0_0_24px_rgba(87,220,224,0.22)]">
               <div className="absolute inset-3 rounded-full border border-[#57DCE0]/30" />
               <div className="absolute inset-x-0 top-1/2 h-px bg-[#57DCE0]/25" />
               <div className="absolute inset-y-0 left-1/2 w-px bg-[#57DCE0]/25" />
@@ -302,7 +302,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
           {/* RIGHT: SCANNING -> LOCKED RIVAL REVEAL */}
           <div className="lg:col-span-5 flex flex-col">
             {!locked ? (
-              <div className="flex-1 rounded-2xl border-2 border-dashed border-[#57DCE0]/45 bg-[#151724] p-5 flex flex-col justify-between gap-4">
+              <div className="flex-1 rounded-2xl border-2 border-dashed border-[#57DCE0]/45 bg-[#151724] p-3 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-pixel text-[10px] text-[#F5C84C]">
                     {lang === 'id' ? 'KALIBRASI ±60 RP...' : 'CALIBRATING ±60 RP...'}
@@ -341,7 +341,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               </div>
             ) : (
               <div
-                className={`relative flex-1 rounded-2xl border-[3px] border-[#8CCF8A] p-4 keeb-shadow flex flex-col justify-between gap-3 overflow-hidden animate-slide-up-fade ${oppDeskmat.cssClass}`}
+                className={`relative flex-1 rounded-2xl border-[3px] border-[#8CCF8A] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden animate-slide-up-fade ${oppDeskmat.cssClass}`}
               >
                 <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
                   <DeskmatArtOverlay deskmatId={oppDeskmat.id} variant="card" />
@@ -381,7 +381,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                   </span>
                 </div>
 
-                <div className="relative z-10 w-full max-w-[280px] mx-auto rounded-xl border border-[#181822] bg-[#12161E]/85 p-2">
+                <div className="relative z-10 w-full max-w-[210px] sm:max-w-[280px] mx-auto rounded-xl border border-[#181822] bg-[#12161E]/85 p-1.5 sm:p-2">
                   <KeyboardVisual
                     shape={oppChar.shape}
                     skin={oppSkin}
@@ -405,7 +405,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
         </div>
 
         {/* Bottom Progress Bar + [SPACE] Skip once locked */}
-        <div className="space-y-2">
+        <div className="sticky bottom-2 z-30 rounded-xl border border-[#343B52] bg-[#1E2130]/95 p-2 sm:p-0 sm:border-0 sm:bg-transparent sm:static space-y-2">
           <div className="relative h-3.5 rounded-lg border-2 border-[#181822] bg-[#12141E] overflow-hidden">
             <div
               className={`h-full transition-all duration-75 ${
@@ -429,10 +429,11 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               <button
                 type="button"
                 onClick={handleProceed}
-                className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#8CCF8A] px-3.5 py-1.5 font-pixel text-[10px] text-[#181822] keeb-shadow-sm cursor-pointer hover:brightness-105"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#8CCF8A] px-3.5 py-2 sm:py-1.5 font-pixel text-[10px] text-[#181822] keeb-shadow-sm cursor-pointer hover:brightness-105"
               >
                 <FastForward className="w-3.5 h-3.5" />
-                <span>[SPACE] {lang === 'id' ? 'Lewati' : 'Skip'}</span>
+                <span className="hidden md:inline">[SPACE] {lang === 'id' ? 'Lewati' : 'Skip'}</span>
+                <span className="md:hidden">{lang === 'id' ? 'Lewati' : 'Skip'}</span>
               </button>
             )}
           </div>

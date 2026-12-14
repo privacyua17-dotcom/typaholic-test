@@ -50,6 +50,7 @@ export interface ScoreComputationInput {
   deskmatId?: ArenaBackgroundId;
   blockLane?: 'left' | 'main' | 'right';
   isSerangCard?: boolean;
+  allowCharPassives?: boolean;
   lang?: Language;
 }
 
@@ -93,6 +94,7 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     deskmatId,
     blockLane = 'main',
     isSerangCard = false,
+    allowCharPassives = true,
     lang = 'id',
   } = input;
   const isId = lang === 'id';
@@ -133,29 +135,31 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
   const notes: string[] = [];
 
   // Keyboard Character Passives (explicit pros & cons from balance.ts)
-  if (
-    characterId === 'gaming_65_oled' &&
-    allPerfect &&
-    (cleanStreak + 1) % 5 === 0
-  ) {
-    xMultProduct *= charBal.streak5Mult;
-    notes.push(isId ? 'OLED Kombo 5 ×1.25' : 'OLED 5-Streak ×1.25');
-  } else if (
-    characterId === 'true_split_rgb' &&
-    (blockLane === 'left' || blockLane === 'right')
-  ) {
-    xMultProduct *= charBal.sideLaneMult;
-    notes.push(isId ? 'Split Jalur Tepi ×1.18' : 'Split Side Lane ×1.18');
-  } else if (characterId === 'ergo_wave' && isSerangCard) {
-    xMultProduct *= charBal.serangDmgMult;
-    notes.push(isId ? 'Ergo SERANG ×0.90' : 'Ergo ATTACK ×0.90');
-  } else if (characterId === 'antique_typewriter_1910' && word.length >= 7) {
-    xMultProduct *= charBal.longWordMult;
-    notes.push(isId ? 'Tuas Besi 7+ ×1.40' : 'Iron Typebar 7+ ×1.40');
-  }
   let jurusChargeMult = 1.0;
-  if (charBal.jurusGainMult !== 1.0) {
-    jurusChargeMult *= charBal.jurusGainMult;
+  if (allowCharPassives) {
+    if (
+      characterId === 'gaming_65_oled' &&
+      allPerfect &&
+      (cleanStreak + 1) % 5 === 0
+    ) {
+      xMultProduct *= charBal.streak5Mult;
+      notes.push(isId ? 'OLED Kombo 5 ×1.25' : 'OLED 5-Streak ×1.25');
+    } else if (
+      characterId === 'true_split_rgb' &&
+      (blockLane === 'left' || blockLane === 'right')
+    ) {
+      xMultProduct *= charBal.sideLaneMult;
+      notes.push(isId ? 'Split Jalur Tepi ×1.18' : 'Split Side Lane ×1.18');
+    } else if (characterId === 'ergo_wave' && isSerangCard) {
+      xMultProduct *= charBal.serangDmgMult;
+      notes.push(isId ? 'Ergo SERANG ×0.90' : 'Ergo ATTACK ×0.90');
+    } else if (characterId === 'antique_typewriter_1910' && word.length >= 7) {
+      xMultProduct *= charBal.longWordMult;
+      notes.push(isId ? 'Tuas Besi 7+ ×1.40' : 'Iron Typebar 7+ ×1.40');
+    }
+    if (charBal.jurusGainMult !== 1.0) {
+      jurusChargeMult *= charBal.jurusGainMult;
+    }
   }
   if (deskmatMods.jurusGainMult !== 1.0) {
     jurusChargeMult *= deskmatMods.jurusGainMult;

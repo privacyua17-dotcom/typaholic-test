@@ -3,11 +3,17 @@ import { KEYBOARD_CHARACTERS, KEYBOARD_SKINS } from '../data/catalog';
 import { getDeskmatById } from '../data/deskmats';
 import { soundEngine } from '../engine/audio';
 import {
+  DEFAULT_MATCH_CUSTOM_SETTINGS,
+  formatMatchFormatShort,
+  normalizeMatchCustomSettings,
+} from '../data/matchRules';
+import {
   ArenaBackgroundId,
   GameMode,
   KeyboardCharacterId,
   Language,
   LeagueId,
+  MatchCustomSettings,
   PlayerProfile,
   RoundOption,
   SkinId,
@@ -15,6 +21,7 @@ import {
 import { ProjectilePixelArt } from './BrandAndVfxAssets';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
+import { MatchRulesPanel } from './MatchRulesPanel';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import { getTodayDateKey } from '../utils/seededRandom';
 import {
@@ -35,6 +42,8 @@ interface PlaySetupProps {
   onChangeLeague: (l: LeagueId) => void;
   roundOption: RoundOption;
   onChangeRoundOption: (r: RoundOption) => void;
+  customSettings?: MatchCustomSettings;
+  onChangeCustomSettings?: (next: MatchCustomSettings) => void;
   dailyRunActive: boolean;
   onChangeDailyRun: (val: boolean) => void;
   characterId: KeyboardCharacterId;
@@ -90,6 +99,8 @@ export const PlaySetup: React.FC<PlaySetupProps> = ({
   onChangeLeague,
   roundOption,
   onChangeRoundOption,
+  customSettings,
+  onChangeCustomSettings,
   dailyRunActive,
   onChangeDailyRun,
   characterId,
@@ -111,7 +122,16 @@ export const PlaySetup: React.FC<PlaySetupProps> = ({
     KEYBOARD_CHARACTERS.find((c) => c.id === characterId) || KEYBOARD_CHARACTERS[0];
   const activeSkin =
     KEYBOARD_SKINS.find((s) => s.id === (skinId || activeChar.skinId)) || KEYBOARD_SKINS[0];
-  const winTarget = roundOption >= 1 && roundOption <= 10 ? roundOption : 5;
+  const effectiveSettings = normalizeMatchCustomSettings(
+    customSettings ?? {
+      ...DEFAULT_MATCH_CUSTOM_SETTINGS,
+      roundLimit: roundOption >= 1 && roundOption <= 9 ? roundOption : 3,
+    }
+  );
+  const handleSettingsChange = (next: MatchCustomSettings) => {
+    onChangeCustomSettings?.(next);
+    onChangeRoundOption(next.roundLimit);
+  };
   const bestStage = profile.bestEndlessStage || 0;
   const todayKey = getTodayDateKey();
   const hasTodayDailyScore = profile.dailyBestDate === todayKey && (profile.dailyBestStage || 0) > 0;
@@ -134,7 +154,7 @@ export const PlaySetup: React.FC<PlaySetupProps> = ({
       } else if (e.key === '2') {
         soundEngine.playKeystroke(2);
         onChangeMode('pvp_duel');
-        if (roundOption === 0) onChangeRoundOption(5);
+        if (roundOption === 0) onChangeRoundOption(3);
       } else if (e.key === '3') {
         soundEngine.playKeystroke(3);
         onChangeMode('team_2v2');
@@ -160,11 +180,6 @@ export const PlaySetup: React.FC<PlaySetupProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   });
-
-  const handleWinTargetChange = (val: number) => {
-    const clamped = Math.max(1, Math.min(10, Math.round(val) || 1));
-    onChangeRoundOption(clamped);
-  };
 
   return (
     <div
@@ -279,7 +294,7 @@ export const PlaySetup: React.FC<PlaySetupProps> = ({
                         soundEngine.playKeystroke(Number(m.key));
                         onChangeMode(m.id);
                         if ((m.id === 'pvp_duel' || m.id === 'team_2v2') && roundOption === 0) {
-                          onChangeRoundOption(m.id === 'team_2v2' ? 3 : 5);
+                          onChangeRoundOption(3);
                         }
                       }}
                       className={`rounded-xl border-2 border-[#181822] p-3 text-left transition-transform cursor-pointer flex flex-col justify-between gap-2 ${
@@ -312,40 +327,12 @@ export const PlaySetup: React.FC<PlaySetupProps> = ({
               </div>
 
               {effectiveMode === 'pvp_duel' || effectiveMode === 'team_2v2' ? (
-                <div className="rounded-xl border-2 border-[#181822] bg-[#20202C] p-3.5 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label
-                      htmlFor="win-target-number"
-                      className="font-pixel text-[11px] text-[#8CCF8A]"
-                    >
-                      {lang === 'id'
-                        ? 'MENANG N TAHAP DULUAN (1–10)'
-                        : 'FIRST TO N STAGE WINS (1–10)'}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="win-target-number"
-                        type="number"
-                        min={1}
-                        max={10}
-                        value={winTarget}
-                        onChange={(e) => handleWinTargetChange(Number(e.target.value))}
-                        className="w-16 rounded-lg border-2 border-[#181822] bg-[#181822] px-2 py-1 text-center font-mono-keeb text-sm font-extrabold text-[#F5C84C] tabular-nums"
-                      />
-                      <span className="font-mono-keeb text-xs text-[#F4EBDD]/70">
-                        {lang === 'id' ? 'Menang' : 'Wins'}
-                      </span>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={10}
-                    value={winTarget}
-                    onChange={(e) => handleWinTargetChange(Number(e.target.value))}
-                    className="w-full accent-[#8CCF8A] cursor-pointer"
-                  />
-                </div>
+                <MatchRulesPanel
+                  lang={lang}
+                  settings={effectiveSettings}
+                  onChange={handleSettingsChange}
+                  compact
+                />
               ) : (
                 <div className="space-y-2.5">
                   <div className="rounded-xl border-2 border-[#181822] bg-[#20202C] px-4 py-2.5 text-xs text-[#F5C84C] font-semibold">
@@ -561,8 +548,8 @@ export const PlaySetup: React.FC<PlaySetupProps> = ({
                       ? 'Petualangan Endless'
                       : 'Endless Adventure'
                     : effectiveMode === 'team_2v2'
-                    ? `Arena 2v2 (${lang === 'id' ? `Menang ${winTarget}` : `First to ${winTarget}`})`
-                    : `Duel vs Bot (${lang === 'id' ? `Menang ${winTarget}` : `First to ${winTarget}`})`}{' '}
+                    ? `Arena 2v2 (${formatMatchFormatShort(effectiveSettings, lang)} · ${effectiveSettings.roundSeconds}s)`
+                    : `Duel vs Bot (${formatMatchFormatShort(effectiveSettings, lang)} · ${effectiveSettings.roundSeconds}s)`}{' '}
                   · {league.toUpperCase()} · {activeChar.name}
                 </div>
               </div>

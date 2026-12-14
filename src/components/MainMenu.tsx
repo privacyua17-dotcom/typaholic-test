@@ -368,7 +368,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex h-5 px-1.5 items-center justify-center rounded border border-[#181822] bg-[#FF70A6] font-pixel text-[9px] text-[#181822]">
+                    <span className="hidden md:inline-flex h-5 px-1.5 items-center justify-center rounded border border-[#181822] bg-[#FF70A6] font-pixel text-[9px] text-[#181822]">
                       [1]
                     </span>
                     <span className="font-pixel text-xs sm:text-sm text-white truncate">
@@ -425,8 +425,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             }}
             className="lg:col-span-4 rounded-2xl border-[3px] border-[#181822] bg-[#F5C84C] text-[#181822] px-4 py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2.5"
           >
-            <div className="flex items-start justify-between gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#F5C84C] shrink-0">
+            <div className="flex items-start justify-end md:justify-between gap-2">
+              <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#F5C84C] shrink-0">
                 2
               </span>
               <Play className="w-5 h-5 shrink-0 mt-0.5" />
@@ -453,8 +453,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             }}
             className="lg:col-span-3 rounded-2xl border-[3px] border-[#181822] bg-[#57DCE0] text-[#181822] px-4 py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2.5"
           >
-            <div className="flex items-start justify-between gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#57DCE0] shrink-0">
+            <div className="flex items-start justify-end md:justify-between gap-2">
+              <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#57DCE0] shrink-0">
                 3
               </span>
               <Wifi className="w-5 h-5 shrink-0 mt-0.5" />
@@ -475,7 +475,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         {/* Asymmetric Bento Row 2: Equal-Height Split (7 cols Showcase / 5 cols Utilities + Summary) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
           {/* Left (7 cols): Live Deskmat + Large Interactive Showcase Keyboard + Quick Cycler Arrows */}
-          <div className="lg:col-span-7 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-4 sm:p-5 keeb-shadow-lg flex flex-col justify-between gap-3">
+          <div className="order-2 lg:order-none lg:col-span-7 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3.5 sm:p-5 keeb-shadow-lg flex flex-col justify-between gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <TypaholicLogoPixel version="v0.7.0 // KEYCAP SIEGE" lang={lang} />
 
@@ -632,9 +632,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
 
           {/* Right (5 cols): Tight 2x2 Utility Grid + Compact Daily Missions & WPM Sparkline */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-3">
+          <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:gap-3">
             {/* Tight 2x2 Utility Grid [4..7] */}
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="order-1 lg:order-none grid grid-cols-2 gap-2.5">
               {[
                 {
                   key: '4',
@@ -710,8 +710,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                     className="rounded-xl border-[3px] border-[#181822] px-3 py-2.5 text-left flex flex-col justify-between gap-1.5 keeb-shadow-sm hover:-translate-y-0.5 transition-transform cursor-pointer"
                     style={{ backgroundColor: util.bg, color: util.text }}
                   >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="font-pixel text-[10px]">[{util.key}]</span>
+                    <div className="flex items-center justify-end md:justify-between w-full">
+                      <span className="hidden md:inline font-pixel text-[10px]">[{util.key}]</span>
                       <Icon className="w-4 h-4 shrink-0" />
                     </div>
                     <div>
@@ -728,7 +728,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </div>
 
             {/* Compact Daily Missions & WPM Sparkline Summary Card */}
-            <div className="flex-1 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3.5 keeb-shadow-lg flex flex-col justify-between gap-2.5">
+            <div className="order-3 lg:order-none flex-1 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3.5 keeb-shadow-lg flex flex-col justify-between gap-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <CalendarCheck className="w-4 h-4 text-[#8CCF8A]" />

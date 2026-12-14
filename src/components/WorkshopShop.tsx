@@ -69,6 +69,7 @@ interface WorkshopShopProps {
   lanShopToasts?: Array<{ id: string; playerName: string; itemLabel: string; isReady?: boolean }>;
   onLanShopActivity?: (itemLabel: string) => void;
   onPinQuickbuy?: (item: QuickbuyItem | null) => void;
+  canRepairNow?: boolean;
   onRepairNow?: () => void;
   onDiscoverItem?: (itemId: string) => void;
   onDiscoverMerge?: (mergeId: string, resultId: string) => void;
@@ -168,6 +169,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
   lanShopToasts = [],
   onLanShopActivity,
   onPinQuickbuy,
+  canRepairNow = true,
   onRepairNow,
   onDiscoverItem,
   onDiscoverMerge,
@@ -179,7 +181,8 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
   const maxSkillSlots = MAX_SKILL_SLOTS;
   const [outemuBrokenName, setOutemuBrokenName] = useState<string | null>(() => {
     const hasOutemu = !isTimedOverlay && initialArtisans.some((a) => a.id === 'outemu_blue');
-    if (hasOutemu && Math.random() < 1 / 6) {
+    const rngRoll = shopSeed ? createSeededRng(`${shopSeed}_outemu`)() : Math.random();
+    if (hasOutemu && rngRoll < 1 / 6) {
       return 'Switch Klik Biru';
     }
     return null;
@@ -276,8 +279,20 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
     [ownedIds]
   );
 
+  const repairDisabled =
+    cash < 3 ||
+    (!isTimedOverlay && startingShieldBonus >= 60) ||
+    (isTimedOverlay && !canRepairNow);
+
   const handleFixKeyboard = () => {
-    if (cash < 3 || (!isTimedOverlay && startingShieldBonus >= 60)) {
+    if (repairDisabled) {
+      if (isTimedOverlay && !canRepairNow && cash >= 3) {
+        setNotice(
+          lang === 'id'
+            ? 'HP PCB & Tameng sudah penuh!'
+            : 'Center PCB HP & Shield are already full!'
+        );
+      }
       soundEngine.playTypo();
       return;
     }
@@ -651,20 +666,31 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
     ? `${lang === 'id' ? 'Ronde' : 'Round'} ${roundCompleted + 1} [ENTER]`
     : `${lang === 'id' ? 'Ronde' : 'Round'} ${roundCompleted + 1}/${totalRounds} [ENTER]`;
 
+  const renderResponsiveSkillArt = (artId: string) => (
+    <div className="flex justify-center py-0.5 sm:py-1">
+      <span className="sm:hidden inline-flex">
+        <SkillCardArt id={artId} size={56} />
+      </span>
+      <span className="hidden sm:inline-flex">
+        <SkillCardArt id={artId} size={80} />
+      </span>
+    </div>
+  );
+
   return (
     <div className={`${isTimedOverlay ? '' : `min-h-screen w-full ${backgroundCssClass}`} relative`}>
       {/* Floating Hover Modal Overlay over Arena Deskmat */}
-      <div className="fixed inset-0 z-40 bg-[#101018]/80 backdrop-blur-sm overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 flex items-start justify-center">
-        <div className="w-full max-w-[1060px] rounded-2xl border-[3px] border-[#181822] bg-[#242432] p-4 sm:p-5 keeb-shadow-lg space-y-4 my-auto">
-          {/* Header Summary Banner */}
-          <div className="rounded-2xl border-[3px] border-[#181822] bg-[#20202C] p-4 sm:p-5 keeb-shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-pixel text-xs text-[#F5C84C]">
+      <div className="fixed inset-0 z-40 bg-[#101018]/80 backdrop-blur-sm overflow-y-auto px-2 py-2 sm:px-6 sm:py-6 flex items-start justify-center">
+        <div className="w-full max-w-[1060px] rounded-2xl border-[3px] border-[#181822] bg-[#242432] p-2.5 sm:p-5 keeb-shadow-lg space-y-3 sm:space-y-4 my-auto">
+          {/* Header Summary Banner (Sticky top on mobile) */}
+          <div className="sticky top-0 z-30 md:static rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#20202C] p-2.5 sm:p-5 keeb-shadow flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="font-pixel text-[10px] sm:text-xs text-[#F5C84C]">
                 {isTimedOverlay
                   ? lang === 'id'
-                    ? `FASE BELANJA · SELESAI FASE ${roundCompleted}`
-                    : `TIMED BUY PHASE · PHASE ${roundCompleted} CLEAR`
+                    ? `FASE BELANJA · FASE ${roundCompleted}`
+                    : `BUY PHASE · PHASE ${roundCompleted} CLEAR`
                   : mode === 'solo_roguelike'
                   ? `${lang === 'id' ? 'BENGKEL' : 'WORKSHOP'} · ${getStageLabel(
                       roundCompleted,
@@ -676,7 +702,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
               </span>
               {isTimedOverlay && typeof buyPhaseSecondsLeft === 'number' && (
                 <span
-                  className={`rounded-lg border-2 border-[#181822] px-2.5 py-0.5 font-pixel text-xs tabular-nums ${
+                  className={`rounded-lg border-2 border-[#181822] px-2 py-0.5 font-pixel text-[10px] sm:text-xs tabular-nums ${
                     buyPhaseSecondsLeft <= 5
                       ? 'bg-[#FF5559] text-white animate-pulse'
                       : 'bg-[#57DCE0] text-[#181822]'
@@ -686,7 +712,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                 </span>
               )}
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-1">
+            <h2 className="font-display text-base sm:text-3xl font-extrabold text-white mt-0.5 sm:mt-1 leading-tight truncate">
               {isTimedOverlay
                 ? lang === 'id'
                   ? 'Beli Upgrade & Pin Quickbuy [TAB]!'
@@ -699,7 +725,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                 ? 'Tahap Kalah — Saatnya Counter-Build'
                 : 'Stage Lost — Time to Upgrade'}
             </h2>
-            <p className="text-sm text-[#F4EBDD]/75 mt-1 font-mono-keeb">
+            <p className="hidden sm:block text-sm text-[#F4EBDD]/75 mt-1 font-mono-keeb">
               {summary.avgWpm} WPM · {summary.accuracy}% {lang === 'id' ? 'Akurasi' : 'Accuracy'} ·{' '}
               {summary.damageDealt} DMG · {summary.parries}{' '}
               {lang === 'id' ? 'Tangkis' : 'Parries'} · +${summary.cashEarned}{' '}
@@ -708,7 +734,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 shrink-0">
             {onOpenCompendium && (
               <button
                 type="button"
@@ -716,25 +742,29 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                   soundEngine.playKeystroke(2);
                   onOpenCompendium();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#362657] px-3 py-2 font-mono-keeb text-xs font-bold text-[#F5C84C] hover:bg-[#44306D] cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#362657] px-2 sm:px-3 py-1.5 sm:py-2 font-mono-keeb text-[11px] sm:text-xs font-bold text-[#F5C84C] hover:bg-[#44306D] cursor-pointer whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>[P] {lang === 'id' ? 'Pedoman' : 'Guide'}</span>
+                <span>
+                  <span className="hidden md:inline">[P] </span>
+                  {lang === 'id' ? 'Pedoman' : 'Guide'}
+                </span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setShowQuitConfirm(true)}
-              className="rounded-xl border-2 border-[#181822] bg-[#292936] px-3 py-2 font-mono-keeb text-xs font-bold text-[#F4EBDD]/80 hover:text-white cursor-pointer"
+              className="rounded-xl border-2 border-[#181822] bg-[#292936] px-2 sm:px-3 py-1.5 sm:py-2 font-mono-keeb text-[11px] sm:text-xs font-bold text-[#F4EBDD]/80 hover:text-white cursor-pointer"
             >
-              {lang === 'id' ? '[ESC] Akhiri Run' : '[ESC] End Run'}
+              <span className="hidden md:inline">[ESC] </span>
+              {lang === 'id' ? 'Akhiri Run' : 'End Run'}
             </button>
 
-            <div className="rounded-xl border-2 border-[#181822] bg-[#292936] px-4 py-2 text-right">
-              <div className="text-[11px] font-semibold text-[#F4EBDD]/65">
-                {lang === 'id' ? 'DANA MATCH' : 'MATCH CASH'}
+            <div className="rounded-xl border-2 border-[#181822] bg-[#292936] px-2.5 sm:px-4 py-1 sm:py-2 text-right">
+              <div className="text-[9px] sm:text-[11px] font-semibold text-[#F4EBDD]/65 leading-none">
+                {lang === 'id' ? 'DANA' : 'CASH'}
               </div>
-              <div className="font-mono-keeb text-2xl font-extrabold text-[#F5C84C]">
+              <div className="font-mono-keeb text-base sm:text-2xl font-extrabold text-[#F5C84C] leading-tight">
                 ${cash}
               </div>
             </div>
@@ -753,10 +783,10 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                   restHealPct
                 )
               }
-              className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#181822] bg-[#57DCE0] px-5 py-3 font-pixel text-xs sm:text-sm text-[#181822] keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer whitespace-nowrap disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border-2 sm:border-[3px] border-[#181822] bg-[#57DCE0] px-3 sm:px-5 py-2 sm:py-3 font-pixel text-[10px] sm:text-sm text-[#181822] keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer whitespace-nowrap disabled:opacity-60"
             >
               <span>{nextLabel}</span>
-              <ArrowRightCircle className="w-5 h-5" />
+              <ArrowRightCircle className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
@@ -892,7 +922,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                 : 'No Skill Cards equipped yet. Buy one from the Workshop shelf below!'}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5">
               {artisans.map((art, idx) => {
                 const rarityStyle = RARITY_STYLES[art.rarity] || RARITY_STYLES.BIASA;
                 const catStyle = CATEGORY_LABELS[art.category] || CATEGORY_LABELS.AKSESORI;
@@ -900,7 +930,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                   <div
                     key={art.id}
                     style={rarityStyle.cardStyle}
-                    className="relative overflow-hidden rounded-xl border-[3px] p-3.5 flex flex-col justify-between gap-2.5 keeb-shadow-sm"
+                    className="relative overflow-hidden rounded-xl border-2 sm:border-[3px] p-2 sm:p-3.5 flex flex-col justify-between gap-1.5 sm:gap-2.5 keeb-shadow-sm"
                   >
                     <button
                       type="button"
@@ -936,17 +966,17 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         className="pointer-events-none absolute -top-6 -right-6 w-20 h-20 rotate-45 bg-white/10"
                       />
                     )}
-                    <div className="relative z-10 flex flex-col gap-2 pr-6">
+                    <div className="relative z-10 flex flex-col gap-1.5 sm:gap-2 pr-5 sm:pr-6">
                       {/* Category & Rarity pills */}
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <span
-                          className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822]"
+                          className="rounded border border-[#181822] px-1 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold text-[#181822]"
                           style={{ backgroundColor: catStyle.color }}
                         >
                           [{catStyle.tag}]
                         </span>
                         <span
-                          className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px]"
+                          className="rounded border border-[#181822] px-1 py-0.5 font-pixel text-[7px] sm:text-[8px]"
                           style={{
                             backgroundColor: rarityStyle.pillBg,
                             color: rarityStyle.pillText,
@@ -956,15 +986,13 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         </span>
                       </div>
 
-                      {/* Large 80px Pixel Illustration Centered */}
-                      <div className="flex justify-center py-1">
-                        <SkillCardArt id={art.id} size={80} />
-                      </div>
+                      {/* Responsive 56px mobile / 80px desktop Pixel Illustration */}
+                      {renderResponsiveSkillArt(art.id)}
 
-                      <div className="font-display text-sm font-extrabold text-white leading-tight text-center">
+                      <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center">
                         {art.name}
                       </div>
-                      <p className="text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                      <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
                         {art.description[lang]}
                       </p>
                     </div>
@@ -1059,12 +1087,16 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
               <button
                 type="button"
                 onClick={handleFixKeyboard}
-                disabled={cash < 3 || (!isTimedOverlay && startingShieldBonus >= 60)}
+                disabled={repairDisabled}
                 className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#8CCF8A] px-3.5 py-1.5 font-mono-keeb text-xs font-extrabold text-[#181822] keeb-shadow-sm disabled:opacity-45 cursor-pointer"
               >
                 <Wrench className="w-3.5 h-3.5" />
                 <span>
-                  {lang === 'id'
+                  {isTimedOverlay && !canRepairNow
+                    ? lang === 'id'
+                      ? '[Q] HP & Tameng Penuh'
+                      : '[Q] HP & Shield Full'
+                    : lang === 'id'
                     ? '[Q] Servis Keyboard ($3)'
                     : '[Q] Fix Keyboard ($3)'}
                 </span>
@@ -1113,7 +1145,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5">
             {slots.map((slot, slotIdx) => {
               const affordable = cash >= slot.price;
               const slotRarity: SkillRarity =
@@ -1137,7 +1169,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                 <div
                   key={slot.id}
                   style={slot.sold ? undefined : rarityStyle.cardStyle}
-                  className={`relative overflow-hidden rounded-xl border-[3px] p-3.5 flex flex-col justify-between gap-3 transition-transform duration-150 ${
+                  className={`relative overflow-hidden rounded-xl border-2 sm:border-[3px] p-2 sm:p-3.5 flex flex-col justify-between gap-2 sm:gap-3 transition-transform duration-150 ${
                     slot.sold
                       ? 'bg-[#20202C] border-[#181822] opacity-45'
                       : 'hover:-translate-y-1 keeb-shadow-sm'
@@ -1231,13 +1263,11 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
 
                     {slot.kind === 'artisan' && slot.artisan && (
                       <>
-                        <div className="flex justify-center py-1">
-                          <SkillCardArt id={slot.artisan.id} size={80} />
-                        </div>
-                        <div className="font-display text-sm font-extrabold text-white leading-tight text-center">
+                        {renderResponsiveSkillArt(slot.artisan.id)}
+                        <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center">
                           {slot.artisan.name}
                         </div>
-                        <p className="text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                        <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
                           {slot.artisan.description[lang]}
                         </p>
                       </>
@@ -1245,14 +1275,14 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
 
                     {slot.kind === 'word_pack' && slot.wordCards && (
                       <>
-                        <div className="font-display text-sm font-extrabold text-white mt-2 text-center">
+                        <div className="font-display text-xs sm:text-sm font-extrabold text-white mt-1 sm:mt-2 text-center">
                           {lang === 'id' ? 'Paket 2 Kata Baru' : '2 Curated Words'}
                         </div>
-                        <div className="mt-1.5 space-y-1.5 font-mono-keeb text-xs text-[#F5C84C] text-center">
+                        <div className="mt-1 sm:mt-1.5 space-y-1 sm:space-y-1.5 font-mono-keeb text-[10px] sm:text-xs text-[#F5C84C] text-center">
                           {slot.wordCards.map((w) => (
                             <div
                               key={w.uid}
-                              className="rounded-lg border border-[#181822] bg-[#181822]/55 px-2 py-1"
+                              className="rounded-lg border border-[#181822] bg-[#181822]/55 px-1.5 sm:px-2 py-1"
                             >
                               {w.word} ({w.tier})
                             </div>
@@ -1263,13 +1293,11 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
 
                     {slot.kind === 'enhancement' && slot.enhancement && (
                       <>
-                        <div className="flex justify-center py-1">
-                          <SkillCardArt id={slot.enhancement.id} size={80} />
-                        </div>
-                        <div className="font-display text-sm font-extrabold text-white leading-tight text-center">
+                        {renderResponsiveSkillArt(slot.enhancement.id)}
+                        <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center">
                           {slot.enhancement.name}
                         </div>
-                        <p className="text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                        <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
                           {slot.enhancement.description[lang]}
                         </p>
                       </>
@@ -1277,16 +1305,13 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
 
                     {slot.kind === 'clip' && slot.clip && (
                       <>
-                        <div className="flex justify-center py-1">
-                          <SkillCardArt
-                            id={slot.clip.id === 'gold' ? 'gold_clip' : slot.clip.id}
-                            size={80}
-                          />
-                        </div>
-                        <div className="font-display text-sm font-extrabold text-white leading-tight text-center">
+                        {renderResponsiveSkillArt(
+                          slot.clip.id === 'gold' ? 'gold_clip' : slot.clip.id
+                        )}
+                        <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center">
                           {slot.clip.name}
                         </div>
-                        <p className="text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                        <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
                           {slot.clip.description[lang]}
                         </p>
                       </>
@@ -1294,14 +1319,12 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
 
                     {slot.kind === 'trim' && (
                       <>
-                        <div className="flex justify-center py-1">
-                          <SkillCardArt id="trim" size={80} />
-                        </div>
-                        <div className="font-display text-sm font-extrabold text-white leading-tight flex items-center justify-center gap-1">
+                        {renderResponsiveSkillArt('trim')}
+                        <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight flex items-center justify-center gap-1">
                           <Trash2 className="w-3.5 h-3.5 text-[#FF5559] shrink-0" />
                           <span>{lang === 'id' ? 'Buang 1 Kartu' : 'Purge 1 Word'}</span>
                         </div>
-                        <p className="text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                        <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
                           {lang === 'id'
                             ? 'Hapus kata lemah agar kata kuat lebih sering muncul.'
                             : 'Remove a weak word from your deck for cleaner draws.'}

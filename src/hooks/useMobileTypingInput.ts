@@ -13,8 +13,13 @@ export interface UseMobileTypingInputResult {
   inputRef: React.RefObject<HTMLInputElement | null>;
   isMobileFocused: boolean;
   isTouchDevice: boolean;
+  isVirtualKeyboardOpen: boolean;
   focusMobileInput: () => void;
   blurMobileInput: () => void;
+  preventBlurProps: Pick<
+    React.HTMLAttributes<HTMLElement>,
+    'onPointerDown' | 'onMouseDown'
+  >;
   inputProps: React.InputHTMLAttributes<HTMLInputElement> & {
     ref: React.RefObject<HTMLInputElement | null>;
   };
@@ -40,6 +45,7 @@ function detectTouchCapable(): boolean {
 export function useVisualViewportHeight(): {
   viewportHeight: number;
   isTouchDevice: boolean;
+  isVirtualKeyboardOpen: boolean;
 } {
   const [viewportHeight, setViewportHeight] = useState<number>(() =>
     typeof window !== 'undefined'
@@ -47,18 +53,28 @@ export function useVisualViewportHeight(): {
       : 800
   );
   const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() => detectTouchCapable());
+  const [isVirtualKeyboardOpen, setIsVirtualKeyboardOpen] = useState(false);
+  const baselineHeightRef = useRef<number>(
+    typeof window !== 'undefined' ? window.innerHeight : 800
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const update = () => {
+      const touch = detectTouchCapable();
       const vv = window.visualViewport;
       const nextH = Math.round(vv?.height || window.innerHeight);
+      if (window.innerHeight > baselineHeightRef.current) {
+        baselineHeightRef.current = window.innerHeight;
+      }
+      const refH = Math.max(baselineHeightRef.current, window.innerHeight);
       if (nextH > 120) {
         document.documentElement.style.setProperty('--app-height', `${nextH}px`);
         setViewportHeight(nextH);
       }
-      setIsTouchDevice(detectTouchCapable());
+      setIsTouchDevice(touch);
+      setIsVirtualKeyboardOpen(touch && refH - nextH > 140);
     };
 
     update();
@@ -79,14 +95,14 @@ export function useVisualViewportHeight(): {
     };
   }, []);
 
-  return { viewportHeight, isTouchDevice };
+  return { viewportHeight, isTouchDevice, isVirtualKeyboardOpen };
 }
 
 const SENTINEL = ' ';
 
 /**
  * Reliable Android / iOS Virtual Keyboard Engine using the Sentinel Space Technique.
- * Handles IME keyCode 229 / Unidentified events, swipe/predictive bursts, and Backspace cleanly.
+ * Handles IME keyCode 229 / composition sessions, swipe/predictive bursts, and Backspace cleanly.
  */
 export function useMobileTypingInput({
   enabled,
@@ -98,15 +114,40 @@ export function useMobileTypingInput({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isMobileFocused, setIsMobileFocused] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() => detectTouchCapable());
+  const [isViewportCompressed, setIsViewportCompressed] = useState(false);
+  const baselineHeightRef = useRef<number>(
+    typeof window !== 'undefined' ? window.innerHeight : 800
+  );
+  const isComposingRef = useRef(false);
+  const prevValueRef = useRef(SENTINEL);
 
   const callbacksRef = useRef({ onChar, onBackspace, onEnter, onSpace });
   callbacksRef.current = { onChar, onBackspace, onEnter, onSpace };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onResize = () => setIsTouchDevice(detectTouchCapable());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    const syncViewportState = () => {
+      const touch = detectTouchCapable();
+      setIsTouchDevice(touch);
+      const vvH = window.visualViewport?.height || window.innerHeight;
+      if (window.innerHeight > baselineHeightRef.current) {
+        baselineHeightRef.current = window.innerHeight;
+      }
+      const refH = Math.max(baselineHeightRef.current, window.innerHeight);
+      setIsViewportCompressed(touch && refH - vvH > 140);
+    };
+    syncViewportState();
+    window.addEventListener('resize', syncViewportState);
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener('resize', syncViewportState);
+    }
+    return () => {
+      window.removeEventListener('resize', syncViewportState);
+      if (vv) {
+        vv.removeEventListener('resize', syncViewportState);
+      }
+    };
   }, []);
 
   const resetSentinel = useCallback((el: HTMLInputElement | null) => {
@@ -114,6 +155,7 @@ export function useMobileTypingInput({
     if (el.value !== SENTINEL) {
       el.value = SENTINEL;
     }
+    prevValueRef.current = SENTINEL;
     try {
       el.setSelectionRange(1, 1);
     } catch {
@@ -121,13 +163,52 @@ export function useMobileTypingInput({
     }
   }, []);
 
+  const dispatchValueDiff = useCallback(
+    (nextValue: string) => {
+      const prevValue = prevValueRef.current;
+
+      if (nextValue.length === 0) {
+        const deletedCount = prevValue === SENTINEL ? 1 : Math.max(1, prevValue.replace(/^ /, '').length);
+        for (let i = 0; i < deletedCount; i += 1) {
+          callbacksRef.current.onBackspace?.();
+        }
+        prevValueRef.current = nextValue;
+        return;
+      }
+
+      let commonLen = 0;
+      const minLen = Math.min(prevValue.length, nextValue.length);
+      while (commonLen < minLen && prevValue[commonLen] === nextValue[commonLen]) {
+        commonLen += 1;
+      }
+
+      const deletedChars = prevValue.length - commonLen;
+      for (let i = 0; i < deletedChars; i += 1) {
+        callbacksRef.current.onBackspace?.();
+      }
+
+      const added = nextValue.slice(commonLen);
+      for (let i = 0; i < added.length; i += 1) {
+        const ch = added[i];
+        if (/^[a-zA-Z]$/.test(ch)) {
+          callbacksRef.current.onChar(ch.toUpperCase());
+        }
+      }
+
+      prevValueRef.current = nextValue;
+    },
+    []
+  );
+
   // Automatically dismiss mobile soft keyboard when typing is disabled (e.g. Pause / Shop)
   useEffect(() => {
     if (!enabled && inputRef.current && document.activeElement === inputRef.current) {
+      isComposingRef.current = false;
+      resetSentinel(inputRef.current);
       inputRef.current.blur();
       setIsMobileFocused(false);
     }
-  }, [enabled]);
+  }, [enabled, resetSentinel]);
 
   const focusMobileInput = useCallback(() => {
     if (!enabled) return;
@@ -147,18 +228,23 @@ export function useMobileTypingInput({
     soundEngine.unlock();
     const el = inputRef.current;
     if (!el) return;
-    resetSentinel(el);
+    if (!isComposingRef.current) {
+      resetSentinel(el);
+    }
     try {
       el.focus({ preventScroll: true });
     } catch {
       el.focus();
     }
-    resetSentinel(el);
+    if (!isComposingRef.current) {
+      resetSentinel(el);
+    }
     setIsMobileFocused(true);
   }, [enabled, resetSentinel]);
 
   const blurMobileInput = useCallback(() => {
     const el = inputRef.current;
+    isComposingRef.current = false;
     if (el && document.activeElement === el) {
       el.blur();
     }
@@ -171,50 +257,62 @@ export function useMobileTypingInput({
       const newValue = el.value;
 
       if (!enabled) {
+        isComposingRef.current = false;
         resetSentinel(el);
         return;
       }
+
+      const nativeComposing =
+        isComposingRef.current ||
+        Boolean((e.nativeEvent as InputEvent | undefined)?.isComposing);
 
       if (newValue.length === 0) {
+        dispatchValueDiff('');
+        isComposingRef.current = false;
         resetSentinel(el);
-        callbacksRef.current.onBackspace?.();
         return;
       }
 
-      // Extract newly inserted text relative to the leading/trailing sentinel space
-      let inserted = newValue;
-      if (newValue.startsWith(SENTINEL)) {
-        inserted = newValue.slice(1);
-      } else if (newValue.endsWith(SENTINEL) && newValue.length > 1) {
-        inserted = newValue.slice(0, -1);
-      }
+      dispatchValueDiff(newValue);
 
-      resetSentinel(el);
-
-      if (!inserted) return;
-
-      // Ignore spaces emitted during mobile virtual keyboard swipe/predictive bursts;
-      // mobile Flush is triggered via the explicit [Acak] touch dock button.
-      if (inserted.trim().length === 0) {
-        return;
-      }
-
-      // Single char or swipe/predictive word commit: forward A-Z letters cleanly
-      for (let i = 0; i < inserted.length; i += 1) {
-        const ch = inserted[i];
-        if (/^[a-zA-Z]$/.test(ch)) {
-          callbacksRef.current.onChar(ch.toUpperCase());
-        }
+      // Never overwrite el.value mid-composition (prevents Android Gboard K -> KA duplication)
+      if (!nativeComposing) {
+        resetSentinel(el);
       }
     },
-    [enabled, resetSentinel]
+    [dispatchValueDiff, enabled, resetSentinel]
+  );
+
+  const handleCompositionStart = useCallback(() => {
+    isComposingRef.current = true;
+  }, []);
+
+  const handleCompositionEnd = useCallback(
+    (e: React.CompositionEvent<HTMLInputElement>) => {
+      isComposingRef.current = false;
+      const el = e.currentTarget;
+      if (!enabled) {
+        resetSentinel(el);
+        return;
+      }
+      if (el.value !== prevValueRef.current) {
+        dispatchValueDiff(el.value);
+      }
+      resetSentinel(el);
+    },
+    [dispatchValueDiff, enabled, resetSentinel]
   );
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (!enabled) return;
       const nativeKeyCode = (e.nativeEvent as KeyboardEvent | undefined)?.keyCode;
-      if (e.key === 'Unidentified' || e.keyCode === 229 || nativeKeyCode === 229) {
+      if (
+        isComposingRef.current ||
+        e.key === 'Unidentified' ||
+        e.keyCode === 229 ||
+        nativeKeyCode === 229
+      ) {
         return;
       }
       if (e.key === 'Enter') {
@@ -227,11 +325,11 @@ export function useMobileTypingInput({
 
   const hiddenStyle: React.CSSProperties = {
     position: 'fixed',
-    top: 0,
-    left: 0,
-    width: '1px',
-    height: '1px',
-    opacity: 0,
+    bottom: '12px',
+    left: '50%',
+    width: '2px',
+    height: '2px',
+    opacity: 0.001,
     fontSize: '16px',
     pointerEvents: 'none',
     border: 0,
@@ -240,15 +338,28 @@ export function useMobileTypingInput({
     background: 'transparent',
     color: 'transparent',
     caretColor: 'transparent',
-    zIndex: -1,
+    zIndex: 1,
   };
+
+  const handlePreventBlur = useCallback(
+    (e: React.SyntheticEvent<HTMLElement>) => {
+      if (!isTouchDevice) return;
+      e.preventDefault();
+    },
+    [isTouchDevice]
+  );
 
   return {
     inputRef,
     isMobileFocused,
     isTouchDevice,
+    isVirtualKeyboardOpen: isTouchDevice && (isViewportCompressed || isMobileFocused),
     focusMobileInput,
     blurMobileInput,
+    preventBlurProps: {
+      onPointerDown: handlePreventBlur,
+      onMouseDown: handlePreventBlur,
+    },
     inputProps: {
       ref: inputRef,
       type: 'text',
@@ -263,12 +374,19 @@ export function useMobileTypingInput({
       tabIndex: -1,
       style: hiddenStyle,
       onChange: handleChange,
+      onCompositionStart: handleCompositionStart,
+      onCompositionEnd: handleCompositionEnd,
       onKeyDown: handleKeyDown,
       onFocus: () => {
-        resetSentinel(inputRef.current);
+        if (!isComposingRef.current) {
+          resetSentinel(inputRef.current);
+        }
         setIsMobileFocused(true);
       },
-      onBlur: () => setIsMobileFocused(false),
+      onBlur: () => {
+        isComposingRef.current = false;
+        setIsMobileFocused(false);
+      },
     },
   };
 }

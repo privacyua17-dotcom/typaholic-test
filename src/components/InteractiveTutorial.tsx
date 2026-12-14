@@ -491,18 +491,19 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
 
     const meta = stepMeta[step];
 
-    // Smart placement so callout NEVER covers spotlighted target word / action dock
+    // Smart placement so callout NEVER covers spotlighted target word / action dock;
+    // on mobile (< lg), dock steps 1-5 at top-14 so the Android keyboard never obscures guidance.
     const positionClass =
       step === 1
-        ? 'bottom-5 right-5 max-w-[440px]'
+        ? 'top-14 inset-x-3 mx-auto lg:top-auto lg:inset-x-auto lg:bottom-5 lg:right-5 max-w-[440px]'
         : step === 2
-        ? 'bottom-4 left-1/2 -translate-x-1/2 max-w-[540px]'
+        ? 'top-14 inset-x-3 mx-auto lg:top-auto lg:inset-x-auto lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 max-w-[540px]'
         : step === 3
-        ? 'top-16 right-5 max-w-[460px]'
+        ? 'top-14 inset-x-3 mx-auto lg:inset-x-auto lg:top-16 lg:right-5 max-w-[460px]'
         : step === 4
-        ? 'top-16 left-1/2 -translate-x-1/2 max-w-[480px]'
+        ? 'top-14 inset-x-3 mx-auto lg:inset-x-auto lg:top-16 lg:left-1/2 lg:-translate-x-1/2 max-w-[480px]'
         : step === 5
-        ? 'bottom-3 right-3 max-w-[430px]'
+        ? 'top-14 inset-x-3 mx-auto lg:top-auto lg:inset-x-auto lg:bottom-3 lg:right-3 max-w-[430px]'
         : 'inset-0 flex items-center justify-center p-4 pointer-events-none';
 
     if (step === 6) {
@@ -596,8 +597,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
     }
 
     return (
-      <div className={`fixed z-[60] w-[92vw] ${positionClass}`}>
-        <div className="rounded-2xl border-[3px] border-[#F5C84C] bg-[#1C1D2A]/98 p-4 keeb-shadow-lg space-y-2.5">
+      <div className={`fixed z-[60] w-[min(92vw,540px)] ${positionClass}`}>
+        <div className="rounded-2xl border-[3px] border-[#F5C84C] bg-[#1C1D2A]/98 p-3 sm:p-4 keeb-shadow-lg space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="rounded-md border border-[#181822] bg-[#F5C84C] px-2 py-0.5 font-pixel text-[10px] text-[#181822]">
               {step}/6
@@ -675,10 +676,10 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
       <div className="fixed inset-0 z-40 bg-black/78 pointer-events-none" />
 
       {/* Top Arena HUD Strip */}
-      <header className="relative z-10 shrink-0 max-w-[1360px] w-full mx-auto rounded-xl border-[3px] border-[#181822] bg-[#20202C] px-4 py-2 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 font-pixel text-xs">
+      <header className="relative z-10 shrink-0 max-w-[1360px] w-full mx-auto rounded-xl border-[3px] border-[#181822] bg-[#20202C] px-3 sm:px-4 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 font-pixel text-[10px] sm:text-xs">
           <span className="rounded border border-[#181822] bg-[#57DCE0] px-2 py-0.5 text-[#181822]">
-            v0.6.0 // KEYCAP SIEGE
+            v0.7.0 // KEYCAP SIEGE
           </span>
           <span className="text-[#F4EBDD]">
             {lang === 'id' ? 'Simulasi Arena Langsung' : 'Live Arena Coach'}
@@ -708,9 +709,11 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
 
       {/* Main 3-Column Side-vs-Side Simulated Arena */}
       <main className="flex-1 min-h-0 max-w-[1360px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[255px_minmax(0,1fr)_255px] gap-3 items-stretch">
-        {/* Left Deskmat: Player KeyboardVisual (Spotlighted on Step 1!) */}
+        {/* Left Deskmat: Player KeyboardVisual (Spotlighted on Step 1; hidden on mobile Steps 2-4) */}
         <aside
-          className={`flex flex-col justify-between rounded-2xl border-[3px] border-[#181822] bg-[#242738] p-3 keeb-shadow ${
+          className={`${
+            step === 1 ? 'flex' : 'hidden lg:flex'
+          } flex-col justify-between rounded-2xl border-[3px] border-[#181822] bg-[#242738] p-3 keeb-shadow ${
             highlightKeyboard ? SPOTLIGHT_CLS : 'z-10'
           }`}
         >
@@ -774,6 +777,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
               {mobileTyping.isTouchDevice && step <= 4 && !stepCompleted && (
                 <button
                   type="button"
+                  {...mobileTyping.preventBlurProps}
                   onClick={(e) => {
                     e.stopPropagation();
                     mobileTyping.focusMobileInput();
@@ -939,6 +943,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           {/* TANGKIS */}
           <button
             type="button"
+            {...mobileTyping.preventBlurProps}
             onClick={(e) => {
               e.stopPropagation();
               if (mobileTyping.isTouchDevice) {
@@ -968,6 +973,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           {/* SPACE Flush */}
           <button
             type="button"
+            {...mobileTyping.preventBlurProps}
             onClick={(e) => {
               e.stopPropagation();
               if (step === 3 && !stepCompleted) {
@@ -1014,6 +1020,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
 
           <button
             type="button"
+            {...mobileTyping.preventBlurProps}
             onClick={() => step === 4 && triggerStep4Ultimate()}
             className={`w-full rounded-lg border-2 border-[#181822] py-1 font-pixel text-[10px] ${
               step === 4
@@ -1034,8 +1041,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
 
       {/* Step 5 Mock Hover Workbench Shop Overlay (Spotlighted at z-50!) */}
       {step === 5 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
-          <div className="pointer-events-auto w-full max-w-[920px] rounded-2xl border-[3px] border-[#F5C84C] bg-[#20202C] p-5 shadow-[0_0_32px_rgba(245,200,76,0.45)] space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pointer-events-none">
+          <div className="pointer-events-auto w-full max-w-[920px] max-h-[85vh] overflow-y-auto rounded-2xl border-[3px] border-[#F5C84C] bg-[#20202C] p-3.5 sm:p-5 shadow-[0_0_32px_rgba(245,200,76,0.45)] space-y-3 sm:space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#343448] pb-3">
               <div>
                 <div className="font-pixel text-sm text-[#F5C84C]">

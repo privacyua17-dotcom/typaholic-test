@@ -20,17 +20,22 @@ import {
 import {
   ARTISANS,
   BOSS_BLINDS,
-  BUY_PHASE_SECONDS,
   DISRUPTION_INFO,
   KEYBOARD_CHARACTERS,
   KEYBOARD_SKINS,
   MAX_SKILL_SLOTS,
-  ROUND_DURATION_SECONDS,
   getStageLabel,
   getWordTravelMs,
   playerBlockHps,
   rivalBlockHps,
 } from '../data/catalog';
+import {
+  DEFAULT_MATCH_CUSTOM_SETTINGS,
+  computeMatchWinLimits,
+  formatMatchFormatShort,
+  normalizeMatchCustomSettings,
+  resolveRoundByBlocks,
+} from '../data/matchRules';
 import { anyModalOpen, isTextInputElement, isTopModal, popModal, pushModal } from '../utils/inputGuard';
 import {
   DESKMATS,
@@ -72,8 +77,10 @@ import {
   LAN_EMOTES,
   LanEmoteId,
   LanRoomConfig,
+  LanTeamBlockSnapshot,
   Language,
   LeagueId,
+  MatchCustomSettings,
   QuickbuyItem,
   RankedOpponent,
   RoundSummary,
@@ -143,6 +150,7 @@ interface ArenaBoardProps {
   dailySeed?: string | null;
   lanRoom?: LanRoomConfig | null;
   rankedOpponent?: RankedOpponent | null;
+  customSettings?: MatchCustomSettings;
   pinnedQuickbuy?: QuickbuyItem | null;
   discoveredMerges?: string[];
   onPinQuickbuy?: (item: QuickbuyItem | null) => void;
@@ -261,6 +269,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   dailySeed = null,
   lanRoom = null,
   rankedOpponent = null,
+  customSettings: customSettingsProp,
   pinnedQuickbuy = null,
   discoveredMerges = [],
   onPinQuickbuy,
@@ -299,7 +308,48 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         )
     : false;
 
-  const charBal = useMemo(() => getCharacterBalance(characterId), [characterId]);
+  const effectiveSettings = useMemo<MatchCustomSettings>(() => {
+    if (isLan && lanRoom?.customSettings) {
+      return normalizeMatchCustomSettings(lanRoom.customSettings);
+    }
+    if (isRankedFair || mode === 'solo_roguelike') {
+      return DEFAULT_MATCH_CUSTOM_SETTINGS;
+    }
+    return normalizeMatchCustomSettings(customSettingsProp);
+  }, [customSettingsProp, isLan, isRankedFair, lanRoom?.customSettings, mode]);
+
+  const matchWinLimits = useMemo(
+    () => computeMatchWinLimits(effectiveSettings),
+    [effectiveSettings]
+  );
+
+  const rawCharBal = useMemo(() => getCharacterBalance(characterId), [characterId]);
+  const charBal = useMemo(
+    () =>
+      effectiveSettings.allowCharPassives
+        ? rawCharBal
+        : {
+            ...rawCharBal,
+            hpMult: 1.0,
+            maxFlushes: 2,
+            shieldCapRatio: 0.5,
+            parryReflectRatio: 0.4,
+            jurusGainMult: 1.0,
+            serangDmgMult: 1.0,
+            longWordMult: 1.0,
+            sideLaneMult: 1.0,
+            streak5Mult: 1.0,
+            packetKillCash: 0,
+            startingCash: 6,
+            interestCap: 5,
+          },
+    [effectiveSettings.allowCharPassives, rawCharBal]
+  );
+
+  const lanMatchOverRef = useRef<{
+    matchOver: boolean;
+    matchWinnerTeam?: 'aqua' | 'coral';
+  } | null>(null);
 
   const [activeStage, setActiveStage] = useState(() => Math.max(1, round));
   const activeStageRef = useRef(activeStage);
@@ -391,7 +441,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const activeArtisansRef = useRef(activeArtisans);
   activeArtisansRef.current = activeArtisans;
 
-  const [bonusHpScale, setBonusHpScale] = useState(0);
+  const [buyPhaseHpBonus, setBuyPhaseHpBonus] = useState(0);
 
   const hasKonslet = activeArtisans.some((a) => a.id === 'kabel_konslet');
   const hasPoronShield = activeArtisans.some(
@@ -428,33 +478,41 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       activeStage,
       charBal.hpMult,
       hasKonslet,
-      maxHpBonusPct + bonusHpScale + contractMods.maxHpPct / 100,
+      maxHpBonusPct + buyPhaseHpBonus + contractMods.maxHpPct / 100,
       is2v2
     );
+    const hpScale = effectiveSettings.hpScalePct / 100;
     return {
-      leftMax: raw.leftMax,
-      mainMax: Math.max(40, Math.round(raw.mainMax * deskmatMods.mainHpMult)),
-      rightMax: raw.rightMax,
+      leftMax: Math.max(25, Math.round(raw.leftMax * hpScale)),
+      mainMax: Math.max(40, Math.round(raw.mainMax * deskmatMods.mainHpMult * hpScale)),
+      rightMax: Math.max(25, Math.round(raw.rightMax * hpScale)),
     };
   }, [
     activeStage,
-    bonusHpScale,
+    buyPhaseHpBonus,
     charBal.hpMult,
     contractMods.maxHpPct,
     deskmatMods.mainHpMult,
+    effectiveSettings.hpScalePct,
     hasKonslet,
     is2v2,
     maxHpBonusPct,
   ]);
   const rivalCapBlock = useMemo(() => {
     const base = rivalBlockHps(activeStage, league, is2v2);
-    const rScale = 1 + contractMods.rivalHpPct / 100;
+    const rScale = (1 + contractMods.rivalHpPct / 100) * (effectiveSettings.hpScalePct / 100);
     return {
-      leftMax: Math.round(base.leftMax * rScale),
-      mainMax: Math.round(base.mainMax * rScale),
-      rightMax: Math.round(base.rightMax * rScale),
+      leftMax: Math.max(25, Math.round(base.leftMax * rScale)),
+      mainMax: Math.max(40, Math.round(base.mainMax * rScale)),
+      rightMax: Math.max(25, Math.round(base.rightMax * rScale)),
     };
-  }, [activeStage, contractMods.rivalHpPct, is2v2, league]);
+  }, [
+    activeStage,
+    contractMods.rivalHpPct,
+    effectiveSettings.hpScalePct,
+    is2v2,
+    league,
+  ]);
 
   const playerChar = useMemo(
     () => KEYBOARD_CHARACTERS.find((c) => c.id === characterId) || KEYBOARD_CHARACTERS[0],
@@ -603,22 +661,58 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   }, []);
 
   const [roundDeck, setRoundDeck] = useState<WordCard[]>(() => [...deck]);
-  const [playerBlocks, setPlayerBlocks] = useState<KeyboardBlocksHp>(() => ({
-    left: playerCapBlock.leftMax,
-    leftMax: playerCapBlock.leftMax,
-    main: playerCapBlock.mainMax,
-    mainMax: playerCapBlock.mainMax,
-    right: playerCapBlock.rightMax,
-    rightMax: playerCapBlock.rightMax,
-  }));
-  const [rivalBlocks, setRivalBlocks] = useState<KeyboardBlocksHp>(() => ({
-    left: rivalCapBlock.leftMax,
-    leftMax: rivalCapBlock.leftMax,
-    main: rivalCapBlock.mainMax,
-    mainMax: rivalCapBlock.mainMax,
-    right: rivalCapBlock.rightMax,
-    rightMax: rivalCapBlock.rightMax,
-  }));
+  const [playerBlocks, setPlayerBlocks] = useState<KeyboardBlocksHp>(() => {
+    const initTeam =
+      isLan && lanRoom?.initialAqua && lanRoom?.initialCoral
+        ? myLanTeam === 'aqua'
+          ? lanRoom.initialAqua
+          : lanRoom.initialCoral
+        : null;
+    if (initTeam) {
+      return {
+        left: initTeam.left,
+        leftMax: initTeam.leftMax,
+        main: initTeam.main,
+        mainMax: initTeam.mainMax,
+        right: initTeam.right,
+        rightMax: initTeam.rightMax,
+      };
+    }
+    return {
+      left: playerCapBlock.leftMax,
+      leftMax: playerCapBlock.leftMax,
+      main: playerCapBlock.mainMax,
+      mainMax: playerCapBlock.mainMax,
+      right: playerCapBlock.rightMax,
+      rightMax: playerCapBlock.rightMax,
+    };
+  });
+  const [rivalBlocks, setRivalBlocks] = useState<KeyboardBlocksHp>(() => {
+    const initOpp =
+      isLan && lanRoom?.initialAqua && lanRoom?.initialCoral
+        ? myLanTeam === 'aqua'
+          ? lanRoom.initialCoral
+          : lanRoom.initialAqua
+        : null;
+    if (initOpp) {
+      return {
+        left: initOpp.left,
+        leftMax: initOpp.leftMax,
+        main: initOpp.main,
+        mainMax: initOpp.mainMax,
+        right: initOpp.right,
+        rightMax: initOpp.rightMax,
+      };
+    }
+    return {
+      left: rivalCapBlock.leftMax,
+      leftMax: rivalCapBlock.leftMax,
+      main: rivalCapBlock.mainMax,
+      mainMax: rivalCapBlock.mainMax,
+      right: rivalCapBlock.rightMax,
+      rightMax: rivalCapBlock.rightMax,
+    };
+  });
 
   const [playerGuard, setPlayerGuard] = useState(() =>
     Math.min(playerGuardCap, playerStartingShieldBonus)
@@ -629,11 +723,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const [rivalOverdrive, setRivalOverdrive] = useState(0);
   const [matchCash, setMatchCash] = useState(cash);
   const [phase, setPhase] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(ROUND_DURATION_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(() => effectiveSettings.roundSeconds);
   const timeLeftRef = useRef(timeLeft);
   timeLeftRef.current = timeLeft;
   const [isBuyPhase, setIsBuyPhase] = useState(false);
-  const [buySecondsLeft, setBuySecondsLeft] = useState(BUY_PHASE_SECONDS);
+  const [buySecondsLeft, setBuySecondsLeft] = useState(() => effectiveSettings.buySeconds);
   const [waitingLanPhaseReady, setWaitingLanPhaseReady] = useState(false);
   const [phaseSummary, setPhaseSummary] = useState<RoundSummary | null>(null);
   const [flushesLeft, setFlushesLeft] = useState(
@@ -643,9 +737,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const [duoOverclockUntil, setDuoOverclockUntil] = useState(0);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const duoOverclockActive = is2v2 && nowTick < duoOverclockUntil;
+  const pvpOtStartPhase = effectiveSettings.buySeconds === 0 ? 2 : 3;
   const overtimeSpeedMult = isPvpMode
-    ? phase >= 3
-      ? Math.min(2.4, 1 + (phase - 2) * 0.2)
+    ? phase >= pvpOtStartPhase
+      ? Math.min(2.4, 1 + (phase - (pvpOtStartPhase - 1)) * 0.2)
       : 1.0
     : phase >= 4
     ? Math.min(2.2, 1 + (phase - 3) * 0.16)
@@ -964,7 +1059,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           y2 = pRect.top - rect.top + pRect.height / 2;
         } else {
           const laneIdx = target.lane === 'left' ? 0 : target.lane === 'main' ? 1 : 2;
-          x2 = rect.width * (0.16 + (1 - target.progress) * 0.68);
+          x2 = 8 + (1 - target.progress) * Math.max(120, rect.width - 156) + 70;
           y2 = rect.height * ((laneIdx + 0.5) / 3);
         }
       } else {
@@ -1222,7 +1317,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       addedMaxHpPct: number,
       restHealPct: number,
       nextArtisansList: ArtisanItem[],
-      nextDeckList: WordCard[]
+      nextDeckList: WordCard[],
+      lanSyncOverride?: {
+        aqua?: LanTeamBlockSnapshot;
+        coral?: LanTeamBlockSnapshot;
+      }
     ) => {
       const nextBoss: BossBlindId | null =
         mode === 'solo_roguelike' && nextStage % 3 === 0
@@ -1230,7 +1329,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           : null;
       const nextHasKonslet = nextArtisansList.some((a) => a.id === 'kabel_konslet');
       const cm = contractModsRef.current;
-      const nextTotalBonusHp = maxHpBonusPct + bonusHpScale + addedMaxHpPct + cm.maxHpPct / 100;
+      const nextTotalBonusHp = maxHpBonusPct + addedMaxHpPct + cm.maxHpPct / 100;
+      const hpScale = effectiveSettings.hpScalePct / 100;
       const nextPCapRaw = playerBlockHps(
         nextStage,
         charBal.hpMult,
@@ -1239,16 +1339,19 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         is2v2
       );
       const nextPCap = {
-        leftMax: nextPCapRaw.leftMax,
-        mainMax: Math.max(40, Math.round(nextPCapRaw.mainMax * deskmatMods.mainHpMult)),
-        rightMax: nextPCapRaw.rightMax,
+        leftMax: Math.max(25, Math.round(nextPCapRaw.leftMax * hpScale)),
+        mainMax: Math.max(
+          40,
+          Math.round(nextPCapRaw.mainMax * deskmatMods.mainHpMult * hpScale)
+        ),
+        rightMax: Math.max(25, Math.round(nextPCapRaw.rightMax * hpScale)),
       };
       const nextRCapRaw = rivalBlockHps(nextStage, league, is2v2);
-      const rScale = 1 + cm.rivalHpPct / 100;
+      const rScale = (1 + cm.rivalHpPct / 100) * hpScale;
       const nextRCap = {
-        leftMax: Math.round(nextRCapRaw.leftMax * rScale),
-        mainMax: Math.round(nextRCapRaw.mainMax * rScale),
-        rightMax: Math.round(nextRCapRaw.rightMax * rScale),
+        leftMax: Math.max(25, Math.round(nextRCapRaw.leftMax * rScale)),
+        mainMax: Math.max(40, Math.round(nextRCapRaw.mainMax * rScale)),
+        rightMax: Math.max(25, Math.round(nextRCapRaw.rightMax * rScale)),
       };
       const nextGuardRatio =
         charBal.shieldCapRatio +
@@ -1258,24 +1361,75 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       );
       const nextRGuardCap = Math.round(nextRCap.mainMax * RIVAL_GUARD_CAP_RATIO);
 
-      const healMult = restHealPct > 0 ? 1 : 1;
-      const pBlocksInit: KeyboardBlocksHp = {
-        left: Math.min(nextPCap.leftMax, Math.round(nextPCap.leftMax * healMult)),
-        leftMax: nextPCap.leftMax,
-        main: Math.min(nextPCap.mainMax, Math.round(nextPCap.mainMax * healMult)),
-        mainMax: nextPCap.mainMax,
-        right: Math.min(nextPCap.rightMax, Math.round(nextPCap.rightMax * healMult)),
-        rightMax: nextPCap.rightMax,
-      };
-      const rBlocksInit: KeyboardBlocksHp = {
-        left: nextRCap.leftMax,
-        leftMax: nextRCap.leftMax,
-        main: nextRCap.mainMax,
-        mainMax: nextRCap.mainMax,
-        right: nextRCap.rightMax,
-        rightMax: nextRCap.rightMax,
+      const lanMySnap =
+        isLan && lanSyncOverride?.aqua && lanSyncOverride?.coral
+          ? myLanTeam === 'aqua'
+            ? lanSyncOverride.aqua
+            : lanSyncOverride.coral
+          : null;
+      const lanOppSnap =
+        isLan && lanSyncOverride?.aqua && lanSyncOverride?.coral
+          ? myLanTeam === 'aqua'
+            ? lanSyncOverride.coral
+            : lanSyncOverride.aqua
+          : null;
+
+      const prevPb = playerBlocksRef.current;
+      const computeCarriedHp = (curHp: number, curMax: number, nextMax: number) => {
+        if (curHp <= 0 && restHealPct <= 0) return 0;
+        const nextRatio = Math.min(1, Math.max(0, curHp / Math.max(1, curMax)) + restHealPct);
+        return Math.max(
+          curHp > 0 || restHealPct > 0 ? 1 : 0,
+          Math.min(nextMax, Math.round(nextMax * nextRatio))
+        );
       };
 
+      const pBlocksInit: KeyboardBlocksHp = lanMySnap
+        ? {
+            left: lanMySnap.left,
+            leftMax: lanMySnap.leftMax,
+            main: lanMySnap.main,
+            mainMax: lanMySnap.mainMax,
+            right: lanMySnap.right,
+            rightMax: lanMySnap.rightMax,
+          }
+        : mode === 'solo_roguelike' && !isLan
+        ? {
+            left: computeCarriedHp(prevPb.left, prevPb.leftMax, nextPCap.leftMax),
+            leftMax: nextPCap.leftMax,
+            main: computeCarriedHp(prevPb.main, prevPb.mainMax, nextPCap.mainMax),
+            mainMax: nextPCap.mainMax,
+            right: computeCarriedHp(prevPb.right, prevPb.rightMax, nextPCap.rightMax),
+            rightMax: nextPCap.rightMax,
+          }
+        : {
+            left: nextPCap.leftMax,
+            leftMax: nextPCap.leftMax,
+            main: nextPCap.mainMax,
+            mainMax: nextPCap.mainMax,
+            right: nextPCap.rightMax,
+            rightMax: nextPCap.rightMax,
+          };
+      const rBlocksInit: KeyboardBlocksHp = lanOppSnap
+        ? {
+            left: lanOppSnap.left,
+            leftMax: lanOppSnap.leftMax,
+            main: lanOppSnap.main,
+            mainMax: lanOppSnap.mainMax,
+            right: lanOppSnap.right,
+            rightMax: lanOppSnap.rightMax,
+          }
+        : {
+            left: nextRCap.leftMax,
+            leftMax: nextRCap.leftMax,
+            main: nextRCap.mainMax,
+            mainMax: nextRCap.mainMax,
+            right: nextRCap.rightMax,
+            rightMax: nextRCap.rightMax,
+          };
+
+      setBuyPhaseHpBonus(0);
+      lanMatchOverRef.current = null;
       activeStageRef.current = nextStage;
       setActiveStage(nextStage);
       activeBossBlindRef.current = nextBoss;
@@ -1307,8 +1461,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       setRivalOverdrive(0);
       setPhase(1);
       phaseRef.current = 1;
-      timeLeftRef.current = ROUND_DURATION_SECONDS;
-      setTimeLeft(ROUND_DURATION_SECONDS);
+      timeLeftRef.current = effectiveSettings.roundSeconds;
+      setTimeLeft(effectiveSettings.roundSeconds);
       setIsBuyPhase(false);
       isBuyPhaseRef.current = false;
       setPhaseSummary(null);
@@ -1349,9 +1503,6 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         ? 2
         : 0;
       recentWordDamagesRef.current = [];
-      cleanStreakRef.current = 0;
-      setCleanStreak(0);
-      luckyCatStacksRef.current = 0;
       phaseTypoCountRef.current = 0;
       tempestTriggeredPhaseRef.current = false;
       roundFinishedRef.current = false;
@@ -1422,12 +1573,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       });
     },
     [
-      bonusHpScale,
       charBal.hpMult,
       charBal.maxFlushes,
       charBal.shieldCapRatio,
       deskmatMods.mainHpMult,
       deskmatMods.shieldCapMult,
+      effectiveSettings.hpScalePct,
+      effectiveSettings.roundSeconds,
       is2v2,
       isLan,
       lanRoom,
@@ -1435,6 +1587,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       league,
       maxHpBonusPct,
       mode,
+      myLanTeam,
       onStageAdvance,
     ]
   );
@@ -1465,9 +1618,6 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       activeArtisansRef.current = clampedArtisans;
       setRoundDeck(nextDeck);
       roundDeckRef.current = nextDeck;
-      if (addedMaxHpPct > 0) {
-        setBonusHpScale((s) => s + addedMaxHpPct);
-      }
 
       if (isLan) {
         pendingLanShopStateRef.current = {
@@ -1619,12 +1769,31 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           return;
         }
 
-        if (nextPWins >= totalRounds) {
+        if (isLan && lanMatchOverRef.current) {
+          if (lanMatchOverRef.current.matchOver) {
+            const mWin =
+              lanMatchOverRef.current.matchWinnerTeam !== undefined
+                ? lanMatchOverRef.current.matchWinnerTeam === myLanTeam
+                : nextPWins >= nextRWins;
+            onMatchFinish(nextHistory, mWin, activeContractsRef.current);
+            return;
+          }
+          setStageSummary(summary);
+          stageModeRef.current = 'stage_shop';
+          setStageMode('stage_shop');
+          return;
+        }
+
+        if (nextPWins >= matchWinLimits.winsNeeded) {
           onMatchFinish(nextHistory, true, activeContractsRef.current);
           return;
         }
-        if (nextRWins >= totalRounds) {
+        if (nextRWins >= matchWinLimits.winsNeeded) {
           onMatchFinish(nextHistory, false, activeContractsRef.current);
+          return;
+        }
+        if (stageNum >= matchWinLimits.maxRounds) {
+          onMatchFinish(nextHistory, nextPWins >= nextRWins, activeContractsRef.current);
           return;
         }
 
@@ -1633,7 +1802,19 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         setStageMode('stage_shop');
       }, 1200);
     },
-    [charBal.interestCap, dailySeed, lang, mode, onMatchFinish, onStageProgress, totalRounds]
+    [
+      charBal.interestCap,
+      dailySeed,
+      isLan,
+      lang,
+      matchWinLimits.maxRounds,
+      matchWinLimits.winsNeeded,
+      mode,
+      myLanTeam,
+      onMatchFinish,
+      onStageProgress,
+      totalRounds,
+    ]
   );
 
   const surrenderMatch = useCallback(() => {
@@ -1730,7 +1911,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         soundEngine.playGuardClank();
       }
 
-      if (disruption && Date.now() >= immunityUntilRef.current) {
+      if (
+        disruption &&
+        effectiveSettings.allowDisruptions &&
+        Date.now() >= immunityUntilRef.current
+      ) {
         const durMs = DISRUPTION_TIMERS[disruption];
         setActiveDisruptions((prev) => {
           const filtered = prev.filter((d) => d.type !== disruption);
@@ -1878,7 +2063,17 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         finishRound(false, 'LOSS_KO');
       }
     },
-    [finishRound, isLan, lang, myLanTeam, pushFeed, pushFloating, triggerAnim, triggerScreenShake]
+    [
+      effectiveSettings.allowDisruptions,
+      finishRound,
+      isLan,
+      lang,
+      myLanTeam,
+      pushFeed,
+      pushFloating,
+      triggerAnim,
+      triggerScreenShake,
+    ]
   );
 
   // Apply damage to Rival Block
@@ -2022,7 +2217,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         progress: 0.02,
         speedMultiplier: spec.speedMultiplier,
         damage: spec.damage,
-        disruption: spec.disruption,
+        disruption: effectiveSettings.allowDisruptions ? spec.disruption : undefined,
         blindIndices,
       };
       setEnemyPackets((prev) => [...prev, packet]);
@@ -2030,7 +2225,15 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       triggerAnim(useR2 ? 'r2Recoil' : 'rRecoil');
       flashKey(spec.word[0] || 'A', useR2 ? 'rival2' : 'rival');
     },
-    [flashKey, getUsedFirstLetters, is2v2, lang, league, triggerAnim]
+    [
+      effectiveSettings.allowDisruptions,
+      flashKey,
+      getUsedFirstLetters,
+      is2v2,
+      lang,
+      league,
+      triggerAnim,
+    ]
   );
 
   // Trigger Duo Overclock if both teammates pop Ultimate within 4 seconds
@@ -2278,9 +2481,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     setEnemyPackets([]);
     setCounterShots([]);
     setWaitingLanPhaseReady(false);
-    setBuySecondsLeft(BUY_PHASE_SECONDS);
+    setBuySecondsLeft(effectiveSettings.buySeconds);
     setIsBuyPhase(true);
-  }, [charBal.interestCap, deskmatMods.cashPerPhaseBonus]);
+  }, [charBal.interestCap, deskmatMods.cashPerPhaseBonus, effectiveSettings.buySeconds]);
 
   const handleBuyPhaseRepairNow = useCallback(() => {
     const nextPb = {
@@ -2332,7 +2535,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         setRivalGuard((g) => Math.min(rivalGuardCap, g + nextRivalBonusGuard));
       }
       if (addedMaxHpPct > 0) {
-        setBonusHpScale((s) => s + addedMaxHpPct);
+        setBuyPhaseHpBonus((s) => s + addedMaxHpPct);
         const pb = playerBlocksRef.current;
         const boostMain = Math.round(pb.mainMax * addedMaxHpPct);
         const boostSide = Math.round(pb.leftMax * addedMaxHpPct);
@@ -2355,8 +2558,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       }
 
       setPhase((p) => p + 1);
-      timeLeftRef.current = ROUND_DURATION_SECONDS;
-      setTimeLeft(ROUND_DURATION_SECONDS);
+      timeLeftRef.current = effectiveSettings.roundSeconds;
+      setTimeLeft(effectiveSettings.roundSeconds);
       setFlushesLeft(
         charBal.maxFlushes +
           (nextArtisans.some((a) => a.id === 'holee_mod') ? 1 : 0) +
@@ -2365,7 +2568,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       setPhaseSummary(null);
       setIsBuyPhase(false);
     },
-    [charBal.maxFlushes, isLan, rivalGuardCap]
+    [charBal.maxFlushes, effectiveSettings.roundSeconds, isLan, rivalGuardCap]
   );
 
   // Initial opening wave for solo/bot
@@ -2420,22 +2623,40 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         if (nextSec <= 0) {
           timeLeftRef.current = 0;
           setTimeLeft(0);
-          if (mode === 'solo_roguelike') {
-            const pb = playerBlocksRef.current;
-            const rb = rivalBlocksRef.current;
-            const pIntact =
-              (pb.left > 0 ? 1 : 0) + (pb.main > 0 ? 1 : 0) + (pb.right > 0 ? 1 : 0);
-            const rIntact =
-              (rb.left > 0 ? 1 : 0) + (rb.main > 0 ? 1 : 0) + (rb.right > 0 ? 1 : 0);
-            const pPct =
-              (pb.left + pb.main + pb.right) /
-              Math.max(1, pb.leftMax + pb.mainMax + pb.rightMax);
-            const rPct =
-              (rb.left + rb.main + rb.right) /
-              Math.max(1, rb.leftMax + rb.mainMax + rb.rightMax);
-            const won =
-              pIntact > rIntact ? true : pIntact < rIntact ? false : pPct >= rPct;
+          if (
+            mode === 'solo_roguelike' ||
+            (isPvpMode && effectiveSettings.endRule === 'timer_score')
+          ) {
+            const outcome = resolveRoundByBlocks(
+              playerBlocksRef.current,
+              rivalBlocksRef.current
+            );
+            const won = outcome.winningTeam === 'aqua';
             finishRound(won, won ? 'TIMER_HP' : 'LOSS_TIMER');
+          } else if (effectiveSettings.buySeconds === 0) {
+            const nextPh = phaseRef.current + 1;
+            phaseRef.current = nextPh;
+            setPhase(nextPh);
+            timeLeftRef.current = effectiveSettings.roundSeconds;
+            setTimeLeft(effectiveSettings.roundSeconds);
+            phaseTypoCountRef.current = 0;
+            tempestTriggeredPhaseRef.current = false;
+            poronShieldRef.current = activeArtisansRef.current.some(
+              (a) => a.id === 'poron_foam' || a.id === 'silent_clicky_hybrid'
+            )
+              ? 2
+              : 0;
+            setFlushesLeft(
+              charBal.maxFlushes +
+                (activeArtisansRef.current.some((a) => a.id === 'holee_mod') ? 1 : 0) +
+                contractModsRef.current.extraFlushes
+            );
+            pushFeed(
+              lang === 'id'
+                ? `Fase ${nextPh} dimulai! Laju paket meningkat!`
+                : `Phase ${nextPh} started! Packet speed increased!`,
+              'system'
+            );
           } else {
             enterBuyPhase();
           }
@@ -2446,7 +2667,19 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [enterBuyPhase, finishRound, isLan, mode]);
+  }, [
+    charBal.maxFlushes,
+    effectiveSettings.buySeconds,
+    effectiveSettings.endRule,
+    effectiveSettings.roundSeconds,
+    enterBuyPhase,
+    finishRound,
+    isLan,
+    isPvpMode,
+    lang,
+    mode,
+    pushFeed,
+  ]);
 
   // Smooth 100ms ticker for sweeping cooldown curtains & countdown timers
   useEffect(() => {
@@ -2556,12 +2789,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             const backSize = packetWidthsRef.current.get(back.id) ?? 150;
             const requiredGapPx = (frontSize + backSize) / 2 + 16;
             const wordLenGap = 0.22 + front.word.length * 0.022;
+            const spanPx = Math.max(120, trackW - 150);
             const dynamicGapProg = Math.max(
               MIN_ROW_GAP,
               wordLenGap,
-              requiredGapPx / (trackW * 0.68)
+              requiredGapPx / spanPx
             );
-            const maxAllowed = front.progress - dynamicGapProg;
+            const maxAllowed = Math.max(-0.04, front.progress - dynamicGapProg);
             if (back.progress > maxAllowed) {
               back.progress = maxAllowed;
             }
@@ -2841,7 +3075,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
   // Rival AI Packet Spawner (~85% pacing per player in 2v2 + Phase 4+ Overtime tightening)
   useEffect(() => {
-    if (isLan && hasHumanRival) return;
+    if (isLan && (hasHumanRival || lanRoom?.role !== 'host')) return;
 
     const spawnMs = getSiegeSpawnMs(
       league,
@@ -2909,6 +3143,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     is2v2,
     isLan,
     isPvpMode,
+    lanRoom?.role,
     lang,
     league,
     phase,
@@ -2924,9 +3159,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     triggerSweepOverlay,
   ]);
 
-  // AI Partner ([P2]) Loop in 2v2 (protects Jalur 3 Bawah & unlocked Jalur 2 Tengah)
+  // AI Partner ([P2]) Loop in 2v2 (Host-managed only in LAN 2v2; protects Jalur 3 Bawah & unlocked Jalur 2 Tengah)
   useEffect(() => {
-    if (!is2v2 || hasHumanPartner) return;
+    if (!is2v2 || hasHumanPartner || (isLan && lanRoom?.role !== 'host')) return;
 
     const stepMs = Math.max(
       260,
@@ -3017,6 +3252,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       }
 
       setEnemyPackets((prev) => prev.filter((p) => p.id !== completed.id));
+      if (isLan && completed.serverPacketId) {
+        lanClient.send({ type: 'COMPLETE_PACKET', packetId: completed.serverPacketId });
+      }
       triggerAnim('partnerRecoil');
 
       const partnerDmg = Math.round(
@@ -3038,11 +3276,24 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           color: '#8CCF8A',
         },
       ]);
+      if (isLan) {
+        lanClient.send({
+          type: 'SPAWN_PACKET',
+          lane: completed.lane,
+          kind: 'standard',
+          word: completed.word,
+          damage: partnerDmg,
+          speedMultiplier: 1.0,
+        });
+      }
       pushFeed(`P2 (${partnerName}): ${completed.word} -> ${partnerDmg} DMG`, 'parry');
 
       const nextPod = Math.min(100, partnerOverdriveRef.current + JURUS_GAUGE.aiActionGain);
       if (nextPod >= 100) {
         setPartnerOverdrive(0);
+        if (isLan) {
+          lanClient.send({ type: 'TEAM_ULTIMATE' });
+        }
         const isDuoNow = checkAndTriggerDuoOverclock('P2');
         const effectiveDuoMult =
           isDuoNow || Date.now() < duoOverclockUntilRef.current
@@ -3099,6 +3350,16 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
               color: isDuoNow ? '#F5C84C' : '#8CCF8A',
             },
           ]);
+          if (isLan) {
+            lanClient.send({
+              type: 'SPAWN_PACKET',
+              lane: 'main',
+              kind: 'giant',
+              word: 'SYNC JURUS',
+              damage: ultDmg,
+              speedMultiplier: 0.72,
+            });
+          }
           pushFeed(
             lang === 'id'
               ? `P2 (${partnerName}) melepaskan JURUS! (${ultDmg} DMG)`
@@ -3118,6 +3379,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     flashKey,
     hasHumanPartner,
     is2v2,
+    isLan,
+    lanRoom?.role,
     lang,
     partnerChar.id,
     partnerChar.shape,
@@ -3257,8 +3520,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         setWaitingLanPhaseReady(false);
         setLanShopToasts([]);
         setPhase(evt.phase);
-        timeLeftRef.current = ROUND_DURATION_SECONDS;
-        setTimeLeft(ROUND_DURATION_SECONDS);
+        timeLeftRef.current = effectiveSettings.roundSeconds;
+        setTimeLeft(effectiveSettings.roundSeconds);
         setFlushesLeft(
           charBal.maxFlushes +
             (activeArtisansRef.current.some((a) => a.id === 'holee_mod') ? 1 : 0) +
@@ -3279,7 +3542,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           pending?.addedMaxHpPct || 0,
           pending?.restHealPct || 0,
           pending?.nextArtisans || activeArtisansRef.current,
-          pending?.nextDeck || roundDeckRef.current
+          pending?.nextDeck || roundDeckRef.current,
+          evt.aqua && evt.coral ? { aqua: evt.aqua, coral: evt.coral } : undefined
         );
         return;
       }
@@ -3447,7 +3711,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           progress: startProg,
           speedMultiplier: evt.speedMultiplier ?? (evt.kind === 'giant' ? 0.72 : 1.0),
           damage: evt.damage,
-          disruption: evt.disruption,
+          disruption: effectiveSettings.allowDisruptions ? evt.disruption : undefined,
           blindIndices,
         };
         setEnemyPackets((prev) => [...prev.slice(-8), packet]);
@@ -3509,7 +3773,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         setRivalGuard(evt.guard);
         setRivalOverdrive(evt.overdrive);
       } else if (evt.type === 'DISRUPTION' || evt.type === 'DISRUPTION_EVENT') {
-        if (fromTeammate) return;
+        if (fromTeammate || !effectiveSettings.allowDisruptions) return;
         if (Date.now() >= immunityUntilRef.current) {
           const durMs = DISRUPTION_TIMERS[evt.disruption];
           setActiveDisruptions((prev) => {
@@ -3528,8 +3792,18 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           );
         }
       } else if (evt.type === 'ROUND_RESULT') {
-        if (evt.lostByKo) {
-          const won = evt.losingTeam ? evt.losingTeam !== myLanTeam : !fromTeammate;
+        if (typeof evt.matchOver === 'boolean') {
+          lanMatchOverRef.current = {
+            matchOver: evt.matchOver,
+            matchWinnerTeam: evt.matchWinnerTeam,
+          };
+        }
+        if (evt.lostByKo || evt.reason === 'TIMER_HP' || evt.winningTeam) {
+          const won = evt.winningTeam
+            ? evt.winningTeam === myLanTeam
+            : evt.losingTeam
+            ? evt.losingTeam !== myLanTeam
+            : !fromTeammate;
           if (evt.surrenderedBy) {
             pushFeed(
               lang === 'id'
@@ -3538,7 +3812,17 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
               'system'
             );
           }
-          finishRound(won, won ? 'KO' : 'LOSS_KO');
+          const reason =
+            evt.reason === 'TIMER_HP'
+              ? won
+                ? 'TIMER_HP'
+                : 'LOSS_TIMER'
+              : evt.reason === 'SURRENDER'
+              ? 'SURRENDER'
+              : won
+              ? 'KO'
+              : 'LOSS_KO';
+          finishRound(won, reason);
         }
       } else if (evt.type === 'WORD_COMPLETE') {
         if (fromTeammate) return;
@@ -3582,6 +3866,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     applyDamageToPlayerBlock,
     charBal.maxFlushes,
     checkAndTriggerDuoOverclock,
+    effectiveSettings.allowDisruptions,
+    effectiveSettings.roundSeconds,
     enterBuyPhase,
     finishRound,
     flashKey,
@@ -3992,6 +4278,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         characterId,
         deskmatId: isRankedFair ? undefined : playerDeskmat.id,
         blockLane: pkt.lane,
+        allowCharPassives: effectiveSettings.allowCharPassives,
         lang,
       });
 
@@ -4046,7 +4333,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           '#FF91B5',
           lang === 'id' ? 'KUCING BEGADANG' : 'NIGHT OWL CAT'
         );
-        if (isLan) {
+        if (isLan && effectiveSettings.allowDisruptions) {
           lanClient.send({
             type: 'PACKET_EVENT',
             lane: pkt.lane,
@@ -4084,6 +4371,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     [
       charBal.packetKillCash,
       characterId,
+      effectiveSettings.allowCharPassives,
+      effectiveSettings.allowDisruptions,
       handleStreakMilestoneCheck,
       isLan,
       isRankedFair,
@@ -4176,6 +4465,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         deskmatId: isRankedFair ? undefined : playerDeskmat.id,
         blockLane: targetLane,
         isSerangCard: true,
+        allowCharPassives: effectiveSettings.allowCharPassives,
         lang,
       });
 
@@ -4307,6 +4597,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     [
       characterId,
       deskmatMods.serangCooldownDeltaMs,
+      effectiveSettings.allowCharPassives,
       getUsedFirstLetters,
       handleStreakMilestoneCheck,
       isLan,
@@ -4369,6 +4660,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         characterId,
         deskmatId: isRankedFair ? undefined : playerDeskmat.id,
         blockLane: 'main',
+        allowCharPassives: effectiveSettings.allowCharPassives,
         lang,
       });
 
@@ -4534,6 +4826,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     [
       charBal.parryReflectRatio,
       characterId,
+      effectiveSettings.allowCharPassives,
       getUsedFirstLetters,
       handleStreakMilestoneCheck,
       hasHolee,
@@ -5254,14 +5547,15 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const playerMood: 'cat_happy' | 'cat_cool' | 'cat_sad' =
     playerTotalRatio < 0.35 ? 'cat_sad' : overdrive >= 75 ? 'cat_cool' : 'cat_happy';
 
+  const formatShortTag = formatMatchFormatShort(effectiveSettings, lang);
   const stageTitle =
     mode === 'solo_roguelike'
       ? getStageLabel(activeStage, lang)
       : mode === 'ranked_1v1'
-      ? `RANKED FT${totalRounds} (${playerStageWins}–${rivalStageWins})`
+      ? `RANKED Bo3 (${playerStageWins}–${rivalStageWins})`
       : totalRounds === 0
       ? `${lang === 'id' ? 'Tahap' : 'Stage'} ${activeStage} · Endless`
-      : `${lang === 'id' ? 'Tahap' : 'Stage'} ${activeStage} (${playerStageWins}–${rivalStageWins} / FT${totalRounds})`;
+      : `${lang === 'id' ? 'Ronde' : 'Round'} ${activeStage} (${playerStageWins}–${rivalStageWins} · ${formatShortTag})`;
 
   // Shared Crisp Letter Highlighter (with 1200ms Blind-Spot grace + peel reveal on preceding keystroke)
   const renderHighlightedWord = (
@@ -5277,7 +5571,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     const typedLen = isActiveMatch ? opts?.showPrefixLen ?? typedBuffer.length : 0;
     const inGrace = opts?.spawnedAt ? nowTick - opts.spawnedAt < 1200 : false;
     return (
-      <div className="flex items-center justify-center gap-0.5 font-mono-keeb text-xl sm:text-2xl font-extrabold tracking-wide leading-none">
+      <div className="flex items-center justify-center gap-0.5 font-mono-keeb text-base sm:text-2xl font-extrabold tracking-wide leading-none">
         {word.split('').map((c, idx) => {
           const isTyped = idx < typedLen;
           const isCurrent = isActiveMatch && idx === typedLen;
@@ -5421,7 +5715,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
   return (
     <div
-      className={`relative h-app-screen w-full overflow-hidden ${backgroundCssClass} px-2.5 py-2 sm:px-4 flex flex-col gap-2 ${shakeClass}`}
+      className={`relative h-app-screen w-full overflow-hidden ${backgroundCssClass} px-1.5 py-1 sm:px-4 sm:py-2 flex flex-col gap-1 sm:gap-2 ${shakeClass}`}
     >
       <input {...mobileCombatTyping.inputProps} />
       <DeskmatArtOverlay deskmatId={playerDeskmat.id} variant="stage" />
@@ -5526,7 +5820,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         overtimeSpeedMult={overtimeSpeedMult}
         isMuted={isMuted}
         bossInfo={bossInfo || null}
-        showViewportNotice={isNarrowViewport && !viewportNoticeDismissed}
+        showViewportNotice={
+          isNarrowViewport && !viewportNoticeDismissed && !mobileCombatTyping.isTouchDevice
+        }
+        isTouchDevice={mobileCombatTyping.isTouchDevice}
         lanReconnectNotice={lanReconnectBanner}
         onDismissViewportNotice={() => setViewportNoticeDismissed(true)}
         onExecuteQuickbuy={executeQuickbuy}
@@ -5756,7 +6053,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           </div>
         </aside>
 
-        {/* CENTER MONITOR: 3-Lane Keycap Siege Stage */}
+        {/* CENTER MONITOR: 3-Lane Keycap Siege Stage (Full-width bezel-free on < lg) */}
         <section
           className="flex-1 min-h-0 flex flex-col"
           onClick={() => {
@@ -5765,56 +6062,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             }
           }}
         >
-          <div className="flex-1 min-h-0 rounded-2xl border-[3px] border-[#0C0D14] bg-[#141620] p-1.5 shadow-[0_6px_0_#0A0B10] flex flex-col">
-            <div className="flex-1 min-h-0 rounded-xl border-2 border-[#252A3B] bg-[#0E111B] p-1 flex flex-col gap-1 overflow-hidden">
-              {/* Compact Mini-Keyboard Status Strip (<1024px viewports where side monitors hide) */}
-              <div className="lg:hidden shrink-0 grid grid-cols-2 gap-1.5 px-1.5 py-1 rounded-lg border border-[#252A3B] bg-[#141724] font-mono-keeb text-[9px] tabular-nums">
-                <div className="flex items-center justify-between gap-1.5 min-w-0">
-                  <span className="font-pixel text-[8px] text-[#57DCE0] truncate">
-                    P1 {resolvedPlayerName}
-                  </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {[
-                      { k: 'L', v: playerBlocks.left, c: playerBlocks.left > 0 ? '#57DCE0' : '#FF5559' },
-                      { k: 'PCB', v: playerBlocks.main, c: playerBlocks.main > 0 ? '#57DCE0' : '#FF5559' },
-                      { k: 'R', v: playerBlocks.right, c: playerBlocks.right > 0 ? '#57DCE0' : '#FF5559' },
-                      { k: 'SH', v: playerGuard, c: '#8CCF8A' },
-                    ].map((b) => (
-                      <span
-                        key={b.k}
-                        className="rounded border border-[#181822] bg-[#0E111A] px-1 py-0.5 font-bold"
-                        style={{ color: b.c }}
-                      >
-                        {b.k}:{b.v}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-1.5 min-w-0">
-                  <div className="flex items-center gap-1 shrink-0">
-                    {[
-                      { k: 'L', v: rivalBlocks.left, c: rivalBlocks.left > 0 ? '#FF5559' : '#525866' },
-                      { k: 'PCB', v: rivalBlocks.main, c: rivalBlocks.main > 0 ? '#FF5559' : '#525866' },
-                      { k: 'R', v: rivalBlocks.right, c: rivalBlocks.right > 0 ? '#FF5559' : '#525866' },
-                      { k: 'SH', v: rivalGuard, c: '#8CCF8A' },
-                    ].map((b) => (
-                      <span
-                        key={b.k}
-                        className="rounded border border-[#181822] bg-[#0E111A] px-1 py-0.5 font-bold"
-                        style={{ color: b.c }}
-                      >
-                        {b.k}:{b.v}
-                      </span>
-                    ))}
-                  </div>
-                  <span className="font-pixel text-[8px] text-[#FF5559] truncate text-right">
-                    {rivalProfile.name}
-                  </span>
-                </div>
-              </div>
+          <div className="flex-1 min-h-0 lg:rounded-2xl lg:border-[3px] lg:border-[#0C0D14] lg:bg-[#141620] lg:p-1.5 lg:shadow-[0_6px_0_#0A0B10] flex flex-col">
+            <div className="flex-1 min-h-0 rounded-xl lg:border-2 lg:border-[#252A3B] lg:bg-[#0E111B] p-0.5 lg:p-1 flex flex-col gap-1 overflow-hidden">
               {renderUnifiedBattleStage()}
             </div>
-            <div className="h-4 shrink-0 flex items-center justify-between px-3 text-[7px] font-pixel text-[#94A3B8]/85">
+            <div className="hidden lg:flex h-4 shrink-0 items-center justify-between px-3 text-[7px] font-pixel text-[#94A3B8]/85">
               <span>MAIN ARENA MONITOR // 144HZ</span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#F5C84C] shadow-[0_0_6px_#F5C84C]" />
@@ -5984,10 +6236,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         emoteCooldownMs={Math.max(0, emoteCooldownUntil - nowTick)}
         isTouchDevice={mobileCombatTyping.isTouchDevice}
         isMobileKeyboardActive={mobileCombatTyping.isMobileFocused}
+        isVirtualKeyboardOpen={mobileCombatTyping.isVirtualKeyboardOpen}
         hasQuickbuy={Boolean(pinnedQuickbuy)}
         quickbuyAffordable={quickbuyAffordable}
         quickbuyPrice={pinnedQuickbuy?.price}
+        preventBlurProps={mobileCombatTyping.preventBlurProps}
         onFocusMobileKeyboard={mobileCombatTyping.focusMobileInput}
+        onBlurMobileKeyboard={mobileCombatTyping.blurMobileInput}
         onQuickbuy={executeQuickbuy}
         onPause={() => setIsPaused(true)}
         onSendEmote={sendLanEmote}
@@ -6025,6 +6280,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           isTimedOverlay
           buyPhaseSecondsLeft={buySecondsLeft}
           waitingReady={waitingLanPhaseReady}
+          canRepairNow={playerBlocks.main < playerBlocks.mainMax || playerGuard < playerGuardCap}
           pinnedQuickbuy={pinnedQuickbuy}
           discoveredMerges={discoveredMerges}
           lanShopToasts={lanShopToasts}
@@ -6103,13 +6359,17 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                 activeStageRef.current,
                 charBal.hpMult,
                 activeArtisansRef.current.some((a) => a.id === 'kabel_konslet'),
-                maxHpBonusPct + bonusHpScale + nextContractsHpBonus,
+                maxHpBonusPct + buyPhaseHpBonus + nextContractsHpBonus,
                 is2v2
               );
+              const hpScale = effectiveSettings.hpScalePct / 100;
               const repairedCap = {
-                leftMax: repairedCapRaw.leftMax,
-                mainMax: Math.max(40, Math.round(repairedCapRaw.mainMax * deskmatMods.mainHpMult)),
-                rightMax: repairedCapRaw.rightMax,
+                leftMax: Math.max(25, Math.round(repairedCapRaw.leftMax * hpScale)),
+                mainMax: Math.max(
+                  40,
+                  Math.round(repairedCapRaw.mainMax * deskmatMods.mainHpMult * hpScale)
+                ),
+                rightMax: Math.max(25, Math.round(repairedCapRaw.rightMax * hpScale)),
               };
               const repairedBlocks: KeyboardBlocksHp = {
                 left: repairedCap.leftMax,
@@ -6155,6 +6415,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           shopSeed={dailySeed ? `${dailySeed}_stage_${activeStage}` : null}
           backgroundCssClass={backgroundCssClass}
           waitingReady={waitingLanStageReady}
+          canRepairNow={playerBlocks.main < playerBlocks.mainMax || playerGuard < playerGuardCap}
           pinnedQuickbuy={pinnedQuickbuy}
           discoveredMerges={discoveredMerges}
           onPinQuickbuy={onPinQuickbuy}

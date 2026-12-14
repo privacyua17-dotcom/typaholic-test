@@ -630,10 +630,15 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                   >
                     <div className="space-y-3">
                       <div
-                        className="rounded-xl border-2 border-[#181822] p-3 flex flex-col gap-2"
-                        style={{ backgroundColor: '#161620' }}
+                        className={`relative overflow-hidden rounded-xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-3 flex flex-col gap-2`}
+                        style={{ boxShadow: `inset 0 0 0 1px ${activeDeskmat.stitchColor}88` }}
                       >
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
+                          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="preview" />
+                          <div className="absolute inset-0 bg-black/25" />
+                        </div>
+
+                        <div className="relative z-10 flex items-center justify-between gap-2">
                           <div
                             className="font-mono-keeb text-[10px] font-extrabold px-2 py-0.5 rounded border border-[#181822]"
                             style={{
@@ -651,7 +656,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                           </div>
                         </div>
 
-                        <div className="w-full max-w-[230px] mx-auto">
+                        <div className="relative z-10 w-full max-w-[230px] mx-auto">
                           <KeyboardVisual shape={char.shape} skin={cardPalette} />
                         </div>
                       </div>
