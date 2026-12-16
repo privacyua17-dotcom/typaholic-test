@@ -226,13 +226,13 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
       </header>
 
       {/* Desktop 3-Zone Header (>= 1024px) */}
-      <header className="hidden lg:grid shrink-0 w-full max-w-[1440px] mx-auto lg:h-[64px] rounded-2xl border-[3px] border-[#181822] bg-[#1E2130] px-3 py-1 keeb-shadow grid-cols-12 gap-2 items-center overflow-hidden">
+      <header className="hidden lg:grid shrink-0 w-full max-w-[1440px] mx-auto lg:h-[64px] rounded-2xl border-[3px] border-[#181822] bg-[#1E2130] px-3 py-1 keeb-shadow grid-cols-12 gap-2 items-center overflow-visible">
         {/* P1 Block Status + Mini-Keyboard Frame (KIRI | PCB UTAMA | KANAN) + TAMENG + Quickbuy/Cash */}
         <div className="lg:col-span-5 flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <MascotPixel variant={playerMood} size={30} />
             <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
                 <div className="font-pixel text-[10px] text-[#57DCE0] truncate leading-tight">
                   {is2v2 ? `${arenaText.teamAqua} · ${playerName}` : playerName}
                 </div>
@@ -451,7 +451,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
             </span>
           )}
           <div className="min-w-0 flex-1 text-right space-y-0.5">
-            <div className="flex items-center justify-end gap-1.5 min-w-0">
+            <div className="flex items-center justify-end gap-1.5 min-w-0 whitespace-nowrap">
               {rivalCharacterName && (
                 <div className="font-mono-keeb text-[9px] text-[#F4EBDD]/65 truncate leading-none">
                   {rivalCharacterName} ·

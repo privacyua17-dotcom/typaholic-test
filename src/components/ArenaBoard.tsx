@@ -5920,7 +5920,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
               key={idx}
               className={
                 isTyped
-                  ? 'text-[#8CCF8A]/50'
+                  ? 'text-[#8CCF8A]'
                   : isBlindMasked && !isJamMasked
                   ? 'text-[#A98BEF] opacity-[0.35] animate-blind-ink-pulse'
                   : isCurrent

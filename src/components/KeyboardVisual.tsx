@@ -1429,7 +1429,7 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
 
       {/* Attached Crisp Segmented Block HP Bars + Shield Bar (fixed height so popups never shift sibling layout) */}
       {showBlockBars && blocks && (
-        <div className="mt-1.5 h-[48px] shrink-0 space-y-1 rounded-lg border-2 border-[#181822] bg-[#12141E]/90 px-2 py-1 overflow-visible">
+        <div className="mt-1.5 h-[46px] shrink-0 space-y-0.5 rounded-lg border-2 border-[#181822] bg-[#12141E]/90 px-2 py-0.5 overflow-visible">
           <div className="grid grid-cols-3 gap-1">
             {[
               { tag: lang === 'en' ? 'LEFT' : 'KIRI', val: blocks.left, max: blocks.leftMax, isMain: false },
