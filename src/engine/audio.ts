@@ -1541,6 +1541,40 @@ class SoundEngine {
     });
   }
 
+  public playCountdownTick(isFinal = false) {
+    if (this.sfxVolume <= 0) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const out = this.getOutputNode(ctx);
+    const sfx = this.sfxVolume;
+    const now = ctx.currentTime;
+    if (isFinal) {
+      [880, 1318.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.045);
+        gain.gain.setValueAtTime(0.16 * sfx, now + i * 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.24);
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + 0.26);
+      });
+    } else {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(620, now);
+      gain.gain.setValueAtTime(0.11 * sfx, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    }
+  }
+
   public playKO() {
     if (this.sfxVolume <= 0) return;
     const ctx = this.ensureContext();

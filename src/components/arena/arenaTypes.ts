@@ -42,6 +42,7 @@ export interface SuperFlashBannerData {
   teamColor: string;
   variant: 'cat_cool' | 'cat_happy' | 'penguin_king';
   isDuo?: boolean;
+  team?: 'player' | 'rival';
 }
 
 export interface ActiveUltSweepBeam {

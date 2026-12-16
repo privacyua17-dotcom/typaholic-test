@@ -5,6 +5,7 @@ import {
   KeyboardSkin,
   Language,
 } from '../types/game';
+import { TactileHpBar } from './arena/TactileHpBar';
 
 export type AnyKeyboardShapeId =
   | CoreKeyboardShapeId
@@ -42,6 +43,7 @@ export interface KeyboardVisualProps {
   isRecoiling?: boolean;
   isHit?: boolean;
   isUltSweeping?: boolean;
+  ultDirection?: 'right' | 'left';
   isRival?: boolean;
   compact?: boolean;
   showBlockBars?: boolean;
@@ -125,6 +127,7 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
   isRecoiling = false,
   isHit = false,
   isUltSweeping = false,
+  ultDirection,
   isRival = false,
   compact = false,
   showBlockBars = false,
@@ -1275,6 +1278,8 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
   const maltronHueShift =
     canonicalShape === 'maltron_3d' ? Math.min(95, Math.round(wpm * 0.7 + (flowIntensity - 1) * 40)) : 0;
 
+  const resolvedUltDir = ultDirection ?? (isRival ? 'left' : 'right');
+
   return (
     <div
       className={`relative w-full overflow-visible transition-transform duration-150 ${
@@ -1287,6 +1292,21 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
             : `drop-shadow(0 4px 0 #181822)`,
       }}
     >
+      {isUltSweeping && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-xl"
+        >
+          <div
+            className={`absolute inset-y-0 left-0 w-1/2 ${
+              resolvedUltDir === 'left' ? 'animate-ult-sweep-reverse' : 'animate-ult-sweep'
+            }`}
+            style={{
+              background: `linear-gradient(90deg, transparent 0%, ${skin.underglowColor}88 50%, transparent 100%)`,
+            }}
+          />
+        </div>
+      )}
       <svg
         viewBox="0 0 400 190"
         className="w-full h-auto block select-none overflow-visible"
@@ -1412,39 +1432,26 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
         <div className="mt-1.5 space-y-1 rounded-lg border-2 border-[#181822] bg-[#12141E]/90 px-2 py-1.5">
           <div className="grid grid-cols-3 gap-1">
             {[
-              { tag: lang === 'en' ? 'LEFT' : 'KIRI', val: blocks.left, max: blocks.leftMax, ratio: leftRatio },
-              { tag: 'PCB', val: blocks.main, max: blocks.mainMax, ratio: mainRatio },
-              { tag: lang === 'en' ? 'RIGHT' : 'KANAN', val: blocks.right, max: blocks.rightMax, ratio: rightRatio },
-            ].map((b) => {
-              const barColor =
-                b.ratio <= 0
-                  ? '#3A2329'
-                  : b.ratio < 0.3
-                  ? '#FF5559'
-                  : b.ratio < 0.65
-                  ? '#F5C84C'
-                  : isRival
-                  ? '#FF91B5'
-                  : '#57DCE0';
-              return (
-                <div key={b.tag} className="space-y-0.5">
-                  <div className="flex items-center justify-between font-mono-keeb text-[9px] font-bold text-[#F4EBDD]/85 leading-none tabular-nums">
-                    <span className={compact ? 'text-[8px]' : 'text-[9px]'}>{b.tag}</span>
-                    <span className={compact ? 'text-[8px]' : 'text-[9px]'}>{b.val}</span>
-                  </div>
-                  <div className="relative h-2 w-full rounded-sm border border-[#181822] bg-[#1A1C28] overflow-hidden">
-                    <div
-                      className="h-full transition-all duration-150"
-                      style={{
-                        width: `${Math.max(0, Math.min(100, b.ratio * 100))}%`,
-                        backgroundColor: barColor,
-                      }}
-                    />
-                    <div className="absolute inset-0 hp-segments pointer-events-none" />
-                  </div>
+              { tag: lang === 'en' ? 'LEFT' : 'KIRI', val: blocks.left, max: blocks.leftMax, isMain: false },
+              { tag: 'PCB', val: blocks.main, max: blocks.mainMax, isMain: true },
+              { tag: lang === 'en' ? 'RIGHT' : 'KANAN', val: blocks.right, max: blocks.rightMax, isMain: false },
+            ].map((b) => (
+              <div key={b.tag} className="space-y-0.5">
+                <div className="flex items-center justify-between font-mono-keeb text-[9px] font-bold text-[#F4EBDD]/85 leading-none tabular-nums">
+                  <span className={compact ? 'text-[8px]' : 'text-[9px]'}>{b.tag}</span>
+                  <span className={compact ? 'text-[8px]' : 'text-[9px]'}>{b.val}</span>
                 </div>
-              );
-            })}
+                <TactileHpBar
+                  val={b.val}
+                  max={b.max}
+                  baseColor={isRival ? '#FF91B5' : '#57DCE0'}
+                  heightClass="h-2.5"
+                  borderClass="border-[1.5px] border-[#181822]"
+                  isMainPcb={b.isMain}
+                  lang={lang}
+                />
+              </div>
+            ))}
           </div>
 
           {/* Crisp Shield Bar */}
@@ -1452,12 +1459,16 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
             <span className="font-pixel text-[7px] text-[#8CCF8A] shrink-0">
               {lang === 'en' ? 'SHLD' : 'TMG'}
             </span>
-            <div className="relative flex-1 h-2 rounded-sm border border-[#181822] bg-[#1A1C28] overflow-hidden">
-              <div
-                className="h-full bg-[#8CCF8A] transition-all duration-150"
-                style={{ width: `${Math.min(100, shieldRatio * 100)}%` }}
+            <div className="flex-1">
+              <TactileHpBar
+                val={shieldAmount}
+                max={shieldMax}
+                baseColor="#8CCF8A"
+                heightClass="h-2"
+                borderClass="border border-[#181822]"
+                isShield
+                lang={lang}
               />
-              <div className="absolute inset-0 hp-segments pointer-events-none" />
             </div>
             <span className="font-mono-keeb text-[9px] font-extrabold text-[#8CCF8A] tabular-nums shrink-0">
               {shieldAmount}

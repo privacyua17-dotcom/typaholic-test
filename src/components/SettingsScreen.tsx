@@ -73,7 +73,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       soundEngine.unlock();
       soundEngine.setBgmPreset(presetId);
       if (presetId !== 'asmr_only') {
-        soundEngine.startBgm('battle', 0.45);
+        soundEngine.startBgm('battle_elite', 0.45);
         setAuditioningPreset(presetId);
       } else {
         setAuditioningPreset(null);

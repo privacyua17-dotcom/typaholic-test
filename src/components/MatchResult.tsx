@@ -62,6 +62,10 @@ export const MatchResult: React.FC<MatchResultProps> = ({
     typeof stats.rankAfter === 'number' ? getTierProgressPct(stats.rankAfter) : 0;
 
   useEffect(() => {
+    soundEngine.playResultStinger(stats.won);
+  }, [stats.won]);
+
+  useEffect(() => {
     const t = setTimeout(() => {
       setExpBarWidth(targetExpPct);
       setRankBarWidth(targetRankPct);

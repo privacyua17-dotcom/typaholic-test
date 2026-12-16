@@ -23,9 +23,7 @@ const VALID_BUY_SECONDS = new Set<number>([0, 15, 20, 30]);
 const VALID_HP_SCALES = new Set<number>([75, 100, 140]);
 const VALID_STARTING_CASH = new Set<number>([4, 6, 10, 15]);
 
-export function normalizeMatchCustomSettings(
-  raw?: Partial<MatchCustomSettings> | Record<string, unknown> | null
-): MatchCustomSettings {
+export function normalizeMatchCustomSettings(raw?: unknown): MatchCustomSettings {
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_MATCH_CUSTOM_SETTINGS };
   }
@@ -117,8 +115,8 @@ export function computeLanTeamBlocks(
   charIds: string[],
   settings: MatchCustomSettings
 ): LanTeamBlockSnapshot {
-  const baseSide = teamMode === '2v2' ? 100 : 90;
-  const baseMain = teamMode === '2v2' ? 320 : 180;
+  const baseSide = teamMode === '2v2' ? 120 : 110;
+  const baseMain = teamMode === '2v2' ? 360 : 240;
   const mults =
     charIds.length > 0
       ? charIds.map((id) => getCharacterHpMult(id, settings.allowCharPassives))

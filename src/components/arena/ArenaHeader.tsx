@@ -4,6 +4,7 @@ import { ARENA_I18N } from '../../data/i18n';
 import { BossBlind, Language, QuickbuyItem } from '../../types/game';
 import { MascotPixel } from '../BrandAndVfxAssets';
 import { KeyboardBlocksHp } from '../KeyboardVisual';
+import { TactileHpBar } from './TactileHpBar';
 
 interface ArenaHeaderProps {
   lang: Language;
@@ -97,28 +98,39 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
         {/* Row 1: P1 [L|PCB|R]+SH | Timer + Sound + Pause | Rival [L|PCB|R]+SH */}
         <div className="flex items-center justify-between gap-1 min-w-0">
           <div className="flex items-center gap-1 min-w-0">
-            <div className="flex items-center gap-0.5 font-mono-keeb text-[9px] font-extrabold tabular-nums">
+            <div className="flex items-center gap-1 font-mono-keeb text-[9px] font-extrabold tabular-nums">
               {mobilePBlocks.map((b) => {
-                const pct = (b.v / Math.max(1, b.max)) * 100;
+                const ratio = b.v / Math.max(1, b.max);
                 const col =
                   b.v <= 0
                     ? '#FF5559'
-                    : pct < 35
+                    : ratio <= 0.3
                     ? '#FF5559'
-                    : pct < 65
+                    : ratio < 0.65
                     ? '#F5C84C'
                     : '#57DCE0';
                 return (
-                  <span
+                  <div
                     key={`mp_${b.k}`}
-                    className="rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
-                    style={{ color: col }}
+                    className="flex flex-col gap-0.5 min-w-[34px] rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
                   >
-                    {b.k}:{b.v}
-                  </span>
+                    <span style={{ color: col }}>
+                      {b.k}:{b.v}
+                    </span>
+                    <TactileHpBar
+                      val={b.v}
+                      max={b.max}
+                      baseColor="#57DCE0"
+                      heightClass="h-1.5"
+                      borderClass="border border-[#181822]"
+                      isMainPcb={b.k === 'PCB'}
+                      lang={lang}
+                      compactPopup
+                    />
+                  </div>
                 );
               })}
-              <span className="rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none text-[#8CCF8A]">
+              <span className="rounded border border-[#181822] bg-[#111520] px-1 py-1 leading-none text-[#8CCF8A]">
                 🛡️{playerGuard}
               </span>
             </div>
@@ -127,7 +139,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
           <div className="flex items-center gap-1 shrink-0">
             <div
               className={`rounded-lg border border-[#181822] px-1.5 py-0.5 font-pixel text-[9px] tabular-nums leading-none ${
-                timeLeft <= 15 ? 'bg-[#FF5559] text-white animate-pulse' : 'bg-[#12141E] text-[#57DCE0]'
+                timeLeft <= 10 ? 'bg-[#FF5559] text-white animate-pulse' : 'bg-[#12141E] text-[#57DCE0]'
               }`}
             >
               00:{String(timeLeft).padStart(2, '0')} · {lang === 'id' ? `F${phase}` : `P${phase}`}
@@ -154,17 +166,28 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-0.5 font-mono-keeb text-[9px] font-extrabold tabular-nums justify-end min-w-0">
+          <div className="flex items-center gap-1 font-mono-keeb text-[9px] font-extrabold tabular-nums justify-end min-w-0">
             {mobileRBlocks.map((b) => (
-              <span
+              <div
                 key={`mr_${b.k}`}
-                className="rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
-                style={{ color: b.v <= 0 ? '#525866' : '#FF5559' }}
+                className="flex flex-col gap-0.5 min-w-[34px] rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
               >
-                {b.k}:{b.v}
-              </span>
+                <span style={{ color: b.v <= 0 ? '#525866' : '#FF5559' }}>
+                  {b.k}:{b.v}
+                </span>
+                <TactileHpBar
+                  val={b.v}
+                  max={b.max}
+                  baseColor="#FF5559"
+                  heightClass="h-1.5"
+                  borderClass="border border-[#181822]"
+                  isMainPcb={b.k === 'PCB'}
+                  lang={lang}
+                  compactPopup
+                />
+              </div>
             ))}
-            <span className="rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none text-[#F5C84C]">
+            <span className="rounded border border-[#181822] bg-[#111520] px-1 py-1 leading-none text-[#F5C84C]">
               🛡️{rivalGuard}
             </span>
           </div>
@@ -223,34 +246,24 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                   { tag: 'PCB', val: playerBlocks.main, max: playerBlocks.mainMax, color: '#57DCE0' },
                   { tag: 'R', val: playerBlocks.right, max: playerBlocks.rightMax, color: '#57DCE0' },
                   { tag: 'SH', val: playerGuard, max: playerGuardCap, color: '#8CCF8A' },
-                ].map((bar) => {
-                  const pct = Math.max(0, Math.min(100, (bar.val / Math.max(1, bar.max)) * 100));
-                  const fill =
-                    bar.tag === 'SH'
-                      ? bar.color
-                      : bar.val <= 0
-                      ? '#3A2329'
-                      : pct < 35
-                      ? '#FF5559'
-                      : pct < 65
-                      ? '#F5C84C'
-                      : bar.color;
-                  return (
-                    <div key={bar.tag} className="space-y-0.5">
-                      <div className="flex items-center justify-between font-mono-keeb text-[8px] font-bold text-[#F4EBDD]/80 leading-none tabular-nums">
-                        <span>{bar.tag}</span>
-                        <span>{bar.val}</span>
-                      </div>
-                      <div className="relative h-2 rounded-sm border border-[#181822] bg-[#12141E] overflow-hidden">
-                        <div
-                          className="h-full transition-all duration-150"
-                          style={{ width: `${pct}%`, backgroundColor: fill }}
-                        />
-                        <div className="absolute inset-0 hp-segments pointer-events-none" />
-                      </div>
+                ].map((bar) => (
+                  <div key={bar.tag} className="space-y-0.5">
+                    <div className="flex items-center justify-between font-mono-keeb text-[8px] font-bold text-[#F4EBDD]/80 leading-none tabular-nums">
+                      <span>{bar.tag}</span>
+                      <span>{bar.val}</span>
                     </div>
-                  );
-                })}
+                    <TactileHpBar
+                      val={bar.val}
+                      max={bar.max}
+                      baseColor={bar.color}
+                      heightClass="h-3"
+                      borderClass="border-2 border-[#181822]"
+                      isShield={bar.tag === 'SH'}
+                      isMainPcb={bar.tag === 'PCB'}
+                      lang={lang}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -368,24 +381,24 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                 { tag: 'PCB', val: rivalBlocks.main, max: rivalBlocks.mainMax, color: '#FF5559' },
                 { tag: 'R', val: rivalBlocks.right, max: rivalBlocks.rightMax, color: '#FF5559' },
                 { tag: 'SH', val: rivalGuard, max: rivalGuardCap, color: '#F5C84C' },
-              ].map((bar) => {
-                const pct = Math.max(0, Math.min(100, (bar.val / Math.max(1, bar.max)) * 100));
-                return (
-                  <div key={bar.tag} className="space-y-0.5 text-left">
-                    <div className="flex items-center justify-between font-mono-keeb text-[8px] font-bold text-[#F4EBDD]/80 leading-none tabular-nums">
-                      <span>{bar.tag}</span>
-                      <span>{bar.val}</span>
-                    </div>
-                    <div className="relative h-2 rounded-sm border border-[#181822] bg-[#12141E] overflow-hidden">
-                      <div
-                        className="h-full transition-all duration-150"
-                        style={{ width: `${pct}%`, backgroundColor: bar.color }}
-                      />
-                      <div className="absolute inset-0 hp-segments pointer-events-none" />
-                    </div>
+              ].map((bar) => (
+                <div key={bar.tag} className="space-y-0.5 text-left">
+                  <div className="flex items-center justify-between font-mono-keeb text-[8px] font-bold text-[#F4EBDD]/80 leading-none tabular-nums">
+                    <span>{bar.tag}</span>
+                    <span>{bar.val}</span>
                   </div>
-                );
-              })}
+                  <TactileHpBar
+                    val={bar.val}
+                    max={bar.max}
+                    baseColor={bar.color}
+                    heightClass="h-3"
+                    borderClass="border-2 border-[#181822]"
+                    isShield={bar.tag === 'SH'}
+                    isMainPcb={bar.tag === 'PCB'}
+                    lang={lang}
+                  />
+                </div>
+              ))}
             </div>
           </div>
           <MascotPixel variant="penguin_king" size={30} />

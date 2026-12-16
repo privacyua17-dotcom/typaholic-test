@@ -156,7 +156,7 @@ export default function App() {
   useEffect(() => {
     if (gameState === 'STATE_BATTLE') {
       soundEngine.setBgmPaused(false);
-      soundEngine.startBgm('battle', 0.25);
+      soundEngine.startBgm('battle_kroco', 0.25);
     } else if (gameState === 'STATE_FACEOFF') {
       soundEngine.setBgmPaused(false);
       soundEngine.startBgm('faceoff');

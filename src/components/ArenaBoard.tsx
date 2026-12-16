@@ -723,13 +723,23 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const [rivalOverdrive, setRivalOverdrive] = useState(0);
   const [matchCash, setMatchCash] = useState(cash);
   const [phase, setPhase] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(() => effectiveSettings.roundSeconds);
+  const [timeLeft, setTimeLeft] = useState<number>(() => effectiveSettings.roundSeconds);
   const timeLeftRef = useRef(timeLeft);
   timeLeftRef.current = timeLeft;
   const [isBuyPhase, setIsBuyPhase] = useState(false);
-  const [buySecondsLeft, setBuySecondsLeft] = useState(() => effectiveSettings.buySeconds);
+  const [buySecondsLeft, setBuySecondsLeft] = useState<number>(() => effectiveSettings.buySeconds);
   const [waitingLanPhaseReady, setWaitingLanPhaseReady] = useState(false);
   const [phaseSummary, setPhaseSummary] = useState<RoundSummary | null>(null);
+  const [readyCountdownText, setReadyCountdownText] = useState<string | null>(null);
+  const readyCountdownRef = useRef<string | null>(null);
+  readyCountdownRef.current = readyCountdownText;
+  const [shopTransitionBanner, setShopTransitionBanner] = useState<string | null>(null);
+  const shopTransitionBannerRef = useRef<string | null>(null);
+  shopTransitionBannerRef.current = shopTransitionBanner;
+  const readyTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const shopTransitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastWarnBeepSecRef = useRef<number | null>(null);
+  const lastOpeningWaveKeyRef = useRef<string>('');
   const [flushesLeft, setFlushesLeft] = useState(
     charBal.maxFlushes + (hasHolee ? 1 : 0) + contractMods.extraFlushes
   );
@@ -878,6 +888,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const [rivalHitAnim, setRivalHitAnim] = useState(false);
   const [rivalRecoil, setRivalRecoil] = useState(false);
   const [rival2Recoil, setRival2Recoil] = useState(false);
+  const [rivalUltSweep, setRivalUltSweep] = useState(false);
 
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set());
   const [partnerPressedKeys, setPartnerPressedKeys] = useState<Set<string>>(new Set());
@@ -1076,6 +1087,25 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     []
   );
 
+  const emitRivalLaser = useCallback((lane: SiegeLaneId, color = '#FF5559') => {
+    const stageEl = stageContainerRef.current;
+    if (!stageEl) return;
+    const rect = stageEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const x1 = rect.width - 4;
+    const y1 =
+      rect.height * (lane === 'left' ? 0.16 : lane === 'main' ? 0.5 : 0.84);
+    const x2 = Math.max(rect.width * 0.62, rect.width - 108);
+    const y2 = y1;
+
+    const id = `rl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setKeyLasers((prev) => [...prev.slice(-4), { id, x1, y1, x2, y2, color }]);
+    setTimeout(() => {
+      setKeyLasers((prev) => prev.filter((item) => item.id !== id));
+    }, 140);
+  }, []);
+
   const triggerCardPop = useCallback((targetId: string) => {
     setPopTargetId(targetId);
     setTimeout(() => {
@@ -1110,7 +1140,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     setActiveUltSweep({ ...sweep, id });
     setTimeout(() => {
       setActiveUltSweep((cur) => (cur?.id === id ? null : cur));
-    }, 380);
+    }, 720);
   }, []);
 
   const triggerImpactFeel = useCallback(
@@ -1248,7 +1278,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   );
 
   const triggerAnim = useCallback(
-    (which: 'pRecoil' | 'pHit' | 'pUlt' | 'partnerRecoil' | 'rHit' | 'rRecoil' | 'r2Recoil') => {
+    (which: 'pRecoil' | 'pHit' | 'pUlt' | 'partnerRecoil' | 'rHit' | 'rRecoil' | 'r2Recoil' | 'rUlt') => {
       const map = {
         pRecoil: [setPlayerRecoil, 200],
         pHit: [setPlayerHitAnim, 280],
@@ -1257,6 +1287,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         rHit: [setRivalHitAnim, 280],
         rRecoil: [setRivalRecoil, 200],
         r2Recoil: [setRival2Recoil, 200],
+        rUlt: [setRivalUltSweep, 550],
       } as const;
       const [setter, ms] = map[which];
       setter(true);
@@ -1265,26 +1296,115 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     []
   );
 
-  // Sync Adaptive 3-Layer BGM intensity & switch cleanly between battle and chill shop BGM
+  const triggerReadyCountdown = useCallback(() => {
+    readyTimersRef.current.forEach((id) => clearTimeout(id));
+    readyTimersRef.current = [];
+    const goLabel = lang === 'id' ? 'KETIK!' : 'TYPE!';
+    const steps: Array<{ delay: number; label: string | null; isFinal?: boolean }> = [
+      { delay: 0, label: '3', isFinal: false },
+      { delay: 520, label: '2', isFinal: false },
+      { delay: 1040, label: '1', isFinal: false },
+      { delay: 1560, label: goLabel, isFinal: true },
+      { delay: 2080, label: null },
+    ];
+    readyCountdownRef.current = '3';
+    setReadyCountdownText('3');
+    soundEngine.playCountdownTick(false);
+    steps.slice(1).forEach((step) => {
+      const tid = setTimeout(() => {
+        readyCountdownRef.current = step.label;
+        setReadyCountdownText(step.label);
+        if (step.label) {
+          soundEngine.playCountdownTick(Boolean(step.isFinal));
+        }
+      }, step.delay);
+      readyTimersRef.current.push(tid);
+    });
+  }, [lang]);
+
+  useEffect(() => {
+    triggerReadyCountdown();
+    return () => {
+      readyTimersRef.current.forEach((id) => clearTimeout(id));
+      readyTimersRef.current = [];
+      if (shopTransitionTimerRef.current) {
+        clearTimeout(shopTransitionTimerRef.current);
+        shopTransitionTimerRef.current = null;
+      }
+    };
+  }, [triggerReadyCountdown]);
+
+  // Subtle tick chimes on final 5..1 seconds during active combat
+  useEffect(() => {
+    if (
+      stageMode !== 'combat' ||
+      isBuyPhase ||
+      isPaused ||
+      Boolean(readyCountdownText) ||
+      Boolean(shopTransitionBanner)
+    ) {
+      return;
+    }
+    if (timeLeft >= 1 && timeLeft <= 5 && lastWarnBeepSecRef.current !== timeLeft) {
+      lastWarnBeepSecRef.current = timeLeft;
+      soundEngine.playCountdownTick(timeLeft === 1);
+    } else if (timeLeft > 5 || timeLeft <= 0) {
+      lastWarnBeepSecRef.current = null;
+    }
+  }, [isBuyPhase, isPaused, readyCountdownText, shopTransitionBanner, stageMode, timeLeft]);
+
+  // Sync Adaptive BGM intensity & switch cleanly across battle_kroco / battle_elite / battle_boss / shop
+  const battleBgmScene = useMemo(() => {
+    if (isBuyPhase || stageMode === 'stage_shop') return 'shop' as const;
+    const mainRatio = playerBlocks.main / Math.max(1, playerBlocks.mainMax);
+    if (activeBossBlind !== null || timeLeft <= 15 || mainRatio < 0.35) {
+      return 'battle_boss' as const;
+    }
+    if (mode === 'ranked_1v1' || phase >= 3 || activeStage % 3 === 2) {
+      return 'battle_elite' as const;
+    }
+    return 'battle_kroco' as const;
+  }, [
+    activeBossBlind,
+    activeStage,
+    isBuyPhase,
+    mode,
+    phase,
+    playerBlocks.main,
+    playerBlocks.mainMax,
+    stageMode,
+    timeLeft,
+  ]);
+
   useEffect(() => {
     const mainRatio = playerBlocks.main / Math.max(1, playerBlocks.mainMax);
-    const isClimax = timeLeft <= 15 || mainRatio < 0.35 || phase >= 4;
+    const isClimax = timeLeft <= 15 || mainRatio < 0.35 || phase >= 4 || activeBossBlind !== null;
     const intensity = isClimax
       ? 0.9
       : Math.min(0.75, 0.25 + overdrive / 220 + enemyPackets.length * 0.08);
     soundEngine.setBgmIntensity(intensity);
-  }, [enemyPackets.length, overdrive, phase, playerBlocks.main, playerBlocks.mainMax, timeLeft]);
+  }, [
+    activeBossBlind,
+    enemyPackets.length,
+    overdrive,
+    phase,
+    playerBlocks.main,
+    playerBlocks.mainMax,
+    timeLeft,
+  ]);
 
   useEffect(() => {
-    const inShop = isBuyPhase || stageMode === 'stage_shop';
     soundEngine.setBgmPaused(isPaused);
     if (!isPaused) {
-      soundEngine.startBgm(inShop ? 'shop' : 'battle', inShop ? 0.2 : 0.35);
+      soundEngine.startBgm(
+        battleBgmScene,
+        battleBgmScene === 'shop' ? 0.2 : battleBgmScene === 'battle_boss' ? 0.85 : 0.4
+      );
     }
     return () => {
       soundEngine.setBgmPaused(false);
     };
-  }, [isBuyPhase, isPaused, stageMode]);
+  }, [battleBgmScene, isPaused]);
 
   // Lamp Flicker Boss: dim stage every 7000ms for 1200ms while keeping word pills lit
   useEffect(() => {
@@ -1564,6 +1684,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         `${lang === 'id' ? 'TAHAP' : 'STAGE'} ${nextStage} · vs ${bannerTitle}`
       );
       setTimeout(() => setStageBannerText(null), 1500);
+      lastOpeningWaveKeyRef.current = '';
+      triggerReadyCountdown();
 
       onStageAdvance?.(nextStage, {
         cash: matchCashRef.current,
@@ -1589,6 +1711,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       mode,
       myLanTeam,
       onStageAdvance,
+      triggerReadyCountdown,
     ]
   );
 
@@ -1734,8 +1857,25 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         onStageProgress?.(stageNum);
       }
 
+      const willOpenShopAfterBanner =
+        !(
+          ((mode === 'solo_roguelike' || totalRounds === 0) && !won) ||
+          (isLan && lanMatchOverRef.current?.matchOver) ||
+          nextPWins >= matchWinLimits.winsNeeded ||
+          nextRWins >= matchWinLimits.winsNeeded ||
+          (totalRounds > 0 && stageNum >= matchWinLimits.maxRounds)
+        );
+
       stageModeRef.current = 'stage_clear_banner';
       setStageMode('stage_clear_banner');
+      if (willOpenShopAfterBanner) {
+        const shopMsg =
+          lang === 'id'
+            ? `🏆 TAHAP ${stageNum} SELESAI! BUKA BENGKEL...`
+            : `🏆 STAGE ${stageNum} CLEAR! OPENING WORKSHOP...`;
+        shopTransitionBannerRef.current = shopMsg;
+        setShopTransitionBanner(shopMsg);
+      }
       setStageBannerText(
         won
           ? lang === 'id'
@@ -1748,6 +1888,12 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
       setTimeout(() => {
         setStageBannerText(null);
+        shopTransitionBannerRef.current = null;
+        setShopTransitionBanner(null);
+        setEnemyPackets([]);
+        enemyPacketsRef.current = [];
+        setCounterShots([]);
+        counterShotsRef.current = [];
         if (mode === 'solo_roguelike' || totalRounds === 0) {
           if (!won) {
             onMatchFinish(nextHistory, false, activeContractsRef.current);
@@ -2224,9 +2370,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       const useR2 = is2v2 && (chosenLane === 'right' || Math.random() < 0.45);
       triggerAnim(useR2 ? 'r2Recoil' : 'rRecoil');
       flashKey(spec.word[0] || 'A', useR2 ? 'rival2' : 'rival');
+      emitRivalLaser(chosenLane, spec.kind === 'gold_keycap' ? '#F5C84C' : '#FF5559');
     },
     [
       effectiveSettings.allowDisruptions,
+      emitRivalLaser,
       flashKey,
       getUsedFirstLetters,
       is2v2,
@@ -2425,9 +2573,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     pushFloating,
   ]);
 
-  // Trigger 20s Hover Timed Buy Phase at the end of a 45s combat phase
+  // Trigger Seamless 1.1s Banner -> Timed Hover Buy Phase at the end of a combat phase
   const enterBuyPhase = useCallback(() => {
-    if (roundFinishedRef.current || isBuyPhaseRef.current) return;
+    if (roundFinishedRef.current || isBuyPhaseRef.current || shopTransitionBannerRef.current) {
+      return;
+    }
     const st = statsRef.current;
     const avgWpm =
       st.wpmSamples.length > 0
@@ -2478,12 +2628,33 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     p1LockedCenterWordRef.current = null;
     partnerTargetIdRef.current = null;
     setPartnerLiveTyping(null);
-    setEnemyPackets([]);
-    setCounterShots([]);
     setWaitingLanPhaseReady(false);
-    setBuySecondsLeft(effectiveSettings.buySeconds);
-    setIsBuyPhase(true);
-  }, [charBal.interestCap, deskmatMods.cashPerPhaseBonus, effectiveSettings.buySeconds]);
+    if (!isLan) {
+      setBuySecondsLeft(effectiveSettings.buySeconds);
+    }
+
+    const msg =
+      lang === 'id'
+        ? '⏱️ WAKTU HABIS! MENUJU BENGKEL...'
+        : '⏱️ TIME UP! OPENING WORKSHOP...';
+    shopTransitionBannerRef.current = msg;
+    setShopTransitionBanner(msg);
+
+    if (shopTransitionTimerRef.current) {
+      clearTimeout(shopTransitionTimerRef.current);
+    }
+    shopTransitionTimerRef.current = setTimeout(() => {
+      shopTransitionTimerRef.current = null;
+      shopTransitionBannerRef.current = null;
+      setShopTransitionBanner(null);
+      if (roundFinishedRef.current) return;
+      setEnemyPackets([]);
+      enemyPacketsRef.current = [];
+      setCounterShots([]);
+      counterShotsRef.current = [];
+      setIsBuyPhase(true);
+    }, 1100);
+  }, [charBal.interestCap, deskmatMods.cashPerPhaseBonus, effectiveSettings.buySeconds, isLan, lang]);
 
   const handleBuyPhaseRepairNow = useCallback(() => {
     const nextPb = {
@@ -2567,19 +2738,37 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       );
       setPhaseSummary(null);
       setIsBuyPhase(false);
+      triggerReadyCountdown();
     },
-    [charBal.maxFlushes, effectiveSettings.roundSeconds, isLan, rivalGuardCap]
+    [charBal.maxFlushes, effectiveSettings.roundSeconds, isLan, rivalGuardCap, triggerReadyCountdown]
   );
 
-  // Initial opening wave for solo/bot
+  // Initial opening wave for solo/bot (fires once Ready Countdown completes)
   useEffect(() => {
     if (isLan && hasHumanRival) return;
-    if (stageMode !== 'combat') return;
+    if (stageMode !== 'combat' || isBuyPhase || readyCountdownText !== null || shopTransitionBanner !== null) {
+      return;
+    }
+    const waveKey = `${activeStage}_${phase}`;
+    if (lastOpeningWaveKeyRef.current === waveKey) return;
+    lastOpeningWaveKeyRef.current = waveKey;
     const t = setTimeout(() => {
-      spawnEnemyPacket('standard', 'main');
-    }, 550);
+      if (!roundFinishedRef.current && !readyCountdownRef.current && !shopTransitionBannerRef.current) {
+        spawnEnemyPacket('standard', 'main');
+      }
+    }, 450);
     return () => clearTimeout(t);
-  }, [activeStage, hasHumanRival, isLan, spawnEnemyPacket, stageMode]);
+  }, [
+    activeStage,
+    hasHumanRival,
+    isBuyPhase,
+    isLan,
+    phase,
+    readyCountdownText,
+    shopTransitionBanner,
+    spawnEnemyPacket,
+    stageMode,
+  ]);
 
   // 1-second Combat & Timed Buy Phase Timer, Cooldowns, and Disruption Expiry
   useEffect(() => {
@@ -2606,7 +2795,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         return;
       }
 
-      if (roundFinishedRef.current) return;
+      if (roundFinishedRef.current || readyCountdownRef.current || shopTransitionBannerRef.current) {
+        return;
+      }
 
       setActiveDisruptions((prev) => {
         const filtered = prev.filter((d) => d.expiresAt > now);
@@ -2723,6 +2914,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         !isPausedRef.current &&
         !lanPausedRef.current &&
         !isBuyPhaseRef.current &&
+        !readyCountdownRef.current &&
+        !shopTransitionBannerRef.current &&
         stageModeRef.current === 'combat' &&
         !document.hidden &&
         nowPerf >= hitstopUntilRef.current
@@ -3090,6 +3283,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         roundFinishedRef.current ||
         isPausedRef.current ||
         isBuyPhaseRef.current ||
+        readyCountdownRef.current ||
+        shopTransitionBannerRef.current ||
         stageModeRef.current !== 'combat'
       ) {
         return;
@@ -3101,12 +3296,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       const nextOD = rivalOverdriveRef.current + JURUS_GAUGE.aiActionGain;
       if (nextOD >= 100) {
         setRivalOverdrive(0);
+        triggerAnim('rUlt');
         triggerSuperFlashBanner({
           casterTag: is2v2 ? '[RIVAL 1]' : '[RIVAL]',
           casterName: rivalProfile.name,
           signatureName: SIGNATURE_JURUS_NAMES[rivalChar.id][lang],
           teamColor: '#FF5559',
           variant: 'penguin_king',
+          team: 'rival',
         });
         triggerSweepOverlay({
           shape: rivalChar.shape,
@@ -3173,6 +3370,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         roundFinishedRef.current ||
         isPausedRef.current ||
         isBuyPhaseRef.current ||
+        readyCountdownRef.current ||
+        shopTransitionBannerRef.current ||
         stageModeRef.current !== 'combat'
       ) {
         return;
@@ -3299,11 +3498,16 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           isDuoNow || Date.now() < duoOverclockUntilRef.current
             ? JURUS_DAMAGE.duoOverclockMult
             : 1.0;
-        const ultDmg = Math.round(
+        const rawPartnerUltDmg = Math.round(
           JURUS_DAMAGE.minBase *
             Math.pow(JURUS_DAMAGE.stageGrowth, Math.max(0, activeStageRef.current - 1)) *
             effectiveDuoMult
         );
+        const partnerUltCap = Math.max(
+          45,
+          Math.round(rivalBlocksRef.current.mainMax * (effectiveDuoMult > 1 ? 0.48 : 0.4))
+        );
+        const ultDmg = Math.min(rawPartnerUltDmg, partnerUltCap);
         triggerSuperFlashBanner({
           casterTag: `[${ARENA_I18N[lang].partnerTag}]`,
           casterName: partnerName,
@@ -3311,6 +3515,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           teamColor: '#8CCF8A',
           variant: 'cat_happy',
           isDuo: isDuoNow,
+          team: 'player',
         });
         triggerSweepOverlay({
           shape: partnerChar.shape,
@@ -3529,6 +3734,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         );
         setPhaseSummary(null);
         setIsBuyPhase(false);
+        triggerReadyCountdown();
         return;
       }
       if (evt.type === 'START_ROUND') {
@@ -3659,6 +3865,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           teamColor: '#8CCF8A',
           variant: 'cat_happy',
           isDuo: isDuoNow,
+          team: 'player',
         });
         triggerSweepOverlay({
           shape: partnerChar.shape,
@@ -3718,13 +3925,16 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         rerollCollidingActionCards(upperWord);
         triggerAnim('rRecoil');
         flashKey(upperWord[0] || 'A', 'rival');
+        emitRivalLaser(evt.lane, evt.kind === 'gold_keycap' ? '#F5C84C' : '#FF5559');
         if (evt.kind === 'giant') {
+          triggerAnim('rUlt');
           triggerSuperFlashBanner({
             casterTag: is2v2 ? '[RIVAL 1]' : '[RIVAL]',
             casterName: rivalProfile.name,
             signatureName: SIGNATURE_JURUS_NAMES[rivalChar.id][lang],
             teamColor: '#FF5559',
             variant: 'penguin_king',
+            team: 'rival',
           });
           triggerSweepOverlay({
             shape: rivalChar.shape,
@@ -3847,6 +4057,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         setEnemyPackets((prev) => [...prev.slice(-8), packet]);
         rerollCollidingActionCards(upperWord);
         triggerAnim('rRecoil');
+        emitRivalLaser(lane, '#FF5559');
       } else if (evt.type === 'PARRY_TRIGGER') {
         if (!fromTeammate) {
           applyDamageToPlayerBlock('main', evt.reflectedDamage);
@@ -3868,6 +4079,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     checkAndTriggerDuoOverclock,
     effectiveSettings.allowDisruptions,
     effectiveSettings.roundSeconds,
+    emitRivalLaser,
     enterBuyPhase,
     finishRound,
     flashKey,
@@ -3888,6 +4100,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     rivalProfile.name,
     rivalSkin.id,
     triggerAnim,
+    triggerReadyCountdown,
     triggerSuperFlashBanner,
     triggerSweepOverlay,
   ]);
@@ -3990,14 +4203,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     setManualFocus(null);
     p1LockedCenterWordRef.current = null;
     triggerAnim('pUlt');
-    soundEngine.playParryRing();
-    soundEngine.playAttackLaunch(true);
-    if (
-      playerChar.shape === 'typewriter_vintage' ||
-      playerChar.shape === 'typewriter_mansion'
-    ) {
-      soundEngine.playCarriageDing();
-    }
+    soundEngine.playUltimateSfx(playerChar.shape);
 
     const isDuoNow = is2v2 ? checkAndTriggerDuoOverclock('P1') : false;
     if (is2v2 && mode === 'lan_2v2') {
@@ -4019,6 +4225,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       teamColor: '#57DCE0',
       variant: 'cat_cool',
       isDuo: isDuoNow,
+      team: 'player',
     });
     triggerSweepOverlay({
       shape: playerChar.shape,
@@ -4035,11 +4242,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       JURUS_DAMAGE.minBase *
         Math.pow(JURUS_DAMAGE.stageGrowth, Math.max(0, activeStageRef.current - 1))
     );
-    const ultDamage = Math.round(
+    const rawUltDamage = Math.round(
       Math.max(minFloor, JURUS_DAMAGE.mult * avgRecent) *
         duoMult *
         contractModsRef.current.jurusDmgMult
     );
+    const maxUltPct = duoMult > 1 ? 0.48 : 0.4;
+    const maxUltCap = Math.max(45, Math.round(rivalBlocksRef.current.mainMax * maxUltPct));
+    const ultDamage = Math.min(rawUltDamage, maxUltCap);
     statsRef.current.jurusUsed += 1;
 
     setTimeout(() => {
@@ -4103,7 +4313,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           : `ULTIMATE! Cleared ${cleared} packets & fired ${ultDamage} DMG!`,
         'player'
       );
-    }, 380);
+    }, 330);
   }, [
     catBlockedCard,
     checkAndTriggerDuoOverclock,
@@ -5393,7 +5603,16 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         return;
       }
 
-      if (roundFinishedRef.current || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (
+        roundFinishedRef.current ||
+        readyCountdownRef.current ||
+        shopTransitionBannerRef.current ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey
+      ) {
+        return;
+      }
 
       // TAB = Mid-battle Quickbuy Pinned Item
       if (e.key === 'Tab') {
@@ -5522,7 +5741,15 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       !roundFinishedRef.current &&
       !anyModalOpen(),
     onChar: (ch) => {
-      if (roundFinishedRef.current || isPausedRef.current || isBuyPhaseRef.current) return;
+      if (
+        roundFinishedRef.current ||
+        isPausedRef.current ||
+        isBuyPhaseRef.current ||
+        readyCountdownRef.current ||
+        shopTransitionBannerRef.current
+      ) {
+        return;
+      }
       flashKey(ch, 'player');
       if (isLan) {
         lanClient.send({ type: 'KEY_TAP', key: ch });
@@ -5654,6 +5881,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       lang={lang}
       is2v2={is2v2}
       playerShape={playerChar.shape}
+      rivalShape={rivalChar.shape}
       skin={skin}
       playerBlocks={playerBlocks}
       rivalBlocks={rivalBlocks}
@@ -5679,6 +5907,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       superFlashBanner={superFlashBanner}
       activeUltSweep={activeUltSweep}
       cleanSweepCallout={cleanSweepCallout}
+      timeLeft={timeLeft}
+      readyCountdownText={readyCountdownText}
+      shopTransitionBanner={shopTransitionBanner}
       stageContainerRef={stageContainerRef}
       packetNodeRefs={packetNodeRefs}
       shotNodeRefs={shotNodeRefs}
@@ -5928,6 +6159,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                     isRecoiling={playerRecoil}
                     isHit={playerHitAnim}
                     isUltSweeping={playerUltSweep}
+                    ultDirection="right"
                     compact
                     showBlockBars
                     lang={lang}
@@ -6129,6 +6361,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                     hpRatio={rivalTotalRatio}
                     isHit={rivalHitAnim}
                     isRecoiling={rivalRecoil}
+                    isUltSweeping={rivalUltSweep}
+                    ultDirection="left"
                     isRival
                     compact
                     showBlockBars

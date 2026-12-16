@@ -19,27 +19,27 @@ export const LEAGUE_PACKET_DMG_MULT: Record<LeagueId, number> = {
 };
 
 export const RIVAL_HP_BASE = {
-  side: 80,
-  main: 160,
+  side: 100,
+  main: 220,
   stageGrowth: 1.22,
   bossMult: 1.15,
   is2v2Mult: 1.25,
 } as const;
 
 export const PLAYER_HP_BASE = {
-  side1v1: 90,
-  main1v1: 180,
-  side2v2: 100,
-  main2v2: 320,
+  side1v1: 110,
+  main1v1: 240,
+  side2v2: 120,
+  main2v2: 360,
   stageGrowth: 1.15,
 } as const;
 
 export const PACKET_BASE_DAMAGE: Record<SiegePacketKind, number> = {
-  standard: 22,
-  rush: 16,
-  jammer: 18,
-  doubleshot: 28,
-  giant: 38,
+  standard: 18,
+  rush: 14,
+  jammer: 15,
+  doubleshot: 22,
+  giant: 30,
   gold_keycap: 0,
 };
 
@@ -80,10 +80,10 @@ export const SIGNATURE_JURUS_NAMES: Record<KeyboardCharacterId, Record<Language,
 
 export const JURUS_DAMAGE = {
   avgCount: 5,
-  mult: 3,
-  minBase: 60,
+  mult: 2.0,
+  minBase: 45,
   stageGrowth: 1.18,
-  guardBreak: 1.5,
+  guardBreak: 1.35,
   duoOverclockMult: 1.25,
 } as const;
 

@@ -681,7 +681,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
     <div className={`${isTimedOverlay ? '' : `min-h-screen w-full ${backgroundCssClass}`} relative`}>
       {/* Floating Hover Modal Overlay over Arena Deskmat */}
       <div className="fixed inset-0 z-40 bg-[#101018]/80 backdrop-blur-sm overflow-y-auto px-2 py-2 sm:px-6 sm:py-6 flex items-start justify-center">
-        <div className="w-full max-w-[1060px] rounded-2xl border-[3px] border-[#181822] bg-[#242432] p-2.5 sm:p-5 keeb-shadow-lg space-y-3 sm:space-y-4 my-auto">
+        <div className="animate-shop-enter w-full max-w-[1060px] rounded-2xl border-[3px] border-[#181822] bg-[#242432] p-2.5 sm:p-5 keeb-shadow-lg space-y-3 sm:space-y-4 my-auto">
           {/* Header Summary Banner (Sticky top on mobile) */}
           <div className="sticky top-0 z-30 md:static rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#20202C] p-2.5 sm:p-5 keeb-shadow flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4">
           <div className="min-w-0">

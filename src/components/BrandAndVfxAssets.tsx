@@ -104,51 +104,66 @@ export const MascotPixel: React.FC<{
 export const ProjectilePixelArt: React.FC<{
   shape: ProjectileShapeInput;
   color?: string;
-}> = ({ shape, color = '#57DCE0' }) => {
+  direction?: 'right' | 'left';
+}> = ({ shape, color = '#57DCE0', direction = 'right' }) => {
+  const wrapClass = `inline-flex items-center justify-center shrink-0 ${
+    direction === 'left' ? 'scale-x-[-1]' : ''
+  }`;
+
   // Proyektil unik mengikuti bentuk keyboard pengirimnya!
   if (shape === 'antique_1910' || shape === 'typewriter_mansion') {
     return (
-      <svg width="26" height="20" viewBox="0 0 16 12" shapeRendering="crispEdges">
-        <rect x="2" y="3" width="10" height="6" fill="#181822" />
-        <rect x="3" y="4" width="8" height="4" fill="#D4A838" />
-        <rect x="11" y="4" width="3" height="4" fill="#111111" />
-      </svg>
+      <span className={wrapClass} aria-hidden="true">
+        <svg width="26" height="20" viewBox="0 0 16 12" shapeRendering="crispEdges">
+          <rect x="2" y="3" width="10" height="6" fill="#181822" />
+          <rect x="3" y="4" width="8" height="4" fill="#D4A838" />
+          <rect x="11" y="4" width="3" height="4" fill="#111111" />
+        </svg>
+      </span>
     );
   }
   if (shape === 'retro_1985' || shape === 'typewriter_vintage') {
     return (
-      <svg width="24" height="20" viewBox="0 0 14 12" shapeRendering="crispEdges">
-        <rect x="2" y="2" width="8" height="8" fill="#FFFFFF" stroke="#181822" strokeWidth="1" />
-        <rect x="4" y="4" width="4" height="2" fill="#E12D39" />
-        <rect x="10" y="5" width="3" height="2" fill="#181822" />
-      </svg>
+      <span className={wrapClass} aria-hidden="true">
+        <svg width="24" height="20" viewBox="0 0 14 12" shapeRendering="crispEdges">
+          <rect x="2" y="2" width="8" height="8" fill="#FFFFFF" stroke="#181822" strokeWidth="1" />
+          <rect x="4" y="4" width="4" height="2" fill="#E12D39" />
+          <rect x="10" y="5" width="3" height="2" fill="#181822" />
+        </svg>
+      </span>
     );
   }
   if (shape === 'maltron_3d') {
     return (
-      <svg width="22" height="22" viewBox="0 0 12 12" shapeRendering="crispEdges">
-        <rect x="2" y="2" width="8" height="8" fill="#181822" />
-        <rect x="3" y="3" width="6" height="6" fill="#525866" />
-        <rect x="4" y="4" width="2" height="2" fill="#F4EBDD" />
-      </svg>
+      <span className={wrapClass} aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 12 12" shapeRendering="crispEdges">
+          <rect x="2" y="2" width="8" height="8" fill="#181822" />
+          <rect x="3" y="3" width="6" height="6" fill="#525866" />
+          <rect x="4" y="4" width="2" height="2" fill="#F4EBDD" />
+        </svg>
+      </span>
     );
   }
   if (shape === 'calc_2005' || shape === 'calculator') {
     return (
-      <svg width="26" height="18" viewBox="0 0 16 10" shapeRendering="crispEdges">
-        <rect x="1" y="1" width="14" height="8" fill="#F4EBDD" stroke="#181822" strokeWidth="1" />
-        <rect x="3" y="3" width="10" height="1" fill="#181822" />
-        <rect x="3" y="5" width="7" height="1" fill="#8CCF8A" />
-      </svg>
+      <span className={wrapClass} aria-hidden="true">
+        <svg width="26" height="18" viewBox="0 0 16 10" shapeRendering="crispEdges">
+          <rect x="1" y="1" width="14" height="8" fill="#F4EBDD" stroke="#181822" strokeWidth="1" />
+          <rect x="3" y="3" width="10" height="1" fill="#181822" />
+          <rect x="3" y="5" width="7" height="1" fill="#8CCF8A" />
+        </svg>
+      </span>
     );
   }
   // Gaming 65 OLED, Ergo Wave, True Split -> Peluru Laser/Panah Pixel
   return (
-    <svg width="28" height="18" viewBox="0 0 16 10" shapeRendering="crispEdges">
-      <rect x="1" y="3" width="11" height="4" fill="#181822" />
-      <rect x="2" y="4" width="9" height="2" fill={color} />
-      <rect x="11" y="2" width="4" height="6" fill="#F5C84C" />
-    </svg>
+    <span className={wrapClass} aria-hidden="true">
+      <svg width="28" height="18" viewBox="0 0 16 10" shapeRendering="crispEdges">
+        <rect x="1" y="3" width="11" height="4" fill="#181822" />
+        <rect x="2" y="4" width="9" height="2" fill={color} />
+        <rect x="11" y="2" width="4" height="6" fill="#F5C84C" />
+      </svg>
+    </span>
   );
 };
 

@@ -29,6 +29,7 @@ interface BattleTrackStageProps {
   lang: Language;
   is2v2: boolean;
   playerShape: KeyboardShapeId;
+  rivalShape?: KeyboardShapeId;
   skin: KeyboardSkin;
   playerBlocks: KeyboardBlocksHp;
   rivalBlocks: KeyboardBlocksHp;
@@ -54,6 +55,9 @@ interface BattleTrackStageProps {
   superFlashBanner?: SuperFlashBannerData | null;
   activeUltSweep?: ActiveUltSweepBeam | null;
   cleanSweepCallout?: string | null;
+  timeLeft?: number;
+  readyCountdownText?: string | null;
+  shopTransitionBanner?: string | null;
   stageContainerRef: React.RefObject<HTMLDivElement | null>;
   packetNodeRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
   shotNodeRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
@@ -103,6 +107,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
   lang,
   is2v2,
   playerShape,
+  rivalShape = 'oled_65',
   skin,
   playerBlocks,
   rivalBlocks,
@@ -128,6 +133,9 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
   superFlashBanner = null,
   activeUltSweep = null,
   cleanSweepCallout = null,
+  timeLeft,
+  readyCountdownText = null,
+  shopTransitionBanner = null,
   stageContainerRef,
   packetNodeRefs,
   shotNodeRefs,
@@ -329,9 +337,90 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
         </svg>
       )}
 
-      {stageBannerText && (
+      {stageBannerText && !shopTransitionBanner && (
         <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-40 rounded-xl border-2 border-[#181822] bg-[#F5C84C] px-4 py-1.5 font-pixel text-xs text-[#181822] keeb-shadow animate-bounce">
           {stageBannerText}
+        </div>
+      )}
+
+      {/* Slim Shrinking End-of-Timer Warning Strip (<= 10s) */}
+      {typeof timeLeft === 'number' &&
+        timeLeft <= 10 &&
+        timeLeft >= 1 &&
+        !readyCountdownText &&
+        !shopTransitionBanner && (
+          <div className="pointer-events-none shrink-0 relative overflow-hidden rounded-lg border-2 border-[#181822] bg-[#1D1418] px-2.5 py-0.5 flex items-center justify-between gap-2 z-30">
+            <div
+              className="absolute inset-y-0 left-0 transition-[width] duration-700 ease-linear opacity-35"
+              style={{
+                width: `${Math.max(0, Math.min(100, (timeLeft / 10) * 100))}%`,
+                backgroundColor: timeLeft <= 5 ? '#FF5559' : '#F5C84C',
+              }}
+            />
+            <span
+              className={`relative z-10 font-pixel text-[8px] sm:text-[9px] tracking-wide ${
+                timeLeft <= 5 ? 'text-[#FF5559] animate-pulse' : 'text-[#F5C84C]'
+              }`}
+            >
+              {lang === 'id' ? '⏱️ 10 DETIK TERAKHIR!' : '⏱️ FINAL 10 SECONDS!'}
+            </span>
+            <span
+              className={`relative z-10 font-pixel text-[9px] sm:text-[10px] tabular-nums ${
+                timeLeft <= 5 ? 'text-white' : 'text-[#F5C84C]'
+              }`}
+            >
+              {timeLeft}s
+            </span>
+          </div>
+        )}
+
+      {/* Large Translucent Watermark Countdown (5..1) Behind Packet Cards */}
+      {typeof timeLeft === 'number' &&
+        timeLeft <= 5 &&
+        timeLeft >= 1 &&
+        !readyCountdownText &&
+        !shopTransitionBanner && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+          >
+            <span
+              key={`wm_${timeLeft}`}
+              className="font-pixel text-[76px] sm:text-[112px] text-[#FF5559] opacity-25 select-none animate-pulse drop-shadow-[0_4px_0_#181822]"
+            >
+              {timeLeft}
+            </span>
+          </div>
+        )}
+
+      {/* Seamless Shop Transition Overlay Banner */}
+      {shopTransitionBanner && (
+        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-[#0C0E16]/45 backdrop-blur-[1px] px-3">
+          <div className="animate-shop-enter rounded-2xl border-[3px] border-[#F5C84C] bg-[#161925]/95 px-5 py-3 text-center shadow-[0_0_26px_rgba(245,200,76,0.45),4px_4px_0_#181822]">
+            <div className="font-pixel text-xs sm:text-sm text-[#F5C84C] tracking-wide">
+              {shopTransitionBanner}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stage / Phase Entry Ready Countdown (3.. 2.. 1.. KETIK!) */}
+      {readyCountdownText && (
+        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-[#0B0D14]/35 px-3">
+          <div
+            key={`rc_${readyCountdownText}`}
+            className={`animate-shop-enter rounded-2xl border-[3px] border-[#181822] px-6 py-3 keeb-shadow-lg text-center ${
+              readyCountdownText === 'KETIK!' || readyCountdownText === 'TYPE!'
+                ? 'bg-[#8CCF8A] text-[#181822]'
+                : 'bg-[#161925]/95 text-[#57DCE0]'
+            }`}
+          >
+            <div className="font-pixel text-2xl sm:text-4xl tracking-wider">
+              {readyCountdownText === 'KETIK!' || readyCountdownText === 'TYPE!'
+                ? `⚡ ${readyCountdownText}`
+                : readyCountdownText}
+            </div>
+          </div>
         </div>
       )}
 
@@ -372,17 +461,20 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                 )}
               </div>
               <div
-                className="font-pixel text-xs sm:text-sm tracking-wide mt-0.5 truncate"
+                className="font-pixel text-xs sm:text-sm tracking-wide mt-0.5 flex items-center gap-2 min-w-0"
                 style={{ color: superFlashBanner.isDuo ? '#F5C84C' : superFlashBanner.teamColor }}
               >
-                ⚡ {superFlashBanner.signatureName}
+                <span className="truncate">⚡ {superFlashBanner.signatureName}</span>
+                <span className="ml-auto shrink-0 text-[10px] sm:text-xs opacity-95">
+                  {superFlashBanner.team === 'rival' ? '◄◄◄' : '►►►'}
+                </span>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* 380ms Two-Stage Custom Character x Skin Beam Sweep Overlay */}
+      {/* 720ms 60fps Canvas Character x Skin Ultimate VFX Overlay */}
       <UltimateVfxOverlay beam={activeUltSweep} lang={lang} />
 
       {/* SAPU BERSIH! Callout after 380ms sweep */}
@@ -733,7 +825,9 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                         willChange: 'transform',
                         transform: outerTransformStr,
                       }}
-                      className="absolute z-20"
+                      className={`absolute z-20 transition-opacity duration-500 ${
+                        shopTransitionBanner ? 'opacity-0' : 'opacity-100'
+                      }`}
                     >
                       <div
                         className={`min-h-[40px] sm:min-h-[56px] px-2 sm:px-3 py-1 sm:py-1.5 gap-1.5 sm:gap-2.5 rounded-lg sm:rounded-xl border-2 sm:border-[3px] flex items-center shadow-lg transition-transform duration-75 ${
@@ -769,6 +863,16 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                             {pkt.lockedBy ? `[${pkt.lockedBy}]` : `[${pkt.claimedByName}]`}
                           </span>
                         ) : null}
+
+                        {!isGold && (
+                          <div className="hidden sm:flex items-center shrink-0">
+                            <ProjectilePixelArt
+                              shape={rivalShape}
+                              color={isDoubleshot ? '#A98BEF' : '#FF5559'}
+                              direction="left"
+                            />
+                          </div>
+                        )}
 
                         <span
                           className={`w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg border sm:border-2 border-[#181822] flex items-center justify-center shrink-0 ${
@@ -816,6 +920,29 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                         >
                           {isGold ? '+$3' : `${pkt.damage}`}
                         </span>
+
+                        {!isGold && (
+                          <div
+                            aria-hidden="true"
+                            className="flex items-center gap-0.5 -mr-1 shrink-0"
+                          >
+                            <span
+                              className="h-2 w-3 sm:w-4 rounded-full opacity-90 shadow-[0_0_8px_currentColor]"
+                              style={{
+                                backgroundColor: isDoubleshot ? '#A98BEF' : '#FF5559',
+                                color: isDoubleshot ? '#A98BEF' : '#FF5559',
+                              }}
+                            />
+                            <span
+                              className="h-1.5 w-2 sm:w-3 rounded-full opacity-60"
+                              style={{ backgroundColor: isDoubleshot ? '#A98BEF' : '#FF5559' }}
+                            />
+                            <span
+                              className="h-1 w-1.5 sm:w-2 rounded-full opacity-35"
+                              style={{ backgroundColor: isDoubleshot ? '#A98BEF' : '#FF5559' }}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   );

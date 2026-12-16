@@ -1,344 +1,1194 @@
-import React from 'react';
-import { Language } from '../../types/game';
+import React, { useEffect, useRef } from 'react';
+import { KeyboardShapeId, Language, SkinId } from '../../types/game';
 import { ActiveUltSweepBeam } from './arenaTypes';
 
 interface UltimateVfxOverlayProps {
   beam: ActiveUltSweepBeam | null;
-  lang: Language;
+  lang?: Language;
 }
 
-export const UltimateVfxOverlay: React.FC<UltimateVfxOverlayProps> = ({ beam, lang }) => {
-  const uid = React.useId();
-  if (!beam) return null;
+const DURATION_MS = 720;
 
-  const { shape, skinId, color, isDuo, id } = beam;
-  const gridPatternId = `ultGridCyan-${uid}`;
+interface Palette {
+  primary: string;
+  secondary: string;
+  core: string;
+  dark: string;
+  glow: string;
+}
 
-  const renderSkinSignatureArt = () => {
-    switch (skinId) {
-      // ── 65% OLED ──────────────────────────────────────────────────────────
-      case 'cyberpunk_neon':
-        return (
-          <g>
-            <rect x="0" y="0" width="600" height="260" fill={`url(#${gridPatternId})`} opacity="0.55" />
-            <line x1="0" y1="54" x2="600" y2="54" stroke="#57DCE0" strokeWidth="10" strokeOpacity="0.9" />
-            <line x1="0" y1="130" x2="600" y2="130" stroke="#FFFFFF" strokeWidth="18" strokeOpacity="0.95" />
-            <line x1="0" y1="206" x2="600" y2="206" stroke="#FF588C" strokeWidth="10" strokeOpacity="0.9" />
-            <polygon points="180,130 225,92 270,130 225,168" fill="none" stroke="#57DCE0" strokeWidth="4" />
-            <polygon points="330,130 375,92 420,130 375,168" fill="none" stroke="#FF588C" strokeWidth="4" />
-          </g>
-        );
-      case 'keychron_88':
-        return (
-          <g>
-            <line x1="0" y1="68" x2="600" y2="68" stroke="#FF6B35" strokeWidth="16" strokeOpacity="0.9" />
-            <line x1="0" y1="130" x2="600" y2="130" stroke="#F4EBDD" strokeWidth="14" strokeOpacity="0.95" />
-            <line x1="0" y1="192" x2="600" y2="192" stroke="#FF6B35" strokeWidth="16" strokeOpacity="0.9" />
-            {[90, 170, 250, 330, 410, 490].map((kx) => (
-              <rect
-                key={kx}
-                x={kx}
-                y={108}
-                width={38}
-                height={44}
-                rx={7}
-                fill={kx % 160 === 90 ? '#FF6B35' : '#262938'}
-                stroke="#181822"
-                strokeWidth={3}
-              />
-            ))}
-          </g>
-        );
-      case 'oled_aurora':
-        return (
-          <g>
-            <path
-              d="M -20 155 Q 110 40 260 125 T 620 100"
-              fill="none"
-              stroke="#FF70A6"
-              strokeWidth="28"
-              strokeOpacity="0.88"
-            />
-            <path
-              d="M -20 110 Q 150 215 320 130 T 620 155"
-              fill="none"
-              stroke="#57DCE0"
-              strokeWidth="18"
-              strokeOpacity="0.88"
-            />
-            {[110, 210, 310, 420, 510].map((bx, i) => (
-              <circle
-                key={bx}
-                cx={bx}
-                cy={i % 2 === 0 ? 84 : 178}
-                r={14 + (i % 3) * 5}
-                fill={i % 2 === 0 ? '#FF91B5' : '#57DCE0'}
-                fillOpacity="0.72"
-                stroke="#FFFFFF"
-                strokeWidth="2.5"
-              />
-            ))}
-          </g>
-        );
+function getSkinPalette(skinId: SkinId, fallbackColor: string): Palette {
+  switch (skinId) {
+    // 65% OLED
+    case 'cyberpunk_neon':
+      return {
+        primary: '#57DCE0',
+        secondary: '#FF588C',
+        core: '#FFFFFF',
+        dark: '#141B29',
+        glow: 'rgba(87, 220, 224, 0.65)',
+      };
+    case 'keychron_88':
+      return {
+        primary: '#FF6B35',
+        secondary: '#F4EBDD',
+        core: '#FFF7EA',
+        dark: '#232635',
+        glow: 'rgba(255, 107, 53, 0.65)',
+      };
+    case 'oled_aurora':
+      return {
+        primary: '#FF70A6',
+        secondary: '#57DCE0',
+        core: '#FFFFFF',
+        dark: '#191828',
+        glow: 'rgba(255, 112, 166, 0.65)',
+      };
 
-      // ── TRUE SPLIT RGB ────────────────────────────────────────────────────
-      case 'industrial_metal':
-        return (
-          <g>
-            <line x1="-20" y1="20" x2="620" y2="240" stroke="#A6B0C2" strokeWidth="24" strokeOpacity="0.88" />
-            <line x1="-20" y1="240" x2="620" y2="20" stroke="#F5C84C" strokeWidth="20" strokeOpacity="0.88" />
-            <circle cx="300" cy="130" r="46" fill="#2A303E" stroke="#E2E8F0" strokeWidth="6" strokeDasharray="12 6" />
-            {[140, 220, 380, 460].map((rx) => (
-              <circle key={rx} cx={rx} cy={130} r="6" fill="#F5C84C" stroke="#181822" strokeWidth="2" />
-            ))}
-          </g>
-        );
-      case 'warnet_2008':
-        return (
-          <g>
-            <rect x="0" y="0" width="600" height="260" fill="rgba(16, 48, 28, 0.35)" />
-            {[42, 86, 130, 174, 218].map((sy, idx) => (
-              <line
-                key={sy}
-                x1="0"
-                y1={sy}
-                x2="600"
-                y2={sy}
-                stroke={idx === 2 ? '#8CCF8A' : '#39FF7A'}
-                strokeWidth={idx === 2 ? 18 : 6}
-                strokeDasharray={idx === 2 ? undefined : '16 8'}
-                strokeOpacity="0.88"
-              />
-            ))}
-            <text
-              x="300"
-              y="138"
-              textAnchor="middle"
-              fill="#FFFFFF"
-              fontSize="24"
-              fontWeight="900"
-              fontFamily="'JetBrains Mono', monospace"
-            >
-              {lang === 'id' ? 'BILLING OVERCLOCK!' : 'CYBER OVERCLOCK!'}
-            </text>
-          </g>
-        );
-      case 'split_glacier':
-        return (
-          <g>
-            <line x1="0" y1="15" x2="600" y2="245" stroke="#FF588C" strokeWidth="22" strokeOpacity="0.9" />
-            <line x1="0" y1="245" x2="600" y2="15" stroke="#57DCE0" strokeWidth="22" strokeOpacity="0.9" />
-            <polygon points="300,66 346,130 300,194 254,130" fill="#FFFFFF" fillOpacity="0.22" stroke="#FF588C" strokeWidth="5" />
-          </g>
-        );
+    // TRUE SPLIT
+    case 'industrial_metal':
+      return {
+        primary: '#F5C84C',
+        secondary: '#A6B0C2',
+        core: '#FFF6D6',
+        dark: '#252A36',
+        glow: 'rgba(245, 200, 76, 0.65)',
+      };
+    case 'warnet_2008':
+      return {
+        primary: '#39FF7A',
+        secondary: '#8CCF8A',
+        core: '#E8FFF0',
+        dark: '#0E2818',
+        glow: 'rgba(57, 255, 122, 0.65)',
+      };
+    case 'split_glacier':
+      return {
+        primary: '#57DCE0',
+        secondary: '#FF588C',
+        core: '#FFFFFF',
+        dark: '#182436',
+        glow: 'rgba(87, 220, 224, 0.65)',
+      };
 
-      // ── ERGO WAVE ─────────────────────────────────────────────────────────
-      case 'sakura_pastel':
-        return (
-          <g>
-            <path d="M 0 130 Q 150 28 300 130 T 600 130" fill="none" stroke="#FF91B5" strokeWidth="24" strokeOpacity="0.88" />
-            <path d="M 0 130 Q 150 232 300 130 T 600 130" fill="none" stroke="#FFE2EC" strokeWidth="10" strokeOpacity="0.9" />
-            {[80, 165, 250, 350, 445, 530].map((px, idx) => (
-              <ellipse
-                key={px}
-                cx={px}
-                cy={idx % 2 === 0 ? 74 : 184}
-                rx="13"
-                ry="7"
-                transform={`rotate(${idx * 28} ${px} ${idx % 2 === 0 ? 74 : 184})`}
-                fill="#FFB6D0"
-                stroke="#FFFFFF"
-                strokeWidth="2"
-              />
-            ))}
-          </g>
-        );
-      case 'bubblegum':
-        return (
-          <g>
-            <path d="M 0 130 Q 150 24 300 130 T 600 130" fill="none" stroke="#FF70A6" strokeWidth="28" strokeOpacity="0.9" />
-            <path d="M 0 130 Q 150 236 300 130 T 600 130" fill="none" stroke="#57DCE0" strokeWidth="14" strokeOpacity="0.9" />
-            <circle cx="190" cy="130" r="24" fill="#FF70A6" fillOpacity="0.55" stroke="#FFFFFF" strokeWidth="3" />
-            <circle cx="410" cy="130" r="28" fill="#57DCE0" fillOpacity="0.55" stroke="#FFFFFF" strokeWidth="3" />
-          </g>
-        );
-      case 'ergo_botanical':
-        return (
-          <g>
-            <path d="M 0 135 Q 155 34 305 135 T 600 135" fill="none" stroke="#5CE0A4" strokeWidth="24" strokeOpacity="0.88" />
-            <path d="M 0 125 Q 155 224 305 125 T 600 125" fill="none" stroke="#8CCF8A" strokeWidth="12" strokeOpacity="0.9" />
-            {[110, 230, 360, 490].map((lx, idx) => (
-              <path
-                key={lx}
-                d={`M ${lx} ${idx % 2 === 0 ? 86 : 174} Q ${lx + 18} ${idx % 2 === 0 ? 64 : 196} ${lx + 34} ${idx % 2 === 0 ? 86 : 174} Q ${lx + 18} ${idx % 2 === 0 ? 104 : 154} ${lx} ${idx % 2 === 0 ? 86 : 174} Z`}
-                fill="#A6F7C7"
-                stroke="#18422C"
-                strokeWidth="2"
-              />
-            ))}
-          </g>
-        );
+    // ERGO WAVE
+    case 'sakura_pastel':
+      return {
+        primary: '#FF91B5',
+        secondary: '#FFE2EC',
+        core: '#FFFFFF',
+        dark: '#3B2230',
+        glow: 'rgba(255, 145, 181, 0.65)',
+      };
+    case 'bubblegum':
+      return {
+        primary: '#FF70A6',
+        secondary: '#57DCE0',
+        core: '#FFFFFF',
+        dark: '#2A1D36',
+        glow: 'rgba(255, 112, 166, 0.65)',
+      };
+    case 'ergo_botanical':
+      return {
+        primary: '#5CE0A4',
+        secondary: '#8CCF8A',
+        core: '#E8FFF3',
+        dark: '#143324',
+        glow: 'rgba(92, 224, 164, 0.65)',
+      };
 
-      // ── MALTRON 3D ────────────────────────────────────────────────────────
-      case 'gold_edition':
-        return (
-          <g className="animate-trackball-spin" style={{ transformOrigin: '300px 130px' }}>
-            <circle cx="300" cy="130" r="68" fill="#F5C84C" fillOpacity="0.88" stroke="#FFFFFF" strokeWidth="6" />
-            <circle cx="300" cy="130" r="90" fill="none" stroke="#F5C84C" strokeWidth="4" strokeDasharray="16 10" />
-            <path d="M 244 106 Q 300 142 356 106" fill="none" stroke="#181822" strokeWidth="6" />
-            <path d="M 248 156 Q 300 118 352 156" fill="none" stroke="#181822" strokeWidth="6" />
-          </g>
-        );
-      case 'noir_keeb':
-        return (
-          <g className="animate-trackball-spin" style={{ transformOrigin: '300px 130px' }}>
-            <circle cx="300" cy="130" r="66" fill="#181B26" stroke="#A98BEF" strokeWidth="6" />
-            <polygon points="300,48 368,130 300,212 232,130" fill="none" stroke="#FFFFFF" strokeWidth="4" />
-            <circle cx="300" cy="130" r="24" fill="#A98BEF" fillOpacity="0.7" />
-          </g>
-        );
-      case 'maltron_emerald':
-        return (
-          <g className="animate-trackball-spin" style={{ transformOrigin: '300px 130px' }}>
-            <circle cx="300" cy="130" r="64" fill="#183A31" fillOpacity="0.92" stroke="#5CE0A4" strokeWidth="6" />
-            <path d="M 235 130 L 270 130 L 285 92 L 308 168 L 325 130 L 365 130" fill="none" stroke="#5CE0A4" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-          </g>
-        );
+    // MALTRON 3D
+    case 'gold_edition':
+      return {
+        primary: '#F5C84C',
+        secondary: '#FFF0A8',
+        core: '#FFFFFF',
+        dark: '#2A2110',
+        glow: 'rgba(245, 200, 76, 0.7)',
+      };
+    case 'noir_keeb':
+      return {
+        primary: '#A98BEF',
+        secondary: '#E2D8FF',
+        core: '#FFFFFF',
+        dark: '#141622',
+        glow: 'rgba(169, 139, 239, 0.65)',
+      };
+    case 'maltron_emerald':
+      return {
+        primary: '#5CE0A4',
+        secondary: '#57DCE0',
+        core: '#E8FFF7',
+        dark: '#102C24',
+        glow: 'rgba(92, 224, 164, 0.65)',
+      };
 
-      // ── 1985 TYPEWRITER ───────────────────────────────────────────────────
-      case 'ibm_model_m':
-        return (
-          <g>
-            <rect x="24" y="64" width="552" height="132" rx="10" fill="#DDE2DC" fillOpacity="0.25" stroke="#F5C84C" strokeWidth="4" />
-            <path d="M 44 130 L 110 92 L 176 168 L 242 92 L 308 168 L 374 92 L 440 168 L 506 92 L 556 130" fill="none" stroke="#FFFFFF" strokeWidth="8" strokeLinejoin="round" />
-            <text x="300" y="138" textAnchor="middle" fill="#F5C84C" fontSize="26" fontWeight="900">
-              BUCKLING ★ SPRING!
-            </text>
-          </g>
-        );
-      case 'retro_beige':
-        return (
-          <g>
-            <rect x="34" y="56" width="532" height="148" rx="8" fill="#F4EBDD" fillOpacity="0.26" stroke="#FF9159" strokeWidth="4" />
-            <line x1="48" y1="100" x2="552" y2="100" stroke="#181822" strokeWidth="8" strokeDasharray="18 10" />
-            <line x1="48" y1="160" x2="552" y2="160" stroke="#FF9159" strokeWidth="10" />
-            <text x="300" y="138" textAnchor="middle" fill="#F4EBDD" fontSize="25" fontWeight="900">
-              TING! ★ CARRIAGE
-            </text>
-          </g>
-        );
-      case 'vintage_cobalt_1985':
-        return (
-          <g>
-            <rect x="30" y="60" width="540" height="140" rx="10" fill="#1E1820" fillOpacity="0.45" stroke="#FF5559" strokeWidth="4" />
-            <line x1="36" y1="102" x2="564" y2="102" stroke="#FF5559" strokeWidth="16" strokeOpacity="0.92" />
-            <line x1="36" y1="158" x2="564" y2="158" stroke="#111118" strokeWidth="14" strokeOpacity="0.95" />
-            <text x="300" y="138" textAnchor="middle" fill="#FFFFFF" fontSize="26" fontWeight="900">
-              CRIMSON ★ STRIKE
-            </text>
-          </g>
-        );
+    // 1985 TYPEWRITER
+    case 'ibm_model_m':
+      return {
+        primary: '#57DCE0',
+        secondary: '#DDE2DC',
+        core: '#FFFFFF',
+        dark: '#2A3038',
+        glow: 'rgba(87, 220, 224, 0.6)',
+      };
+    case 'retro_beige':
+      return {
+        primary: '#FF9159',
+        secondary: '#F4EBDD',
+        core: '#FFF8ED',
+        dark: '#342A22',
+        glow: 'rgba(255, 145, 89, 0.6)',
+      };
+    case 'vintage_cobalt_1985':
+      return {
+        primary: '#FF5559',
+        secondary: '#4E7BFF',
+        core: '#FFFFFF',
+        dark: '#161B2E',
+        glow: 'rgba(255, 85, 89, 0.65)',
+      };
 
-      // ── 1910 ANTIQUE TYPEWRITER ───────────────────────────────────────────
-      case 'save_room_typewriter':
-        return (
-          <g className="animate-ult-stamp">
-            <rect x="36" y="56" width="528" height="148" rx="14" fill="#3B1119" fillOpacity="0.48" stroke="#F5C84C" strokeWidth="5" />
-            <circle cx="300" cy="130" r="54" fill="#9E2432" stroke="#F5C84C" strokeWidth="5" />
-            <text x="300" y="138" textAnchor="middle" fill="#F5C84C" fontSize="24" fontWeight="900">
-              INK RIBBON SEAL
-            </text>
-          </g>
-        );
-      case 'mansion_ivory_brass':
-        return (
-          <g>
-            <circle cx="195" cy="130" r="50" fill="none" stroke="#F5C84C" strokeWidth="10" strokeDasharray="16 8" />
-            <circle cx="405" cy="130" r="50" fill="none" stroke="#F5C84C" strokeWidth="10" strokeDasharray="16 8" />
-            <rect x="70" y="96" width="460" height="68" rx="10" fill="#F4EBDD" fillOpacity="0.24" stroke="#F5C84C" strokeWidth="4" />
-            <text x="300" y="138" textAnchor="middle" fill="#F5C84C" fontSize="25" fontWeight="900">
-              ROYAL ★ CLOCKWORK
-            </text>
-          </g>
-        );
-      case 'mansion_mahogany_1910':
-        return (
-          <g>
-            <rect x="28" y="58" width="544" height="144" rx="14" fill="#181214" fillOpacity="0.6" stroke="#F5C84C" strokeWidth="4" />
-            <path d="M 48 82 Q 160 130 48 178 M 552 82 Q 440 130 552 178" fill="none" stroke="#F5C84C" strokeWidth="6" />
-            <text x="300" y="138" textAnchor="middle" fill="#F5C84C" fontSize="26" fontWeight="900">
-              OBSIDIAN ★ FILIGREE
-            </text>
-          </g>
-        );
+    // 1910 MANSION TYPEWRITER
+    case 'save_room_typewriter':
+      return {
+        primary: '#C92A3E',
+        secondary: '#F5C84C',
+        core: '#FFE2E6',
+        dark: '#2A0E14',
+        glow: 'rgba(201, 42, 62, 0.7)',
+      };
+    case 'mansion_ivory_brass':
+      return {
+        primary: '#F5C84C',
+        secondary: '#F4EBDD',
+        core: '#FFFFFF',
+        dark: '#382C18',
+        glow: 'rgba(245, 200, 76, 0.65)',
+      };
+    case 'mansion_mahogany_1910':
+      return {
+        primary: '#A98BEF',
+        secondary: '#F5C84C',
+        core: '#FFF5D6',
+        dark: '#211419',
+        glow: 'rgba(169, 139, 239, 0.65)',
+      };
 
-      // ── 2005 CALCULATOR ───────────────────────────────────────────────────
-      case 'kalkulator_raksasa':
-        return (
-          <g>
-            <rect x="52" y="42" width="496" height="176" rx="10" fill="#1D2B24" fillOpacity="0.4" stroke={color} strokeWidth="5" strokeDasharray="12 6" />
-            <text x="155" y="108" textAnchor="middle" fill="#F5C84C" fontSize="34" fontWeight="900">9999!</text>
-            <text x="315" y="156" textAnchor="middle" fill="#57DCE0" fontSize="42" fontWeight="900">9999!</text>
-            <text x="468" y="102" textAnchor="middle" fill="#8CCF8A" fontSize="30" fontWeight="900">9999!</text>
-          </g>
-        );
-      case 'calc_solar_mint':
-        return (
-          <g>
-            <rect x="64" y="46" width="472" height="168" rx="8" fill="#5CE0A4" fillOpacity="0.22" stroke="#5CE0A4" strokeWidth="5" />
-            <line x1="88" y1="92" x2="512" y2="92" stroke="#183D2D" strokeWidth="6" strokeDasharray="10 6" />
-            <line x1="88" y1="168" x2="512" y2="168" stroke="#183D2D" strokeWidth="6" strokeDasharray="10 6" />
-            <text x="300" y="140" textAnchor="middle" fill="#A6F7C7" fontSize="34" fontWeight="900">
-              +777% TOTAL
-            </text>
-          </g>
-        );
-      case 'calc_clear_90s':
-        return (
-          <g>
-            <rect x="52" y="42" width="496" height="176" rx="12" fill="#3B2E12" fillOpacity="0.38" stroke="#F5C84C" strokeWidth="5" />
-            <circle cx="150" cy="130" r="24" fill="#F5C84C" stroke="#181822" strokeWidth="4" />
-            <circle cx="450" cy="130" r="24" fill="#F5C84C" stroke="#181822" strokeWidth="4" />
-            <text x="300" y="142" textAnchor="middle" fill="#F5C84C" fontSize="34" fontWeight="900">
-              JACKPOT 9999$
-            </text>
-          </g>
-        );
-      default:
-        return (
-          <g>
-            {shape === 'maltron_3d' ? (
-              <circle cx="300" cy="130" r="64" fill={color} fillOpacity="0.82" stroke="#FFFFFF" strokeWidth="6" />
-            ) : (
-              <line x1="0" y1="130" x2="600" y2="130" stroke={color} strokeWidth="20" strokeOpacity="0.9" />
-            )}
-          </g>
-        );
-    }
+    // 2005 CALCULATOR
+    case 'kalkulator_raksasa':
+      return {
+        primary: '#39FF7A',
+        secondary: '#D98A4E',
+        core: '#F0FFF4',
+        dark: '#15251D',
+        glow: 'rgba(57, 255, 122, 0.65)',
+      };
+    case 'calc_solar_mint':
+      return {
+        primary: '#5CE0A4',
+        secondary: '#A6F7C7',
+        core: '#FFFFFF',
+        dark: '#143328',
+        glow: 'rgba(92, 224, 164, 0.65)',
+      };
+    case 'calc_clear_90s':
+      return {
+        primary: '#F5C84C',
+        secondary: '#57DCE0',
+        core: '#FFFCE0',
+        dark: '#2B2310',
+        glow: 'rgba(245, 200, 76, 0.72)',
+      };
+
+    default:
+      return {
+        primary: fallbackColor || '#57DCE0',
+        secondary: '#F5C84C',
+        core: '#FFFFFF',
+        dark: '#181822',
+        glow: 'rgba(87, 220, 224, 0.6)',
+      };
+  }
+}
+
+interface ParticleSeed {
+  idx: number;
+  rx: number;
+  ry: number;
+  angle: number;
+  speed: number;
+  size: number;
+  rotSpeed: number;
+  phase: number;
+  alt: boolean;
+}
+
+function createSeeds(count: number, seedBase: string): ParticleSeed[] {
+  let h = 2166136261;
+  for (let i = 0; i < seedBase.length; i++) {
+    h ^= seedBase.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const rand = () => {
+    h ^= h << 13;
+    h ^= h >>> 17;
+    h ^= h << 5;
+    return ((h >>> 0) % 10000) / 10000;
   };
+  const out: ParticleSeed[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push({
+      idx: i,
+      rx: rand(),
+      ry: rand(),
+      angle: rand() * Math.PI * 2,
+      speed: 0.45 + rand() * 0.95,
+      size: 0.55 + rand() * 0.95,
+      rotSpeed: (rand() - 0.5) * 14,
+      phase: rand() * Math.PI * 2,
+      alt: rand() > 0.5,
+    });
+  }
+  return out;
+}
+
+function easeOutCubic(x: number): number {
+  const c = Math.max(0, Math.min(1, x));
+  return 1 - Math.pow(1 - c, 3);
+}
+
+function drawFourPointStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number,
+  fill: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.3;
+    const a = (i * Math.PI) / 4;
+    if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGear(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  teeth: number,
+  rot: number,
+  fill: string,
+  stroke: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const inner = r * 0.74;
+  for (let i = 0; i < teeth * 2; i++) {
+    const a = (i * Math.PI) / teeth;
+    const rad = i % 2 === 0 ? r : inner;
+    const px = Math.cos(a) * rad;
+    const py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+  ctx.fillStyle = stroke;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSakuraPetal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  rot: number,
+  color: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.bezierCurveTo(size * 0.9, -size * 0.4, size * 0.8, size * 0.7, 0, size);
+  ctx.bezierCurveTo(-size * 0.8, size * 0.7, -size * 0.9, -size * 0.4, 0, -size);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBotanicalLeaf(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  rot: number,
+  fill: string,
+  vein: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(-size, 0);
+  ctx.quadraticCurveTo(0, -size * 0.75, size, 0);
+  ctx.quadraticCurveTo(0, size * 0.75, -size, 0);
+  ctx.fill();
+  ctx.strokeStyle = vein;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.8, 0);
+  ctx.lineTo(size * 0.8, 0);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export const UltimateVfxOverlay: React.FC<UltimateVfxOverlayProps> = ({ beam }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!beam) return;
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const palette = getSkinPalette(beam.skinId, beam.color);
+    const seeds = createSeeds(40, `${beam.id}_${beam.skinId}_${beam.shape}`);
+    let rafId = 0;
+    const startMs = performance.now();
+
+    const resize = () => {
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(240, Math.round(rect.width));
+      const h = Math.max(140, Math.round(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      return { w, h, dpr };
+    };
+
+    const drawFrame = (nowMs: number) => {
+      const { w, h, dpr } = resize();
+      const rawT = Math.min(1, (nowMs - startMs) / DURATION_MS);
+      const fadeOut = rawT > 0.82 ? Math.max(0, 1 - (rawT - 0.82) / 0.18) : 1;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.globalAlpha = fadeOut;
+
+      // Subtle atmospheric darken wash behind VFX
+      ctx.fillStyle = `rgba(10, 12, 20, ${0.42 * (rawT < 0.15 ? rawT / 0.15 : 1)})`;
+      ctx.fillRect(0, 0, w, h);
+
+      // Mirror horizontally if Rival cast the ultimate
+      if (beam.team === 'rival') {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+
+      renderShapeChoreography(ctx, w, h, rawT, beam.shape, beam.skinId, palette, seeds);
+
+      // Duo Overclock outer twin golden-cyan shockwaves & star bursts
+      if (beam.isDuo) {
+        renderDuoOverlay(ctx, w, h, rawT, seeds);
+      }
+
+      ctx.restore();
+
+      if (rawT < 1) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    rafId = requestAnimationFrame(drawFrame);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [beam]);
+
+  if (!beam) return null;
 
   return (
     <div
-      key={id}
+      ref={containerRef}
+      key={beam.id}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-40 rounded-2xl bg-black/48 overflow-hidden flex items-center justify-center"
+      className="pointer-events-none absolute inset-0 z-40 rounded-2xl overflow-hidden"
     >
-      <div className="animate-beam-sweep absolute inset-0 flex items-center justify-center">
-        <svg viewBox="0 0 600 260" className="w-full h-full preserve-3d">
-          <defs>
-            <pattern id={gridPatternId} width="30" height="30" patternUnits="userSpaceOnUse">
-              <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#57DCE0" strokeWidth="1.5" strokeOpacity="0.45" />
-            </pattern>
-          </defs>
-          {renderSkinSignatureArt()}
-          {isDuo && (
-            <g>
-              <line x1="0" y1="48" x2="600" y2="48" stroke="#F5C84C" strokeWidth="14" strokeOpacity="0.92" />
-              <line x1="0" y1="212" x2="600" y2="212" stroke="#57DCE0" strokeWidth="14" strokeOpacity="0.92" />
-            </g>
-          )}
-        </svg>
-      </div>
+      <canvas ref={canvasRef} className="w-full h-full block" />
     </div>
   );
 };
+
+function renderDuoOverlay(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  seeds: ParticleSeed[]
+) {
+  const sweepX = easeOutCubic(Math.min(1, t / 0.72)) * (w + 140) - 70;
+  [h * 0.08, h * 0.92].forEach((y, idx) => {
+    const col = idx === 0 ? '#F5C84C' : '#57DCE0';
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(Math.max(0, sweepX), y);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.max(0, sweepX - 180), y);
+    ctx.lineTo(Math.max(0, sweepX), y);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  if (t > 0.25) {
+    const bt = (t - 0.25) / 0.75;
+    for (let i = 0; i < 12; i++) {
+      const s = seeds[i];
+      const dist = bt * Math.min(w, h) * 0.58 * s.speed;
+      const sx = w * 0.5 + Math.cos(s.angle) * dist;
+      const sy = h * 0.5 + Math.sin(s.angle) * dist;
+      drawFourPointStar(
+        ctx,
+        sx,
+        sy,
+        (6 + s.size * 6) * (1 - bt * 0.45),
+        t * s.rotSpeed,
+        i % 2 === 0 ? '#F5C84C' : '#57DCE0'
+      );
+    }
+  }
+}
+
+function renderShapeChoreography(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  shape: KeyboardShapeId,
+  skinId: SkinId,
+  pal: Palette,
+  seeds: ParticleSeed[]
+) {
+  const lanes = [h * 0.22, h * 0.5, h * 0.78];
+
+  // =========================================================================
+  // 1. OLED 65%: 3-Lane Laser Barrage
+  // =========================================================================
+  if (shape === 'oled_65') {
+    if (skinId === 'cyberpunk_neon') {
+      // Subtle cyber grid flash
+      ctx.save();
+      ctx.strokeStyle = 'rgba(87, 220, 224, 0.22)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 32) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (t < 0.35) {
+      // 0..0.35: 3 targeting reticles lock & charge along Rows 1-3
+      const lockT = t / 0.35;
+      lanes.forEach((ly, idx) => {
+        const rx = w * (0.22 + (idx % 2) * 0.08);
+        const radius = (44 - lockT * 26) * (1 + 0.08 * Math.sin(lockT * 18));
+        ctx.save();
+        ctx.translate(rx, ly);
+        ctx.rotate(lockT * Math.PI * (idx % 2 === 0 ? 1.5 : -1.5));
+        ctx.strokeStyle = idx === 1 ? pal.secondary : pal.primary;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(8, radius), 0, Math.PI * 2);
+        ctx.stroke();
+        // Crosshair ticks
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath();
+          ctx.moveTo(radius - 5, 0);
+          ctx.lineTo(radius + 8, 0);
+          ctx.stroke();
+        }
+        // Charge core
+        ctx.fillStyle = pal.core;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3 + lockT * 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    } else {
+      // 0.35..1.0: 3 multi-core parallel lasers blast across the stage + trailing rings
+      const bt = (t - 0.35) / 0.65;
+      const beamLen = easeOutCubic(Math.min(1, bt * 2.2)) * w;
+      const beamThick = Math.max(4, (1 - bt * 0.45) * 24);
+
+      lanes.forEach((ly, idx) => {
+        const laneCol = idx === 1 ? pal.secondary : pal.primary;
+        ctx.save();
+        ctx.shadowColor = laneCol;
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = laneCol;
+        ctx.lineWidth = beamThick;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, ly);
+        ctx.lineTo(beamLen, ly);
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.core;
+        ctx.lineWidth = beamThick * 0.42;
+        ctx.beginPath();
+        ctx.moveTo(0, ly);
+        ctx.lineTo(beamLen, ly);
+        ctx.stroke();
+        ctx.restore();
+
+        // Trailing shock rings along the beam
+        for (let r = 0; r < 3; r++) {
+          const ringX = ((bt * 1.4 + r * 0.28) % 1) * beamLen;
+          const ringR = 12 + r * 6 + bt * 12;
+          ctx.save();
+          ctx.strokeStyle = laneCol;
+          ctx.globalAlpha *= 0.65;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(ringX, ly, 6, ringR, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      // Skin-specific particles
+      for (let i = 0; i < 24; i++) {
+        const s = seeds[i];
+        const laneY = lanes[i % 3];
+        if (skinId === 'cyberpunk_neon') {
+          // Jagged cyan/pink plasma lightning arcs
+          if (i % 3 === 0) {
+            ctx.save();
+            ctx.strokeStyle = i % 2 === 0 ? '#57DCE0' : '#FF588C';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            const startX = s.rx * beamLen * 0.8;
+            ctx.moveTo(startX, laneY);
+            ctx.lineTo(startX + 24, laneY + (s.ry - 0.5) * 44);
+            ctx.lineTo(startX + 52, laneY + (s.rx - 0.5) * 34);
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else if (skinId === 'keychron_88') {
+          // Spinning pixel keycaps
+          const kx = ((s.rx + bt * s.speed * 0.9) % 1) * w;
+          const ky = laneY + Math.sin(bt * 8 + s.phase) * 26;
+          ctx.save();
+          ctx.translate(kx, ky);
+          ctx.rotate(t * s.rotSpeed);
+          const sz = 10 + s.size * 8;
+          ctx.fillStyle = s.alt ? '#FF6B35' : '#262938';
+          ctx.strokeStyle = '#F4EBDD';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+          ctx.strokeRect(-sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
+        } else {
+          // oled_aurora: rising neon bubbles popping into pixel stars
+          const bx = s.rx * w;
+          const by = h - ((s.ry + bt * s.speed * 0.85) % 1.1) * h;
+          if (bt > 0.4 && s.alt) {
+            drawFourPointStar(ctx, bx, by, 7 * s.size, t * s.rotSpeed, i % 2 === 0 ? '#FF70A6' : '#57DCE0');
+          } else {
+            ctx.save();
+            ctx.strokeStyle = i % 2 === 0 ? '#FF91B5' : '#57DCE0';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(bx, by, 5 + s.size * 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  // =========================================================================
+  // 2. TRUE SPLIT: Dual Diagonal X-Slash
+  // =========================================================================
+  if (shape === 'true_split') {
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const clashT = Math.min(1, t / 0.4);
+    const postT = Math.max(0, (t - 0.4) / 0.6);
+
+    if (skinId === 'warnet_2008') {
+      // Cascading green matrix scan lines
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 38, 18, 0.35)';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 18; i++) {
+        const s = seeds[i];
+        const mx = s.rx * w;
+        const my = ((s.ry + t * s.speed * 1.4) % 1) * h;
+        ctx.fillStyle = s.alt ? '#39FF7A' : '#8CCF8A';
+        ctx.fillRect(mx, my, 4, 16 + s.size * 18);
+      }
+      ctx.restore();
+    }
+
+    // Two diagonal blades shooting from top-left & bottom-left across center
+    const reach = easeOutCubic(clashT) * 0.5 + postT * 0.6;
+    const p1x = w * reach;
+    const p1y = h * reach;
+    const p2x = w * reach;
+    const p2y = h * (1 - reach);
+
+    const drawBlade = (x1: number, y1: number, x2: number, y2: number, col: string) => {
+      ctx.save();
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 18 * (1 - postT * 0.4);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.strokeStyle = pal.core;
+      ctx.lineWidth = 6 * (1 - postT * 0.4);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    drawBlade(0, 0, p1x, p1y, pal.primary);
+    drawBlade(0, h, p2x, p2y, pal.secondary);
+
+    if (t >= 0.38) {
+      // Dead-center X-slash shockwave + 28 radial sparks
+      const shockR = postT * Math.min(w, h) * 0.68;
+      ctx.save();
+      ctx.strokeStyle = pal.core;
+      ctx.lineWidth = Math.max(1.5, 7 * (1 - postT));
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(6, shockR), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      for (let i = 0; i < 30; i++) {
+        const s = seeds[i];
+        const dist = postT * Math.max(w, h) * 0.55 * s.speed;
+        const sx = cx + Math.cos(s.angle) * dist;
+        const sy = cy + Math.sin(s.angle) * dist;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(s.angle);
+        if (skinId === 'split_glacier') {
+          // Diamond ice shards
+          const sz = 5 + s.size * 7;
+          ctx.fillStyle = i % 2 === 0 ? '#57DCE0' : '#FF588C';
+          ctx.beginPath();
+          ctx.moveTo(sz, 0);
+          ctx.lineTo(0, sz * 0.45);
+          ctx.lineTo(-sz, 0);
+          ctx.lineTo(0, -sz * 0.45);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Molten sparks / neon dashes
+          ctx.fillStyle = i % 2 === 0 ? pal.primary : pal.secondary;
+          ctx.fillRect(-8 * s.size, -2, 16 * s.size, 4);
+        }
+        ctx.restore();
+      }
+    }
+    return;
+  }
+
+  // =========================================================================
+  // 3. ERGO WAVE: Sonic Crescent Tsunami
+  // =========================================================================
+  if (shape === 'ergo_wave') {
+    const waveX = easeOutCubic(Math.min(1, t / 0.88)) * (w + 140) - 40;
+
+    // Secondary harmonic trails
+    [0, 1, 2].forEach((layer) => {
+      const lx = waveX - layer * 52;
+      if (lx < -80) return;
+      ctx.save();
+      ctx.strokeStyle = layer === 0 ? pal.core : layer === 1 ? pal.primary : pal.secondary;
+      ctx.shadowColor = pal.primary;
+      ctx.shadowBlur = layer === 0 ? 18 : 10;
+      ctx.lineWidth = layer === 0 ? 14 : layer === 1 ? 26 : 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(lx - 75, -10);
+      ctx.bezierCurveTo(lx + 55, h * 0.28, lx + 55, h * 0.72, lx - 75, h + 10);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 36+ swirling sprites in wave wake
+    for (let i = 0; i < 36; i++) {
+      const s = seeds[i];
+      const px = waveX - s.rx * 240;
+      if (px < -30 || px > w + 30) continue;
+      const py = s.ry * h + Math.sin(t * 9 + s.phase) * 18;
+      const sz = 6 + s.size * 7;
+
+      if (skinId === 'sakura_pastel') {
+        drawSakuraPetal(ctx, px, py, sz, t * s.rotSpeed, i % 2 === 0 ? '#FF91B5' : '#FFE2EC');
+      } else if (skinId === 'bubblegum') {
+        if (s.alt) {
+          ctx.save();
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 112, 166, 0.78)' : 'rgba(87, 220, 224, 0.78)';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, py, sz * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          drawFourPointStar(ctx, px, py, sz * 1.1, t * s.rotSpeed, '#FFFFFF');
+        }
+      } else {
+        // ergo_botanical: leaves & soft steam wisps
+        if (i % 4 === 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(232, 255, 243, 0.65)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(px, py, sz, 0, Math.PI * 1.2);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          drawBotanicalLeaf(ctx, px, py, sz * 1.1, t * s.rotSpeed, '#5CE0A4', '#143324');
+        }
+      }
+    }
+    return;
+  }
+
+  // =========================================================================
+  // 4. MALTRON 3D: Trackball Meteor & Shock Pillars
+  // =========================================================================
+  if (shape === 'maltron_3d') {
+    const ballX = easeOutCubic(Math.min(1, t / 0.82)) * (w + 120) - 60;
+    const ballY = h * 0.5;
+    const ballR = Math.min(46, h * 0.21);
+
+    // Emit vertical shock pillars into Rows 1 & 3 at 4 impact checkpoints
+    [0.2, 0.42, 0.64, 0.84].forEach((pxNorm, idx) => {
+      const px = w * pxNorm;
+      if (ballX >= px - 10) {
+        const age = Math.min(1, (ballX - px + 10) / (w * 0.35));
+        const pillarAlpha = Math.max(0, 1 - age);
+        ctx.save();
+        ctx.globalAlpha *= pillarAlpha;
+        ctx.fillStyle = idx % 2 === 0 ? pal.primary : pal.secondary;
+        ctx.shadowColor = pal.primary;
+        ctx.shadowBlur = 14;
+        const pw = 18 * (1 - age * 0.5);
+        ctx.fillRect(px - pw / 2, 0, pw, h);
+        ctx.fillStyle = pal.core;
+        ctx.fillRect(px - pw * 0.2, 0, pw * 0.4, h);
+        ctx.restore();
+      }
+    });
+
+    // Motion comet trail behind the trackball
+    ctx.save();
+    const grad = ctx.createLinearGradient(Math.max(0, ballX - 240), ballY, ballX, ballY);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, pal.primary);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(ballX, ballY - ballR * 0.85);
+    ctx.lineTo(ballX - 240, ballY);
+    ctx.lineTo(ballX, ballY + ballR * 0.85);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 3D-shaded rotating trackball sphere
+    ctx.save();
+    ctx.translate(ballX, ballY);
+    const sphereGrad = ctx.createRadialGradient(-ballR * 0.32, -ballR * 0.32, ballR * 0.12, 0, 0, ballR);
+    sphereGrad.addColorStop(0, pal.core);
+    sphereGrad.addColorStop(0.45, pal.primary);
+    sphereGrad.addColorStop(1, pal.dark);
+    ctx.fillStyle = sphereGrad;
+    ctx.strokeStyle = pal.secondary;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, ballR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rotating meridian wireframe curves
+    ctx.rotate(t * 7);
+    ctx.strokeStyle = pal.core;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, ballR * 0.9, ballR * 0.36, 0.3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, ballR * 0.36, ballR * 0.9, -0.3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Skin particles around meteor
+    for (let i = 0; i < 16; i++) {
+      const s = seeds[i];
+      const px = ballX - s.rx * 180;
+      const py = ballY + (s.ry - 0.5) * h * 0.72;
+      if (skinId === 'gold_edition') {
+        drawGear(ctx, px, py, 9 + s.size * 8, 8, t * s.rotSpeed, '#F5C84C', '#2A2110');
+      } else if (skinId === 'noir_keeb') {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(t * s.rotSpeed);
+        ctx.fillStyle = s.alt ? '#A98BEF' : '#181B26';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        const sz = 8 + s.size * 8;
+        ctx.beginPath();
+        ctx.moveTo(0, -sz);
+        ctx.lineTo(sz * 0.7, sz);
+        ctx.lineTo(-sz * 0.7, sz);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // maltron_emerald holographic rings
+        ctx.save();
+        ctx.strokeStyle = i % 2 === 0 ? '#5CE0A4' : '#57DCE0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 7 + s.size * 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    return;
+  }
+
+  // =========================================================================
+  // 5. TYPEWRITER VINTAGE: Carriage Bar Slam
+  // =========================================================================
+  if (shape === 'typewriter_vintage') {
+    const barX = easeOutCubic(Math.min(1, t / 0.58)) * (w + 60) - 20;
+
+    // Whipping horizontal ink ribbons across Rows 1 & 3
+    [h * 0.28, h * 0.72].forEach((ry, idx) => {
+      ctx.save();
+      ctx.strokeStyle = idx === 0 ? pal.primary : pal.dark;
+      ctx.lineWidth = idx === 0 ? 12 : 9;
+      ctx.beginPath();
+      for (let x = 0; x <= Math.min(w, barX); x += 20) {
+        const wave = Math.sin(x * 0.045 - t * 18 + idx * 2) * 14 * (1 - t * 0.3);
+        if (x === 0) ctx.moveTo(x, ry + wave);
+        else ctx.lineTo(x, ry + wave);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Metallic Carriage Bar sweeping left-to-right
+    ctx.save();
+    ctx.fillStyle = '#C8D0D8';
+    ctx.strokeStyle = '#181822';
+    ctx.lineWidth = 3;
+    ctx.fillRect(barX - 16, h * 0.1, 32, h * 0.8);
+    ctx.strokeRect(barX - 16, h * 0.1, 32, h * 0.8);
+    // Chrome highlight & return lever arm
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(barX - 8, h * 0.12, 6, h * 0.76);
+    ctx.fillStyle = pal.primary;
+    ctx.fillRect(barX - 24, h * 0.06, 48, 16);
+    ctx.strokeRect(barX - 24, h * 0.06, 48, 16);
+    ctx.restore();
+
+    // Tumbling paper wads & bouncing coiled buckling springs
+    for (let i = 0; i < 22; i++) {
+      const s = seeds[i];
+      const originX = Math.min(barX, s.rx * w);
+      if (barX < originX - 5) continue;
+      const age = Math.min(1, (barX - originX) / (w * 0.6) + 0.15);
+      const px = originX + age * 85 * (s.alt ? 1 : -0.6);
+      const py = s.ry * h + Math.sin(age * Math.PI * 2 + s.phase) * 24;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(t * s.rotSpeed);
+      if (i % 3 === 0) {
+        // Coiled steel buckling spring zig-zag
+        ctx.strokeStyle = skinId === 'ibm_model_m' ? '#57DCE0' : pal.secondary;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-10, -4);
+        ctx.lineTo(-5, 4);
+        ctx.lineTo(0, -4);
+        ctx.lineTo(5, 4);
+        ctx.lineTo(10, -4);
+        ctx.stroke();
+      } else {
+        // Crumpled paper wad / vintage keycap
+        const sz = 7 + s.size * 6;
+        ctx.fillStyle = s.alt ? '#F4EBDD' : pal.primary;
+        ctx.strokeStyle = '#181822';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, sz, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    return;
+  }
+
+  // =========================================================================
+  // 6. TYPEWRITER MANSION: Directional Unrolling Parchment & Ink Stamp Slam
+  // =========================================================================
+  if (shape === 'typewriter_mansion') {
+    const startX = w * 0.06;
+    const stampX = w * 0.58;
+    const cy = h * 0.5;
+    const unrollT = easeOutCubic(Math.min(1, t / 0.4));
+    const scrollW = Math.max(28, w * 0.86 * unrollT);
+    const scrollH = h * 0.62;
+
+    // Unrolling aged parchment scroll from caster's edge toward target
+    ctx.save();
+    ctx.fillStyle = skinId === 'mansion_mahogany_1910' ? '#24181C' : '#F4EBDD';
+    ctx.strokeStyle = pal.secondary;
+    ctx.lineWidth = 4;
+    ctx.fillRect(startX, cy - scrollH * 0.5, scrollW, scrollH);
+    ctx.strokeRect(startX, cy - scrollH * 0.5, scrollW, scrollH);
+
+    // Horizontal decorative ink lines (no text)
+    if (unrollT > 0.35) {
+      ctx.strokeStyle = skinId === 'mansion_mahogany_1910' ? 'rgba(245, 200, 76, 0.35)' : 'rgba(60, 40, 30, 0.25)';
+      ctx.lineWidth = 2;
+      [-0.24, -0.08, 0.08, 0.24].forEach((offset) => {
+        ctx.beginPath();
+        ctx.moveTo(startX + scrollW * 0.08, cy + scrollH * offset);
+        ctx.lineTo(startX + scrollW * 0.92, cy + scrollH * offset);
+        ctx.stroke();
+      });
+    }
+
+    // Ornate wooden/brass scroll rollers on anchor & leading edges
+    [startX, startX + scrollW].forEach((rx) => {
+      ctx.fillStyle = pal.secondary;
+      ctx.strokeStyle = '#181822';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(rx - 7, cy - scrollH * 0.56, 14, scrollH * 1.12);
+      ctx.strokeRect(rx - 7, cy - scrollH * 0.56, 14, scrollH * 1.12);
+    });
+    ctx.restore();
+
+    // Heavy brass/iron stamp slams onto forward parchment at t = 0.42
+    if (t >= 0.32) {
+      const slamApproach = Math.min(1, (t - 0.32) / 0.1);
+      const scale = t < 0.42 ? 2.3 - slamApproach * 1.3 : 1.0;
+      const sealR = Math.min(48, h * 0.21) * scale;
+
+      ctx.save();
+      ctx.translate(stampX, cy);
+      ctx.fillStyle = pal.primary;
+      ctx.strokeStyle = pal.secondary;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, sealR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner emblem octagon/diamond
+      ctx.rotate(t >= 0.42 ? 0.25 : t * 4);
+      ctx.strokeStyle = pal.core;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const r = sealR * 0.64;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Expanding shockwave rings + ink-splatter droplets across all 3 rows (0.42..1.0)
+    if (t >= 0.42) {
+      const postT = (t - 0.42) / 0.58;
+      [0, 0.14].forEach((delay) => {
+        const rt = Math.max(0, postT - delay);
+        if (rt <= 0) return;
+        ctx.save();
+        ctx.strokeStyle = delay === 0 ? pal.primary : pal.secondary;
+        ctx.lineWidth = Math.max(2, 8 * (1 - rt));
+        ctx.beginPath();
+        ctx.arc(stampX, cy, rt * Math.max(w, h) * 0.56, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      for (let i = 0; i < 32; i++) {
+        const s = seeds[i];
+        const dist = easeOutCubic(postT) * Math.max(w, h) * 0.5 * s.speed;
+        const dx = stampX + Math.cos(s.angle) * dist + postT * w * 0.12;
+        const dy = cy + Math.sin(s.angle) * dist;
+        ctx.save();
+        ctx.fillStyle = i % 2 === 0 ? pal.primary : pal.secondary;
+        ctx.beginPath();
+        ctx.arc(dx, dy, (3 + s.size * 5) * (1 - postT * 0.35), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    return;
+  }
+
+  // =========================================================================
+  // 7. CALCULATOR: Receipt Streamers & Coin Jackpot
+  // =========================================================================
+  const receiptReach = easeOutCubic(Math.min(1, t / 0.72)) * (w * 0.92);
+
+  // 3 undulating thermal paper receipt ribbons across Rows 1-3
+  lanes.forEach((ly, laneIdx) => {
+    ctx.save();
+    ctx.fillStyle = skinId === 'calc_clear_90s' ? 'rgba(255, 250, 224, 0.92)' : '#F4EBDD';
+    ctx.strokeStyle = pal.dark;
+    ctx.lineWidth = 2;
+    const ribbonH = 22;
+    ctx.beginPath();
+    ctx.moveTo(0, ly - ribbonH * 0.5);
+    for (let x = 0; x <= receiptReach; x += 24) {
+      const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
+      ctx.lineTo(x, ly - ribbonH * 0.5 + wy);
+    }
+    for (let x = receiptReach; x >= 0; x -= 24) {
+      const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
+      ctx.lineTo(x, ly + ribbonH * 0.5 + wy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Printed geometric dot-bars on receipt (NO text!)
+    ctx.fillStyle = pal.primary;
+    for (let x = 22; x < receiptReach - 18; x += 34) {
+      const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
+      const barW = 12 + ((x + laneIdx * 7) % 10);
+      ctx.fillRect(x, ly + wy - 3, barW, 6);
+    }
+    ctx.restore();
+  });
+
+  // Glowing LED equalizer / solar prism bars along the bottom/top
+  for (let b = 0; b < 14; b++) {
+    const bx = (w / 14) * b + 6;
+    const bh = (18 + Math.abs(Math.sin(t * 16 + b * 0.7)) * 42) * (1 - t * 0.35);
+    ctx.save();
+    ctx.fillStyle = b % 2 === 0 ? pal.primary : pal.secondary;
+    ctx.globalAlpha *= 0.65;
+    ctx.fillRect(bx, h - bh, w / 14 - 12, bh);
+    ctx.restore();
+  }
+
+  // 34+ spinning pixel coins & gold bullion bursting outward from t = 0.25
+  if (t >= 0.22) {
+    const ct = (t - 0.22) / 0.78;
+    for (let i = 0; i < 34; i++) {
+      const s = seeds[i];
+      const dist = easeOutCubic(ct) * Math.max(w, h) * 0.52 * s.speed;
+      const px = w * 0.34 + ct * w * 0.24 + Math.cos(s.angle) * dist;
+      const py = h * 0.5 + Math.sin(s.angle) * dist + ct * ct * 38;
+      const spinScale = Math.max(0.25, Math.abs(Math.cos(t * 14 + s.phase)));
+      const r = 7 + s.size * 6;
+
+      ctx.save();
+      ctx.translate(px, py);
+      if (skinId === 'calc_clear_90s' && s.alt) {
+        // Gold bullion ingot
+        ctx.rotate(t * s.rotSpeed);
+        ctx.fillStyle = '#F5C84C';
+        ctx.strokeStyle = '#181822';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(-r * 1.2, -r * 0.65, r * 2.4, r * 1.3);
+        ctx.strokeRect(-r * 1.2, -r * 0.65, r * 2.4, r * 1.3);
+      } else {
+        // Spinning coin
+        ctx.scale(spinScale, 1);
+        ctx.fillStyle =
+          skinId === 'kalkulator_raksasa'
+            ? i % 2 === 0
+              ? '#D98A4E'
+              : '#F5C84C'
+            : skinId === 'calc_solar_mint'
+            ? '#5CE0A4'
+            : '#F5C84C';
+        ctx.strokeStyle = '#181822';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(-2, -r * 0.45, 4, r * 0.9);
+      }
+      ctx.restore();
+    }
+  }
+}

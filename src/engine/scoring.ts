@@ -24,13 +24,13 @@ export function isPalindrome(word: string): boolean {
 
 export function getWordTierBaseValues(word: string, explicitTier?: WordTier): BaseTierStats {
   if (explicitTier === 'palindrome' || isPalindrome(word)) {
-    return { chips: 32, mult: 3.5, overdriveGain: 25 };
+    return { chips: 22, mult: 2.2, overdriveGain: 25 };
   }
   const len = word.length;
-  if (len <= 4) return { chips: 12, mult: 1.5, overdriveGain: 20 };
-  if (len <= 6) return { chips: 18, mult: 2.0, overdriveGain: 20 };
-  if (len <= 8) return { chips: 28, mult: 3.0, overdriveGain: 25 };
-  return { chips: 42, mult: 4.0, overdriveGain: 35 };
+  if (len <= 4) return { chips: 10, mult: 1.2, overdriveGain: 20 };
+  if (len <= 6) return { chips: 14, mult: 1.5, overdriveGain: 20 };
+  if (len <= 8) return { chips: 20, mult: 2.0, overdriveGain: 25 };
+  return { chips: 26, mult: 2.5, overdriveGain: 35 };
 }
 
 export interface ScoreComputationInput {
