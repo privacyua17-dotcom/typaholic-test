@@ -548,6 +548,17 @@ export function mergePlayerProfiles(
         )
       : 0;
 
+  const guestRankPts = guest.rankPoints ?? DEFAULT_RANK_POINTS;
+  const cloudRankPts = cloud.rankPoints ?? DEFAULT_RANK_POINTS;
+  const guestRankedGames = (guest.rankedWins || 0) + (guest.rankedLosses || 0);
+  const cloudRankedGames = (cloud.rankedWins || 0) + (cloud.rankedLosses || 0);
+  const mergedRankPoints =
+    cloudRankedGames !== guestRankedGames
+      ? cloudRankedGames > guestRankedGames
+        ? cloudRankPts
+        : guestRankPts
+      : Math.max(guestRankPts, cloudRankPts);
+
   return normalizePlayerProfile({
     ...primary,
     level: higherXpOwner.level,
@@ -557,6 +568,7 @@ export function mergePlayerProfiles(
     bestEndlessStage: Math.max(guest.bestEndlessStage, cloud.bestEndlessStage),
     bestDuelDamage: Math.max(guest.bestDuelDamage, cloud.bestDuelDamage),
     totalWins: Math.max(guest.totalWins, cloud.totalWins),
+    rankPoints: mergedRankPoints,
     rankedWins: Math.max(guest.rankedWins || 0, cloud.rankedWins || 0),
     rankedLosses: Math.max(guest.rankedLosses || 0, cloud.rankedLosses || 0),
     unlockedCharacters,

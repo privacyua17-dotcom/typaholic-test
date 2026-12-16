@@ -318,6 +318,9 @@ export function useMobileTypingInput({
       if (e.key === 'Enter') {
         e.preventDefault();
         callbacksRef.current.onEnter?.();
+      } else if (e.key === ' ' && callbacksRef.current.onSpace) {
+        e.preventDefault();
+        callbacksRef.current.onSpace();
       }
     },
     [enabled]
@@ -353,7 +356,7 @@ export function useMobileTypingInput({
     inputRef,
     isMobileFocused,
     isTouchDevice,
-    isVirtualKeyboardOpen: isTouchDevice && (isViewportCompressed || isMobileFocused),
+    isVirtualKeyboardOpen: isTouchDevice && isViewportCompressed,
     focusMobileInput,
     blurMobileInput,
     preventBlurProps: {

@@ -281,7 +281,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
           onChangeCustomSettingsRef.current?.(norm);
           onChangeRoundOption?.(norm.roundLimit);
         } else {
-          onChangeRoundOption?.(evt.targetWins ?? evt.totalRounds);
+          onChangeRoundOption?.(evt.totalRounds ?? evt.targetWins);
         }
         setErrorMsg(null);
       } else if (evt.type === 'ROOM_STATE') {
@@ -390,7 +390,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             mySlotIndex: mSlot,
             league: evt.league,
             lang: evt.lang,
-            totalRounds: evt.targetWins ?? resolvedLimits.winsNeeded ?? evt.totalRounds ?? roundOptionRef.current,
+            totalRounds: resolvedLimits.maxRounds ?? evt.totalRounds ?? roundOptionRef.current,
             customSettings: resolvedSettings,
             initialAqua: evt.aqua,
             initialCoral: evt.coral,
@@ -561,6 +561,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             league,
             targetWins: winLimits.winsNeeded,
             totalRounds: winLimits.maxRounds,
+            customSettings: effectiveSettingsRef.current,
           }
         : {}),
     });

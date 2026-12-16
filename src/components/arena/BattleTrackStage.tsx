@@ -37,6 +37,7 @@ interface BattleTrackStageProps {
   counterShots: CounterSiegeProjectile[];
   activeDisruptions: ActiveDisruption[];
   matchingPacketIds: Set<string>;
+  hasTypedPrefix?: boolean;
   popTargetId: string | null;
   squashedId: string | null;
   lampDimmed: boolean;
@@ -107,7 +108,6 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
   lang,
   is2v2,
   playerShape,
-  rivalShape = 'oled_65',
   skin,
   playerBlocks,
   rivalBlocks,
@@ -115,6 +115,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
   counterShots,
   activeDisruptions,
   matchingPacketIds,
+  hasTypedPrefix = false,
   popTargetId,
   squashedId,
   lampDimmed,
@@ -337,40 +338,67 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
         </svg>
       )}
 
-      {stageBannerText && !shopTransitionBanner && (
-        <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-40 rounded-xl border-2 border-[#181822] bg-[#F5C84C] px-4 py-1.5 font-pixel text-xs text-[#181822] keeb-shadow animate-bounce">
-          {stageBannerText}
-        </div>
-      )}
-
-      {/* Slim Shrinking End-of-Timer Warning Strip (<= 10s) */}
-      {typeof timeLeft === 'number' &&
-        timeLeft <= 10 &&
-        timeLeft >= 1 &&
-        !readyCountdownText &&
+      {(stageBannerText ||
+        duoOverclockActive ||
+        streakBanner ||
+        (typeof timeLeft === 'number' &&
+          timeLeft <= 10 &&
+          timeLeft >= 1 &&
+          !readyCountdownText &&
+          !shopTransitionBanner)) &&
         !shopTransitionBanner && (
-          <div className="pointer-events-none shrink-0 relative overflow-hidden rounded-lg border-2 border-[#181822] bg-[#1D1418] px-2.5 py-0.5 flex items-center justify-between gap-2 z-30">
-            <div
-              className="absolute inset-y-0 left-0 transition-[width] duration-700 ease-linear opacity-35"
-              style={{
-                width: `${Math.max(0, Math.min(100, (timeLeft / 10) * 100))}%`,
-                backgroundColor: timeLeft <= 5 ? '#FF5559' : '#F5C84C',
-              }}
-            />
-            <span
-              className={`relative z-10 font-pixel text-[8px] sm:text-[9px] tracking-wide ${
-                timeLeft <= 5 ? 'text-[#FF5559] animate-pulse' : 'text-[#F5C84C]'
-              }`}
-            >
-              {lang === 'id' ? '⏱️ 10 DETIK TERAKHIR!' : '⏱️ FINAL 10 SECONDS!'}
-            </span>
-            <span
-              className={`relative z-10 font-pixel text-[9px] sm:text-[10px] tabular-nums ${
-                timeLeft <= 5 ? 'text-white' : 'text-[#F5C84C]'
-              }`}
-            >
-              {timeLeft}s
-            </span>
+          <div className="pointer-events-none absolute top-1.5 inset-x-3 z-40 flex flex-col items-center gap-1">
+            {stageBannerText && (
+              <div className="rounded-xl border-2 border-[#181822] bg-[#F5C84C] px-4 py-1 font-pixel text-xs text-[#181822] keeb-shadow animate-bounce">
+                {stageBannerText}
+              </div>
+            )}
+            {typeof timeLeft === 'number' &&
+              timeLeft <= 10 &&
+              timeLeft >= 1 &&
+              !readyCountdownText && (
+                <div className="w-full max-w-[340px] relative overflow-hidden rounded-lg border-2 border-[#181822] bg-[#1D1418]/92 px-2.5 py-0.5 flex items-center justify-between gap-2 shadow">
+                  <div
+                    className="absolute inset-y-0 left-0 transition-[width] duration-700 ease-linear opacity-35"
+                    style={{
+                      width: `${Math.max(0, Math.min(100, (timeLeft / 10) * 100))}%`,
+                      backgroundColor: timeLeft <= 5 ? '#FF5559' : '#F5C84C',
+                    }}
+                  />
+                  <span
+                    className={`relative z-10 font-pixel text-[8px] sm:text-[9px] tracking-wide whitespace-nowrap ${
+                      timeLeft <= 5 ? 'text-[#FF5559] animate-pulse' : 'text-[#F5C84C]'
+                    }`}
+                  >
+                    {lang === 'id' ? '⏱️ 10 DETIK TERAKHIR!' : '⏱️ FINAL 10 SECONDS!'}
+                  </span>
+                  <span
+                    className={`relative z-10 font-pixel text-[9px] sm:text-[10px] tabular-nums ${
+                      timeLeft <= 5 ? 'text-white' : 'text-[#F5C84C]'
+                    }`}
+                  >
+                    {timeLeft}s
+                  </span>
+                </div>
+              )}
+            {duoOverclockActive && (
+              <div className="rounded-xl border-2 border-[#F5C84C] bg-[#3D2D0F]/95 px-3 py-0.5 flex items-center justify-center gap-2 text-[#F5C84C] shadow animate-pulse">
+                <Flame className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-pixel text-[9px] sm:text-[10px] whitespace-nowrap">
+                  {lang === 'id'
+                    ? 'OVERCLOCK DUO! (+25% KERUSAKAN TIM)'
+                    : 'DUO OVERCLOCK! (+25% TEAM DAMAGE)'}
+                </span>
+              </div>
+            )}
+            {streakBanner && (
+              <div className="rounded-xl border-2 border-[#F5C84C] bg-gradient-to-r from-[#2A2010]/95 via-[#4A3512]/95 to-[#2A2010]/95 px-3 py-0.5 flex items-center justify-center gap-2 text-[#F5C84C] shadow animate-bounce">
+                <Zap className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-pixel text-[9px] sm:text-[10px] tracking-wide whitespace-nowrap">
+                  {streakBanner.text}
+                </span>
+              </div>
+            )}
           </div>
         )}
 
@@ -558,25 +586,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
         </div>
       )}
 
-      {duoOverclockActive && (
-        <div className="shrink-0 rounded-xl border-2 border-[#F5C84C] bg-[#3D2D0F] px-3 py-1 flex items-center justify-center gap-2 text-[#F5C84C] animate-pulse">
-          <Flame className="w-4 h-4" />
-          <span className="font-pixel text-[10px]">
-            {lang === 'id'
-              ? 'OVERCLOCK DUO! (+25% KERUSAKAN TIM)'
-              : 'DUO OVERCLOCK! (+25% TEAM DAMAGE)'}
-          </span>
-        </div>
-      )}
-
-      {streakBanner && (
-        <div className="shrink-0 rounded-xl border-2 border-[#F5C84C] bg-gradient-to-r from-[#2A2010] via-[#4A3512] to-[#2A2010] px-3 py-1 flex items-center justify-center gap-2 text-[#F5C84C] animate-bounce">
-          <Zap className="w-4 h-4" />
-          <span className="font-pixel text-[10px] tracking-wide">
-            {streakBanner.text}
-          </span>
-        </div>
-      )}
+      {/* Top status banners rendered via absolute overlay above to prevent track shifts */}
 
       <div className="flex-1 min-h-0 flex flex-col gap-1 sm:gap-2">
         {LANE_ORDER.map((lane) => {
@@ -628,13 +638,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
               ? 'border-[#FF5559] bg-[#2D161E]/92'
               : dangerTier === 'amber'
               ? 'border-[#F5C84C]/85 bg-[#231E18]/92'
-              : 'border-[#25324B] bg-[#121622]/92';
-          const chevronColor =
-            dangerTier === 'critical'
-              ? 'text-[#FF5559]/55'
-              : dangerTier === 'amber'
-              ? 'text-[#F5C84C]/45'
-              : 'text-[#57DCE0]/35';
+              : 'border-[#25324B] bg-[#111520]/94';
 
           const rowIdentityBorder = is2v2
             ? lane === 'left'
@@ -750,35 +754,39 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                       : 'bg-[#57DCE0]/30'
                   }`}
                 />
-                {/* Moving Directional Conveyor Chevrons ‹‹‹ */}
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-0 left-0 w-[135%] flex items-center justify-around font-mono-keeb text-xs font-extrabold tracking-[0.55em] select-none pcb-conveyor-flow-h ${chevronColor}`}
-                >
-                  <span>‹‹‹</span>
-                  <span>‹‹‹</span>
-                  <span>‹‹‹</span>
-                  <span>‹‹‹</span>
-                  <span>‹‹‹</span>
-                  <span>‹‹‹</span>
-                </div>
 
                 {/* Lamp Flicker Boss: dims backdrop while keeping z-20 packet pills bright */}
                 {lampDimmed && (
                   <div className="pointer-events-none absolute inset-0 z-15 bg-black/82 transition-opacity duration-150" />
                 )}
 
-                {/* 25% Critical Parry Zone */}
+                {/* Left Defense Shield Gate + 25% Critical Parry Zone */}
                 <div
-                  className={`absolute inset-y-0 left-0 w-[25%] pointer-events-none flex items-end p-1 border-r-2 ${
+                  className={`absolute inset-y-0 left-0 w-[25%] pointer-events-none flex flex-col justify-between py-1 pl-2.5 pr-1 border-r-2 ${
                     hasCritical
                       ? 'hazard-stripes-crimson border-[#FF5559] animate-pulse'
                       : 'bg-[#8CCF8A]/10 border-[#8CCF8A]/45'
                   }`}
                 >
+                  {/* Glowing Vertical Shield Gate Anchor */}
+                  <div
+                    aria-hidden="true"
+                    className={`absolute inset-y-0 left-0 w-1.5 ${
+                      hasCritical
+                        ? 'bg-[#FF5559] shadow-[0_0_12px_rgba(255,85,89,0.85)]'
+                        : 'bg-[#57DCE0] shadow-[0_0_12px_rgba(87,220,224,0.75)]'
+                    }`}
+                  />
                   <span
-                    className={`font-pixel text-[7px] ${
-                      hasCritical ? 'text-[#FF5559]' : 'text-[#8CCF8A]/80'
+                    className={`font-pixel text-[6.5px] sm:text-[7px] leading-none tracking-wide ${
+                      hasCritical ? 'text-[#FF9159]' : 'text-[#57DCE0]/85'
+                    }`}
+                  >
+                    {LANE_LABEL[lane][lang]}
+                  </span>
+                  <span
+                    className={`font-pixel text-[6.5px] sm:text-[7px] leading-none ${
+                      hasCritical ? 'text-[#FF5559]' : 'text-[#8CCF8A]/85'
                     }`}
                   >
                     {hasCritical
@@ -787,6 +795,14 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                       ? 'TANGKIS 25%'
                       : 'PARRY 25%'}
                   </span>
+                </div>
+
+                {/* Subtle Right Edge Rival Launch Emitter */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-[#FF5559]/22 to-transparent flex justify-end"
+                >
+                  <div className="h-full w-1 bg-[#FF5559]/75 shadow-[0_0_10px_rgba(255,85,89,0.6)]" />
                 </div>
 
                 {/* Approaching Full-Color Packet Cards */}
@@ -825,124 +841,118 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                         willChange: 'transform',
                         transform: outerTransformStr,
                       }}
-                      className={`absolute z-20 transition-opacity duration-500 ${
+                      className={`absolute z-20 transition-opacity duration-300 ${
                         shopTransitionBanner ? 'opacity-0' : 'opacity-100'
                       }`}
                     >
-                      <div
-                        className={`min-h-[40px] sm:min-h-[56px] px-2 sm:px-3 py-1 sm:py-1.5 gap-1.5 sm:gap-2.5 rounded-lg sm:rounded-xl border-2 sm:border-[3px] flex items-center shadow-lg transition-transform duration-75 ${
-                          isGold
-                            ? 'bg-[#4B3910] border-[#F5C84C] shadow-[0_0_16px_rgba(245,200,76,0.45)]'
-                            : isDoubleshot
-                            ? 'bg-[#2C253F] border-[#A98BEF]'
-                            : 'bg-[#4A1821] border-[#FF5559]'
-                        } ${hasGlare && !isMatch ? 'opacity-40' : ''} ${
-                          isPopped ? '-translate-y-0.5 scale-[1.03]' : ''
-                        } ${isSquashed ? 'animate-packet-squash' : ''} ${
-                          isMatch
-                            ? 'ring-2 ring-white brightness-110'
-                            : pkt.lockedBy === 'P1'
-                            ? 'ring-2 ring-[#57DCE0]'
-                            : pkt.lockedBy === 'P2'
-                            ? 'ring-2 ring-[#8CCF8A] opacity-85'
-                            : pkt.progress >= 0.75 && !isGold
-                            ? 'ring-2 ring-[#FF5559]/70'
-                            : ''
-                        }`}
-                      >
-                        {(is2v2 && pkt.lockedBy) || pkt.claimedByName ? (
-                          <span
-                            className={`-ml-1 rounded-md border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px] shrink-0 ${
-                              pkt.lockedBy === 'P1'
-                                ? 'bg-[#57DCE0] text-[#181822]'
-                                : pkt.lockedBy === 'P2'
-                                ? 'bg-[#8CCF8A] text-[#181822]'
-                                : 'bg-[#F5C84C] text-[#181822]'
-                            }`}
-                          >
-                            {pkt.lockedBy ? `[${pkt.lockedBy}]` : `[${pkt.claimedByName}]`}
-                          </span>
-                        ) : null}
-
-                        {!isGold && (
-                          <div className="hidden sm:flex items-center shrink-0">
-                            <ProjectilePixelArt
-                              shape={rivalShape}
-                              color={isDoubleshot ? '#A98BEF' : '#FF5559'}
-                              direction="left"
-                            />
-                          </div>
-                        )}
-
-                        <span
-                          className={`w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg border sm:border-2 border-[#181822] flex items-center justify-center shrink-0 ${
-                            isGold
-                              ? 'bg-[#F5C84C] text-[#181822]'
-                              : isDoubleshot
-                              ? 'bg-[#A98BEF] text-[#181822]'
-                              : 'bg-[#FF5559] text-white'
-                          }`}
-                        >
-                          {isGold ? (
-                            <Coins className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          ) : isDoubleshot ? (
-                            <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          ) : (
-                            <Swords className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          )}
-                        </span>
-
-                        <div className="flex flex-col items-center">
-                          {renderHighlightedWord(pkt.word, isMatch, {
-                            blindIndices: pkt.blindIndices,
-                            jamMaskIdx,
-                            spawnedAt: pkt.spawnedAt,
-                          })}
-                          {isDoubleshot && pkt.layer === 1 && pkt.nextWord && (
-                            <div className="mt-0.5 flex items-center gap-1 rounded border border-[#A98BEF]/45 bg-[#181526]/90 px-1 sm:px-1.5 py-0.5 leading-none">
-                              <span className="font-pixel text-[7px] text-[#A98BEF]">2:</span>
-                              <span className="font-mono-keeb text-[10px] sm:text-xs font-extrabold text-[#F4EBDD]/75 tracking-wider">
-                                {pkt.nextWord}
-                              </span>
-                            </div>
-                          )}
-                          {isDoubleshot && pkt.layer === 2 && (
-                            <span className="font-mono-keeb text-[8px] sm:text-[9px] font-bold text-[#F5C84C] leading-none mt-0.5">
-                              {arenaText.coreReady(2)}
-                            </span>
-                          )}
-                        </div>
-
-                        <span
-                          className={`rounded-md sm:rounded-lg border border-[#181822] px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-sm font-mono-keeb font-extrabold shrink-0 ${
-                            isGold ? 'bg-[#F5C84C] text-[#181822]' : 'bg-[#181822] text-[#FF5559]'
-                          }`}
-                        >
-                          {isGold ? '+$3' : `${pkt.damage}`}
-                        </span>
-
-                        {!isGold && (
+                      <div className="relative">
+                        {isDoubleshot && pkt.layer === 1 && (
                           <div
                             aria-hidden="true"
-                            className="flex items-center gap-0.5 -mr-1 shrink-0"
-                          >
-                            <span
-                              className="h-2 w-3 sm:w-4 rounded-full opacity-90 shadow-[0_0_8px_currentColor]"
-                              style={{
-                                backgroundColor: isDoubleshot ? '#A98BEF' : '#FF5559',
-                                color: isDoubleshot ? '#A98BEF' : '#FF5559',
-                              }}
-                            />
-                            <span
-                              className="h-1.5 w-2 sm:w-3 rounded-full opacity-60"
-                              style={{ backgroundColor: isDoubleshot ? '#A98BEF' : '#FF5559' }}
-                            />
-                            <span
-                              className="h-1 w-1.5 sm:w-2 rounded-full opacity-35"
-                              style={{ backgroundColor: isDoubleshot ? '#A98BEF' : '#FF5559' }}
-                            />
-                          </div>
+                            className="pointer-events-none absolute -bottom-1.5 inset-x-2 h-3 rounded-b-lg border-2 border-[#181822] bg-[#1F1A30] -z-10 shadow-sm"
+                          />
                         )}
+                        <div
+                          className={`min-h-[40px] sm:min-h-[54px] px-2 sm:px-3 py-1 sm:py-1.5 gap-1.5 sm:gap-2 rounded-lg sm:rounded-xl border-2 sm:border-[3px] flex items-center shadow-lg transition-all duration-100 ${
+                            isGold
+                              ? 'bg-[#4B3910] border-[#F5C84C] shadow-[0_0_16px_rgba(245,200,76,0.45)]'
+                              : isDoubleshot
+                              ? 'bg-[#2C253F] border-[#A98BEF]'
+                              : 'bg-[#4A1821] border-[#FF5559]'
+                          } ${
+                            hasGlare && !isMatch
+                              ? 'opacity-35'
+                              : hasTypedPrefix && !isMatch
+                              ? 'opacity-50'
+                              : ''
+                          } ${isPopped ? '-translate-y-0.5 scale-[1.03]' : ''} ${
+                            isSquashed ? 'animate-packet-squash' : ''
+                          } ${
+                            isMatch
+                              ? 'ring-2 ring-white brightness-110'
+                              : pkt.lockedBy === 'P1'
+                              ? 'ring-2 ring-[#57DCE0]'
+                              : pkt.lockedBy === 'P2'
+                              ? `ring-2 ring-[#8CCF8A] ${!hasTypedPrefix ? 'opacity-85' : ''}`
+                              : pkt.progress >= 0.75 && !isGold
+                              ? 'ring-2 ring-[#FF5559]/70'
+                              : ''
+                          }`}
+                        >
+                          {(is2v2 && pkt.lockedBy) || pkt.claimedByName ? (
+                            <span
+                              className={`-ml-1 rounded-md border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px] shrink-0 ${
+                                pkt.lockedBy === 'P1'
+                                  ? 'bg-[#57DCE0] text-[#181822]'
+                                  : pkt.lockedBy === 'P2'
+                                  ? 'bg-[#8CCF8A] text-[#181822]'
+                                  : 'bg-[#F5C84C] text-[#181822]'
+                              }`}
+                            >
+                              {pkt.lockedBy ? `[${pkt.lockedBy}]` : `[${pkt.claimedByName}]`}
+                            </span>
+                          ) : null}
+
+                          <span
+                            className={`w-6 h-6 sm:w-7 sm:h-7 rounded-md sm:rounded-lg border sm:border-2 border-[#181822] flex items-center justify-center shrink-0 ${
+                              isGold
+                                ? 'bg-[#F5C84C] text-[#181822]'
+                                : isDoubleshot
+                                ? 'bg-[#A98BEF] text-[#181822]'
+                                : 'bg-[#FF5559] text-white'
+                            }`}
+                          >
+                            {isGold ? (
+                              <Coins className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            ) : isDoubleshot ? (
+                              <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            ) : (
+                              <Swords className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            )}
+                          </span>
+
+                          <div className="flex flex-col items-center">
+                            {renderHighlightedWord(pkt.word, isMatch, {
+                              blindIndices: pkt.blindIndices,
+                              jamMaskIdx,
+                              spawnedAt: pkt.spawnedAt,
+                            })}
+                            {isDoubleshot && pkt.layer === 1 && (
+                              <div className="mt-0.5 flex items-center gap-1 rounded border border-[#A98BEF]/45 bg-[#181526]/90 px-1 sm:px-1.5 py-0.5 leading-none">
+                                <span className="font-pixel text-[6.5px] sm:text-[7px] text-[#A98BEF]">
+                                  {lang === 'id' ? 'LAPIS 1/2' : 'LAYER 1/2'}
+                                </span>
+                                {pkt.nextWord && (
+                                  <span className="font-mono-keeb text-[9px] sm:text-[11px] font-extrabold text-[#F4EBDD]/75 tracking-wider">
+                                    · {pkt.nextWord}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {isDoubleshot && pkt.layer === 2 && (
+                              <span className="font-mono-keeb text-[8px] sm:text-[9px] font-bold text-[#F5C84C] leading-none mt-0.5">
+                                {arenaText.coreReady(2)}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-col items-end gap-0.5 shrink-0">
+                            <span
+                              className={`rounded-md sm:rounded-lg border border-[#181822] px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-mono-keeb font-extrabold whitespace-nowrap ${
+                                isGold
+                                  ? 'bg-[#F5C84C] text-[#181822]'
+                                  : 'bg-[#181822] text-[#FF5559]'
+                              }`}
+                            >
+                              {isGold ? '+$3 · +15 HP' : `-${pkt.damage} HP`}
+                            </span>
+                            {pkt.kind === 'jammer' && (
+                              <span className="rounded border border-[#181822] bg-[#3C1C30] px-1 py-0.5 font-pixel text-[6.5px] text-[#FF91B5] leading-none">
+                                {lang === 'id' ? 'GANGGUAN' : 'JAM'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   );

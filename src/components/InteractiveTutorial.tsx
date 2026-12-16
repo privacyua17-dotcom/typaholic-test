@@ -70,7 +70,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
   const [packetX, setPacketX] = useState(66);
   const [emasX, setEmasX] = useState(44);
   const [playerShield, setPlayerShield] = useState(0);
-  const [rivalMainHp, setRivalMainHp] = useState(160);
+  const [rivalMainHp, setRivalMainHp] = useState(220);
   const [recoil, setRecoil] = useState(false);
   const [ultSweepActive, setUltSweepActive] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
@@ -409,8 +409,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           en: 'Layout & 3 Keyboard Blocks',
         },
         desc: {
-          id: '3 baris lintasan melindungi Blok Kiri (90), PCB Utama (180), dan Blok Kanan (90). Tiap huruf cukup 1 ketikan normal (termasuk huruf kembar) — jika PCB Utama mencapai 0 HP, kamu kalah!',
-          en: '3 track rows guard Left Block (90), Main PCB (180), and Right Block (90). Every letter takes 1 normal keystroke — Main PCB at 0 HP means defeat!',
+          id: '3 baris lintasan melindungi Blok Kiri (110), PCB Utama (240), dan Blok Kanan (110). Tiap huruf cukup 1 ketikan normal (termasuk huruf kembar) — jika PCB Utama mencapai 0 HP, kamu kalah!',
+          en: '3 track rows guard Left Block (110), Main PCB (240), and Right Block (110). Every letter takes 1 normal keystroke — Main PCB at 0 HP means defeat!',
         },
         hint: {
           id: 'Ketik A–Z untuk tes suara switch · Tekan [ENTER] lanjut',
@@ -691,7 +691,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
             <Coins className="w-3.5 h-3.5" /> ${emasCollected ? 15 : 12} {lang === 'id' ? 'Dana' : 'Cash'}
           </span>
           <span className="text-[#57DCE0]">
-            PCB: 90 | 180 | 90
+            PCB: 110 | 240 | 110
           </span>
           <span className="text-[#FF5559]">
             {lang === 'id' ? 'PCB Lawan:' : 'Rival PCB:'} {rivalMainHp} HP
@@ -729,15 +729,15 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
               pressedKeys={pressedKeys}
               targetLetters={targetLettersForKeyboard}
               blocks={{
-                left: 90,
-                leftMax: 90,
-                main: 180,
-                mainMax: 180,
-                right: 90,
-                rightMax: 90,
+                left: 110,
+                leftMax: 110,
+                main: 240,
+                mainMax: 240,
+                right: 110,
+                rightMax: 110,
               }}
               shieldAmount={playerShield}
-              shieldMax={90}
+              shieldMax={110}
               wpm={step === 1 ? 68 : 76}
               combo={step >= 2 ? 3 : 1}
               isRecoiling={recoil}
@@ -751,9 +751,9 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           </div>
 
           <div className="rounded-lg border-2 border-[#181822] bg-[#181822] px-2.5 py-1.5 flex items-center justify-between font-mono-keeb text-[11px] font-extrabold tabular-nums">
-            <span className="text-[#8CCF8A]">{lang === 'id' ? 'Kiri' : 'Left'} 90</span>
-            <span className="text-[#57DCE0]">PCB 180</span>
-            <span className="text-[#8CCF8A]">{lang === 'id' ? 'Kanan' : 'Right'} 90</span>
+            <span className="text-[#8CCF8A]">{lang === 'id' ? 'Kiri' : 'Left'} 110</span>
+            <span className="text-[#57DCE0]">PCB 240</span>
+            <span className="text-[#8CCF8A]">{lang === 'id' ? 'Kanan' : 'Right'} 110</span>
           </div>
         </aside>
 
@@ -905,20 +905,20 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
               skin={rivalSkin}
               isRival
               blocks={{
-                left: 80,
-                leftMax: 80,
+                left: 100,
+                leftMax: 100,
                 main: rivalMainHp,
-                mainMax: 160,
-                right: 80,
-                rightMax: 80,
+                mainMax: 220,
+                right: 100,
+                rightMax: 100,
               }}
               wpm={45}
             />
           </div>
           <div className="rounded-lg border-2 border-[#181822] bg-[#181822] px-2.5 py-1.5 flex items-center justify-between font-mono-keeb text-[11px] font-extrabold text-[#FF5559] tabular-nums">
-            <span>{lang === 'id' ? 'Kiri' : 'Left'} 80</span>
+            <span>{lang === 'id' ? 'Kiri' : 'Left'} 100</span>
             <span>PCB {rivalMainHp}</span>
-            <span>{lang === 'id' ? 'Kanan' : 'Right'} 80</span>
+            <span>{lang === 'id' ? 'Kanan' : 'Right'} 100</span>
           </div>
         </aside>
       </main>
@@ -932,8 +932,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           }`}
         >
           {/* SERANG */}
-          <div className="rounded-lg border-2 border-[#181822] bg-[#3E1C24] px-3 py-2 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-[10px] font-pixel text-[#FF5559]">
+          <div className="rounded-lg border-2 border-[#57DCE0] bg-[#123444] px-3 py-2 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-[10px] font-pixel text-[#57DCE0]">
               <span>{lang === 'id' ? 'SERANG' : 'ATTACK'}</span>
               <Swords className="w-3.5 h-3.5" />
             </div>

@@ -15,22 +15,27 @@ import { soundEngine } from '../engine/audio';
 import { anyModalOpen, isTextInputElement, isTopModal, popModal, pushModal } from '../utils/inputGuard';
 import { createSeededRng, seededShuffle } from '../utils/seededRandom';
 import {
+  ArenaBackgroundId,
   ArtisanItem,
   BossBlindId,
   GameMode,
   KeycapEnhancement,
+  KeyboardCharacterId,
   Language,
   LeagueId,
   MergeRecipe,
   ORingClip,
+  PlayerProfile,
   QuickbuyItem,
   RoundSummary,
   ShopSlot,
   SkillCategory,
   SkillRarity,
+  SkinId,
   WordCard,
 } from '../types/game';
 import { CatStretchPixel } from './BrandAndVfxAssets';
+import { MidRunGearModal } from './MidRunGearModal';
 import { SkillCardArt } from './SkillCardArt';
 import { InspectableSkill, SkillMergePopover } from './SkillMergePopover';
 import {
@@ -40,6 +45,7 @@ import {
   BookOpen,
   Coffee,
   Info,
+  Palette,
   Pin,
   RefreshCw,
   ShoppingBag,
@@ -74,6 +80,14 @@ interface WorkshopShopProps {
   onDiscoverItem?: (itemId: string) => void;
   onDiscoverMerge?: (mergeId: string, resultId: string) => void;
   onOpenCompendium?: () => void;
+  profile?: PlayerProfile;
+  skinId?: SkinId;
+  onEquipCharacter?: (id: KeyboardCharacterId) => void;
+  onEquipSkin?: (id: SkinId) => void;
+  onEquipBackground?: (id: ArenaBackgroundId) => void;
+  onPurchaseCharacter?: (id: KeyboardCharacterId, cost: number) => void;
+  onPurchaseSkin?: (id: SkinId, cost: number) => void;
+  onPurchaseBackground?: (id: ArenaBackgroundId, cost: number) => void;
   onContinueNextRound: (
     nextCash: number,
     nextArtisans: ArtisanItem[],
@@ -174,6 +188,14 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
   onDiscoverItem,
   onDiscoverMerge,
   onOpenCompendium,
+  profile,
+  skinId,
+  onEquipCharacter,
+  onEquipSkin,
+  onEquipBackground,
+  onPurchaseCharacter,
+  onPurchaseSkin,
+  onPurchaseBackground,
   onContinueNextRound,
   onQuitToMenu,
   onSurrenderRun,
@@ -255,7 +277,17 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
   } | null>(null);
   const [pickerIndex, setPickerIndex] = useState(0);
   const [showQuitConfirm, setShowQuitConfirm] = useState(false);
+  const [showGearModal, setShowGearModal] = useState(false);
   const [inspectedSkill, setInspectedSkill] = useState<InspectableSkill | null>(null);
+  const canMidRunGearSwitch = Boolean(
+    mode === 'solo_roguelike' &&
+      !isTimedOverlay &&
+      profile &&
+      skinId &&
+      onEquipCharacter &&
+      onEquipSkin &&
+      onEquipBackground
+  );
 
   const [notice, setNotice] = useState<string | null>(
     outemuBrokenName
@@ -546,7 +578,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
         return;
       }
 
-      if (anyModalOpen()) return;
+      if (showGearModal || anyModalOpen()) return;
 
       if (restActive) {
         if (e.key === 'Escape') {
@@ -564,6 +596,10 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
           e.preventDefault();
           handleBuySlot(slot);
         }
+      } else if (e.key.toLowerCase() === 'g' && canMidRunGearSwitch) {
+        e.preventDefault();
+        soundEngine.playKeystroke(2);
+        setShowGearModal(true);
       } else if (e.key.toLowerCase() === 'b' && showMicrobreak && !breakClaimed && !restActive) {
         e.preventDefault();
         soundEngine.playKeystroke(2);
@@ -584,15 +620,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
         onOpenCompendium();
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        onContinueNextRound(
-          cash,
-          artisans,
-          deck,
-          rivalBonusGuard,
-          maxHpBonusPct,
-          startingShieldBonus,
-          restHealPct
-        );
+        commitContinue();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         soundEngine.playKeystroke(0);
@@ -604,37 +632,41 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  // Auto-commit when 20s Buy Phase timer hits 0
+  // Auto-commit when Buy Phase timer hits 0 (guarding against duplicate Enter/Click and respecting open quit confirmation)
   const autoCommittedRef = React.useRef(false);
-  useEffect(() => {
-    if (!isTimedOverlay || typeof buyPhaseSecondsLeft !== 'number') return;
-    if (buyPhaseSecondsLeft <= 0 && !autoCommittedRef.current) {
-      autoCommittedRef.current = true;
-      setPendingAction(null);
-      setInspectedSkill(null);
-      setShowQuitConfirm(false);
-      onContinueNextRound(
-        cash,
-        artisans,
-        deck,
-        rivalBonusGuard,
-        maxHpBonusPct,
-        startingShieldBonus,
-        restHealPct
-      );
-    }
+  const commitContinue = React.useCallback(() => {
+    if (autoCommittedRef.current || waitingReady || restActive) return;
+    autoCommittedRef.current = true;
+    setPendingAction(null);
+    setInspectedSkill(null);
+    onContinueNextRound(
+      cash,
+      artisans,
+      deck,
+      rivalBonusGuard,
+      maxHpBonusPct,
+      startingShieldBonus,
+      restHealPct
+    );
   }, [
     artisans,
-    buyPhaseSecondsLeft,
     cash,
     deck,
-    isTimedOverlay,
     maxHpBonusPct,
     onContinueNextRound,
+    restActive,
     restHealPct,
     rivalBonusGuard,
     startingShieldBonus,
+    waitingReady,
   ]);
+
+  useEffect(() => {
+    if (!isTimedOverlay || typeof buyPhaseSecondsLeft !== 'number') return;
+    if (buyPhaseSecondsLeft <= 0 && !showQuitConfirm) {
+      commitContinue();
+    }
+  }, [buyPhaseSecondsLeft, commitContinue, isTimedOverlay, showQuitConfirm]);
 
   const toQuickbuyItem = (slot: ShopSlot): QuickbuyItem | null => {
     if (slot.kind === 'artisan' && slot.artisan) {
@@ -735,6 +767,22 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 shrink-0">
+            {canMidRunGearSwitch && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playKeystroke(2);
+                  setShowGearModal(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#19303B] px-2 sm:px-3 py-1.5 sm:py-2 font-mono-keeb text-[11px] sm:text-xs font-bold text-[#57DCE0] hover:bg-[#21404F] cursor-pointer whitespace-nowrap"
+              >
+                <Palette className="w-3.5 h-3.5" />
+                <span>
+                  <span className="hidden md:inline">[G] </span>
+                  {lang === 'id' ? 'Ganti Gear / Skin' : 'Gear / Skin'}
+                </span>
+              </button>
+            )}
             {onOpenCompendium && (
               <button
                 type="button"
@@ -772,17 +820,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
             <button
               type="button"
               disabled={waitingReady || restActive}
-              onClick={() =>
-                onContinueNextRound(
-                  cash,
-                  artisans,
-                  deck,
-                  rivalBonusGuard,
-                  maxHpBonusPct,
-                  startingShieldBonus,
-                  restHealPct
-                )
-              }
+              onClick={commitContinue}
               className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border-2 sm:border-[3px] border-[#181822] bg-[#57DCE0] px-3 sm:px-5 py-2 sm:py-3 font-pixel text-[10px] sm:text-sm text-[#181822] keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer whitespace-nowrap disabled:opacity-60"
             >
               <span>{nextLabel}</span>
@@ -1469,6 +1507,20 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
             ownedIds={artisans.map((a) => a.id)}
             discoveredMerges={discoveredMerges}
             onClose={() => setInspectedSkill(null)}
+          />
+        )}
+        {showGearModal && canMidRunGearSwitch && profile && skinId && (
+          <MidRunGearModal
+            lang={lang}
+            profile={profile}
+            skinId={skinId}
+            onEquipCharacter={onEquipCharacter!}
+            onEquipSkin={onEquipSkin!}
+            onEquipBackground={onEquipBackground!}
+            onPurchaseCharacter={onPurchaseCharacter}
+            onPurchaseSkin={onPurchaseSkin}
+            onPurchaseBackground={onPurchaseBackground}
+            onClose={() => setShowGearModal(false)}
           />
         )}
         </div>

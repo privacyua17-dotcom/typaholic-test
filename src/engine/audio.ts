@@ -1017,9 +1017,9 @@ class SoundEngine {
     osc.stop(now + 0.14);
   }
 
-  public playAttackLaunch(isCombo = false) {
+  public playAttackLaunch(isCombo = false, skipCarriageDing = false) {
     if (this.sfxVolume <= 0) return;
-    if (isCombo) {
+    if (isCombo && !skipCarriageDing && this.switchProfile === 'typewriter_classic') {
       this.playCarriageDing();
     }
     const ctx = this.ensureContext();

@@ -81,9 +81,11 @@ import {
   Language,
   LeagueId,
   MatchCustomSettings,
+  PlayerProfile,
   QuickbuyItem,
   RankedOpponent,
   RoundSummary,
+  SkinId,
   SoloContractDef,
   SoloContractId,
   WordCard,
@@ -153,6 +155,14 @@ interface ArenaBoardProps {
   customSettings?: MatchCustomSettings;
   pinnedQuickbuy?: QuickbuyItem | null;
   discoveredMerges?: string[];
+  profile?: PlayerProfile;
+  skinId?: SkinId;
+  onEquipCharacter?: (id: KeyboardCharacterId) => void;
+  onEquipSkin?: (id: SkinId) => void;
+  onEquipBackground?: (id: ArenaBackgroundId) => void;
+  onPurchaseCharacter?: (id: KeyboardCharacterId, cost: number) => void;
+  onPurchaseSkin?: (id: SkinId, cost: number) => void;
+  onPurchaseBackground?: (id: ArenaBackgroundId, cost: number) => void;
   onPinQuickbuy?: (item: QuickbuyItem | null) => void;
   onDiscoverItem?: (itemId: string) => void;
   onDiscoverMerge?: (mergeId: string, resultId: string) => void;
@@ -272,6 +282,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   customSettings: customSettingsProp,
   pinnedQuickbuy = null,
   discoveredMerges = [],
+  profile,
+  skinId,
+  onEquipCharacter,
+  onEquipSkin,
+  onEquipBackground,
+  onPurchaseCharacter,
+  onPurchaseSkin,
+  onPurchaseBackground,
   onPinQuickbuy,
   onDiscoverItem,
   onDiscoverMerge,
@@ -810,6 +828,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const [activeUltSweep, setActiveUltSweep] = useState<ActiveUltSweepBeam | null>(null);
   const [cleanSweepCallout, setCleanSweepCallout] = useState<string | null>(null);
   const [typedBuffer, setTypedBuffer] = useState('');
+  const [lastTypoChar, setLastTypoChar] = useState<string | null>(null);
+  const lastTypoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typoIFrameUntilRef = useRef(0);
   const [manualFocus, setManualFocus] = useState<ManualActionFocus>(null);
   const [popTargetId, setPopTargetId] = useState<string | null>(null);
@@ -877,6 +897,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     bossBlind === 'cat_on_keeb' ? LANE_ORDER[Math.floor(Math.random() * LANE_ORDER.length)] : null
   );
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
+  const showSurrenderConfirmRef = useRef(showSurrenderConfirm);
+  showSurrenderConfirmRef.current = showSurrenderConfirm;
   const [earlySurrenderWarning, setEarlySurrenderWarning] = useState(false);
   const [lampDimmed, setLampDimmed] = useState(false);
 
@@ -2983,10 +3005,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             const requiredGapPx = (frontSize + backSize) / 2 + 16;
             const wordLenGap = 0.22 + front.word.length * 0.022;
             const spanPx = Math.max(120, trackW - 150);
-            const dynamicGapProg = Math.max(
-              MIN_ROW_GAP,
-              wordLenGap,
-              requiredGapPx / spanPx
+            const dynamicGapProg = Math.min(
+              0.42,
+              Math.max(MIN_ROW_GAP, wordLenGap, requiredGapPx / spanPx)
             );
             const maxAllowed = Math.max(-0.04, front.progress - dynamicGapProg);
             if (back.progress > maxAllowed) {
@@ -4337,6 +4358,26 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     triggerSweepOverlay,
   ]);
 
+  const releaseActiveClaims = useCallback(() => {
+    if (claimedServerPacketIdRef.current && isLan) {
+      lanClient.send({
+        type: 'RELEASE_CLAIM',
+        packetId: claimedServerPacketIdRef.current,
+      });
+      claimedServerPacketIdRef.current = null;
+    }
+    if (p1LockedCenterWordRef.current) {
+      const rel = p1LockedCenterWordRef.current;
+      p1LockedCenterWordRef.current = null;
+      setEnemyPackets((prev) =>
+        prev.map((p) => (p.lockedBy === 'P1' ? { ...p, lockedBy: null } : p))
+      );
+      if (mode === 'lan_2v2') {
+        lanClient.send({ type: 'PACKET_LOCK', word: rel, lockedBy: null });
+      }
+    }
+  }, [isLan, mode]);
+
   // Complete an enemy packet
   const completeEnemyPacket = useCallback(
     (pkt: EnemySiegePacket, hadTypo: boolean) => {
@@ -4607,6 +4648,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       manualFocusRef.current = null;
       setTypedBuffer('');
       setManualFocus(null);
+      releaseActiveClaims();
       setCatBlockedCard(null);
       setCatPawLane((prev) => (prev ? null : prev));
 
@@ -4814,9 +4856,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       isRankedFair,
       lang,
       league,
+      myLanTeam,
       playerDeskmat.id,
       playerGuardCap,
       pushFeed,
+      releaseActiveClaims,
       showDamageBreakdown,
       skin.vfx?.accentColor,
       spawnCounterShot,
@@ -4831,6 +4875,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       manualFocusRef.current = null;
       setTypedBuffer('');
       setManualFocus(null);
+      releaseActiveClaims();
       setCatBlockedCard(null);
       setCatPawLane((prev) => (prev ? null : prev));
 
@@ -5049,6 +5094,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       playerGuardCap,
       pushFeed,
       pushFloating,
+      releaseActiveClaims,
       spawnCounterShot,
       triggerImpactFeel,
     ]
@@ -5075,8 +5121,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
     soundEngine.playKeystroke(2);
     setFlushesLeft((f) => f - 1);
+    typedBufferRef.current = '';
+    manualFocusRef.current = null;
     setTypedBuffer('');
     setManualFocus(null);
+    releaseActiveClaims();
 
     if (activeArtisansRef.current.some((a) => a.id === 'tanker_brass_build')) {
       const nextPb = {
@@ -5125,7 +5174,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     defenseSlotRef.current = dSlot;
     setSerangSlot(sSlot);
     setDefenseSlot(dSlot);
-  }, [flushesLeft, isLan, lang, league, pushFloating]);
+  }, [flushesLeft, isLan, lang, league, myLanTeam, pushFloating, releaseActiveClaims]);
 
   // Unified dynamic prefix matching targets (skips P2-locked packets in 2v2, respects cooldowns & cat paw)
   const matchingSet = useMemo(() => {
@@ -5156,6 +5205,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
     return {
       packetIds: new Set(pktMatches.map((p) => p.id)),
+      topPacket: pktMatches[0] ?? null,
       serangMatches,
       tangkisMatches,
       matchCount:
@@ -5173,6 +5223,39 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     serangSlot.card.word,
     typedBuffer,
   ]);
+
+  const targetLockLabel = useMemo(() => {
+    if (manualFocus === 'SERANG') {
+      return `${lang === 'id' ? 'SERANG' : 'ATTACK'} (${serangSlot.card.word})`;
+    }
+    if (manualFocus === 'TANGKIS') {
+      return `${lang === 'id' ? 'TANGKIS' : 'PARRY'} (${defenseSlot.card.word})`;
+    }
+    if (!typedBuffer) return null;
+    if (matchingSet.topPacket) {
+      const rowNum = LANE_ORDER.indexOf(matchingSet.topPacket.lane) + 1;
+      return `${matchingSet.topPacket.word} (${lang === 'id' ? 'Baris' : 'Lane'} ${rowNum})`;
+    }
+    if (matchingSet.serangMatches) {
+      return `${lang === 'id' ? 'SERANG' : 'ATTACK'} (${serangSlot.card.word})`;
+    }
+    if (matchingSet.tangkisMatches) {
+      return `${lang === 'id' ? 'TANGKIS' : 'PARRY'} (${defenseSlot.card.word})`;
+    }
+    return null;
+  }, [
+    defenseSlot.card.word,
+    lang,
+    manualFocus,
+    matchingSet,
+    serangSlot.card.word,
+    typedBuffer,
+  ]);
+
+  const hasCriticalPacket = useMemo(
+    () => enemyPackets.some((p) => p.kind !== 'gold_keycap' && p.progress >= 0.75),
+    [enemyPackets]
+  );
 
   // Highlight next valid key(s) on Player Keyboard
   const targetLetters = useMemo(() => {
@@ -5285,6 +5368,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           queuedBufferKeyRef.current = { ch, expiresAt: nowPerf + 80 };
           return;
         }
+        setLastTypoChar(ch);
+        if (lastTypoTimerRef.current) clearTimeout(lastTypoTimerRef.current);
+        lastTypoTimerRef.current = setTimeout(() => {
+          setLastTypoChar(null);
+        }, 280);
         if (poronShieldRef.current > 0) {
           poronShieldRef.current -= 1;
           soundEngine.playGuardClank();
@@ -5361,6 +5449,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
       // Valid prefix keystroke (1 normal keystroke per visible letter — never swallowed!)
       queuedBufferKeyRef.current = null;
+      if (lastTypoTimerRef.current) {
+        clearTimeout(lastTypoTimerRef.current);
+        lastTypoTimerRef.current = null;
+      }
+      setLastTypoChar(null);
       statsRef.current.correctKeystrokes += 1;
       soundEngine.playKeystroke(nextBuf.length - 1);
 
@@ -5480,8 +5573,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       emitKeyLaser,
       emitSpark,
       is2v2,
+      isLan,
+      lanRoom?.mySlotIndex,
       lang,
       mode,
+      myLanTeam,
       pushFeed,
       skin.vfx?.accentColor,
       triggerCardPop,
@@ -5499,6 +5595,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     queuedBufferKeyRef.current = null;
     processCombatLetter(q.ch, true);
   }, [enemyPackets, serangSlot, defenseSlot, processCombatLetter]);
+
+  useEffect(() => {
+    return () => {
+      if (lastTypoTimerRef.current) {
+        clearTimeout(lastTypoTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isPaused) {
@@ -5528,29 +5632,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       typedBufferRef.current = shortened;
       setTypedBuffer(shortened);
       if (shortened.length === 0) {
-        if (claimedServerPacketIdRef.current && isLan) {
-          lanClient.send({
-            type: 'RELEASE_CLAIM',
-            packetId: claimedServerPacketIdRef.current,
-          });
-          claimedServerPacketIdRef.current = null;
-        }
-        if (p1LockedCenterWordRef.current) {
-          const rel = p1LockedCenterWordRef.current;
-          p1LockedCenterWordRef.current = null;
-          setEnemyPackets((prev) =>
-            prev.map((p) => (p.lockedBy === 'P1' ? { ...p, lockedBy: null } : p))
-          );
-          if (mode === 'lan_2v2') {
-            lanClient.send({ type: 'PACKET_LOCK', word: rel, lockedBy: null });
-          }
-        }
+        releaseActiveClaims();
       }
     } else {
       manualFocusRef.current = null;
       setManualFocus(null);
     }
-  }, [isLan, mode]);
+  }, [releaseActiveClaims]);
 
   // Global Keyboard Combat Input + TAB Quickbuy + ENTER Jurus + ESC Pause
   useEffect(() => {
@@ -5566,28 +5654,37 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
       if (isPaused) {
         if (!isTopModal('arena-pause-modal')) return;
-        if (showSurrenderConfirm) {
-          if (e.key === '1' || e.key === 'Enter') {
+        const isOneKey = e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1';
+        const isTwoKey = e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2';
+        const isThreeKey = e.key === '3' || e.code === 'Digit3' || e.code === 'Numpad3';
+        const isFourKey = e.key === '4' || e.code === 'Digit4' || e.code === 'Numpad4';
+        if (showSurrenderConfirmRef.current || showSurrenderConfirm) {
+          if (isOneKey || e.key === 'Enter') {
             e.preventDefault();
+            e.stopPropagation();
             setIsPaused(false);
             surrenderMatch();
-          } else if (e.key === '2' || e.key === 'Escape') {
+          } else if (isTwoKey || e.key === 'Escape') {
             e.preventDefault();
+            e.stopPropagation();
             soundEngine.playKeystroke(1);
             setShowSurrenderConfirm(false);
           }
           return;
         }
-        if (e.key === 'Escape' || e.key === '1' || e.key === 'Enter') {
+        if (e.key === 'Escape' || isOneKey || e.key === 'Enter') {
           e.preventDefault();
+          e.stopPropagation();
           soundEngine.playKeystroke(2);
           setIsPaused(false);
-        } else if (e.key === '3') {
+        } else if (isThreeKey) {
           e.preventDefault();
+          e.stopPropagation();
           soundEngine.playKeystroke(0);
           onRestartMatch();
-        } else if (e.key === '4') {
+        } else if (isFourKey) {
           e.preventDefault();
+          e.stopPropagation();
           soundEngine.playKeystroke(0);
           openSurrenderConfirm();
         }
@@ -5641,7 +5738,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
       // Quick Action Override [1] SERANG, [2] TANGKIS
       if (
-        e.key === '1' &&
+        (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') &&
         activeBossBlindRef.current !== 'the_coda' &&
         Date.now() >= serangCooldownUntilRef.current &&
         !(activeBossBlindRef.current === 'cat_on_keeb' && catBlockedCard === 'SERANG')
@@ -5651,11 +5748,12 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         manualFocusRef.current = 'SERANG';
         setTypedBuffer('');
         setManualFocus('SERANG');
+        releaseActiveClaims();
         soundEngine.playKeystroke(1);
         return;
       }
       if (
-        e.key === '2' &&
+        (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2') &&
         Date.now() >= defenseCooldownUntilRef.current &&
         activeBossBlindRef.current !== 'the_coda' &&
         !(activeBossBlindRef.current === 'cat_on_keeb' && catBlockedCard === 'TANGKIS')
@@ -5665,6 +5763,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         manualFocusRef.current = 'TANGKIS';
         setTypedBuffer('');
         setManualFocus('TANGKIS');
+        releaseActiveClaims();
         soundEngine.playKeystroke(1);
         return;
       }
@@ -5729,7 +5828,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     onRestartMatch,
     openSurrenderConfirm,
     processCombatLetter,
+    releaseActiveClaims,
     sendLanEmote,
+    showSurrenderConfirm,
+    surrenderMatch,
   ]);
 
   const mobileCombatTyping = useMobileTypingInput({
@@ -5798,7 +5900,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     const typedLen = isActiveMatch ? opts?.showPrefixLen ?? typedBuffer.length : 0;
     const inGrace = opts?.spawnedAt ? nowTick - opts.spawnedAt < 1200 : false;
     return (
-      <div className="flex items-center justify-center gap-0.5 font-mono-keeb text-base sm:text-2xl font-extrabold tracking-wide leading-none">
+      <div className="flex items-center justify-center gap-0.5 font-mono-keeb text-lg sm:text-2xl font-extrabold tracking-wide leading-none">
         {word.split('').map((c, idx) => {
           const isTyped = idx < typedLen;
           const isCurrent = isActiveMatch && idx === typedLen;
@@ -5856,25 +5958,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     pinnedQuickbuy && matchCash >= pinnedQuickbuy.price
   );
 
-  const shakeClass =
-    screenShake === 'heavy'
-      ? 'animate-shake-heavy'
-      : screenShake === 'light'
-      ? 'animate-shake-light'
-      : '';
-
-  const sideCardMaxW =
-    is2v2 && isCompactScreen
-      ? 'max-w-[200px]'
-      : isCompactScreen
-      ? 'max-w-[240px]'
-      : 'max-w-[300px]';
-  const partnerCardMaxW =
-    is2v2 && isCompactScreen
-      ? 'max-w-[175px]'
-      : isCompactScreen
-      ? 'max-w-[205px]'
-      : 'max-w-[245px]';
+  const sideCardMaxW = 'max-w-[235px]';
+  const partnerCardMaxW = 'max-w-[195px]';
 
   const renderUnifiedBattleStage = () => (
     <BattleTrackStage
@@ -5889,6 +5974,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       counterShots={counterShots}
       activeDisruptions={activeDisruptions}
       matchingPacketIds={matchingSet.packetIds}
+      hasTypedPrefix={typedBuffer.length > 0 || manualFocus !== null}
       popTargetId={popTargetId}
       squashedId={squashedId}
       lampDimmed={lampDimmed}
@@ -5946,7 +6032,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
   return (
     <div
-      className={`relative h-app-screen w-full overflow-hidden ${backgroundCssClass} px-1.5 py-1 sm:px-4 sm:py-2 flex flex-col gap-1 sm:gap-2 ${shakeClass}`}
+      className={`relative h-app-screen w-full overflow-hidden ${backgroundCssClass} px-1.5 py-1 sm:px-4 sm:py-2 flex flex-col gap-1 sm:gap-2`}
     >
       <input {...mobileCombatTyping.inputProps} />
       <DeskmatArtOverlay deskmatId={playerDeskmat.id} variant="stage" />
@@ -6066,10 +6152,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         onPause={() => setIsPaused(true)}
       />
 
-      {/* 3-Monitor Side Desk Setup (Left Wing 27fr · Center Track 46fr · Right Wing 27fr) */}
-      <main className="flex-1 min-h-0 w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-[27fr_46fr_27fr] gap-2.5 items-stretch">
+      {/* 3-Monitor Side Desk Setup (Left Wing 22fr · Center Track 56fr · Right Wing 22fr) */}
+      <main className="flex-1 min-h-0 w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-[22fr_56fr_22fr] gap-2.5 items-stretch">
         {/* LEFT MONITOR: P1 (+ P2 Partner Live Card in 2v2) */}
-        <aside className="relative hidden lg:flex flex-col min-h-0">
+        <aside className="relative hidden lg:flex flex-col min-h-0 min-w-0 overflow-hidden">
           {/* Tactile Mini-Spark Origin */}
           <div className="pointer-events-none absolute right-2 top-1/2 z-40">
             {sparks.map((s) => (
@@ -6144,7 +6230,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                   </div>
                 </div>
 
-                <div className={`relative z-10 w-full ${sideCardMaxW} mx-auto my-auto overflow-visible`}>
+                <div className={`relative z-10 w-full ${sideCardMaxW} shrink-0 mx-auto my-auto overflow-visible`}>
                   <KeyboardVisual
                     shape={playerChar.shape}
                     skin={skin}
@@ -6185,10 +6271,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                   </span>
                 </div>
 
-                {!is2v2 && combatFeed.length > 0 && (
-                  <div className="relative z-10 space-y-0.5 border-t border-[#343B52]/60 pt-1">
+                {!is2v2 && (
+                  <div className="relative z-10 h-[38px] shrink-0 overflow-hidden border-t border-[#343B52]/60 pt-1 space-y-0.5">
                     {combatFeed.slice(0, 2).map((item) => (
-                      <div key={item.id} className="text-[10px] font-mono-keeb text-[#F4EBDD]/75 truncate">
+                      <div
+                        key={item.id}
+                        className="text-[10px] font-mono-keeb text-[#F4EBDD]/75 truncate leading-[16px]"
+                      >
                         • {item.text}
                       </div>
                     ))}
@@ -6223,7 +6312,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                     {partnerChar.traitTitle[lang]} · {partnerDeskmat.name[lang]}
                   </div>
 
-                  <div className={`relative z-10 w-full ${partnerCardMaxW} mx-auto overflow-visible`}>
+                  <div className={`relative z-10 w-full ${partnerCardMaxW} shrink-0 mx-auto overflow-visible`}>
                     <KeyboardVisual
                       shape={partnerChar.shape}
                       skin={partnerSkin}
@@ -6287,7 +6376,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
         {/* CENTER MONITOR: 3-Lane Keycap Siege Stage (Full-width bezel-free on < lg) */}
         <section
-          className="flex-1 min-h-0 flex flex-col"
+          className="flex-1 min-h-0 min-w-0 overflow-hidden flex flex-col"
           onClick={() => {
             if (mobileCombatTyping.isTouchDevice) {
               mobileCombatTyping.focusMobileInput();
@@ -6313,7 +6402,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         </section>
 
         {/* RIGHT MONITOR: R1 (+ R2 in 2v2) */}
-        <aside className="relative hidden lg:flex flex-col min-h-0">
+        <aside className="relative hidden lg:flex flex-col min-h-0 min-w-0 overflow-hidden">
           <div className="pointer-events-none absolute top-7 left-2 z-40 flex flex-col items-start gap-1">
             {floatingHits
               .filter((f) => f.target === 'rival')
@@ -6349,7 +6438,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                   </span>
                 </div>
 
-                <div className={`relative z-10 w-full ${sideCardMaxW} mx-auto my-auto overflow-visible`}>
+                <div className={`relative z-10 w-full ${sideCardMaxW} shrink-0 mx-auto my-auto overflow-visible`}>
                   <KeyboardVisual
                     shape={rivalChar.shape}
                     skin={rivalSkin}
@@ -6395,7 +6484,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                     <span className="opacity-80">{rival2Deskmat.badgeText}</span>
                     <span className="truncate">[R2] {rival2Name}</span>
                   </div>
-                  <div className={`relative z-10 w-full ${partnerCardMaxW} mx-auto overflow-visible`}>
+                  <div className={`relative z-10 w-full ${partnerCardMaxW} shrink-0 mx-auto overflow-visible`}>
                     <KeyboardVisual
                       shape={rival2Char.shape}
                       skin={rival2Skin}
@@ -6454,9 +6543,12 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         activeBossBlind={activeBossBlind}
         catBlockedCard={catBlockedCard}
         typedBuffer={typedBuffer}
-        typoShake={false}
+        lastTypoChar={lastTypoChar}
+        typoShake={Boolean(lastTypoChar)}
         manualFocus={manualFocus}
         matchCount={matchingSet.matchCount}
+        targetLockLabel={targetLockLabel}
+        hasCriticalPacket={hasCriticalPacket}
         serangMatches={matchingSet.serangMatches}
         tangkisMatches={matchingSet.tangkisMatches}
         serangSlot={serangSlot}
@@ -6477,6 +6569,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         preventBlurProps={mobileCombatTyping.preventBlurProps}
         onFocusMobileKeyboard={mobileCombatTyping.focusMobileInput}
         onBlurMobileKeyboard={mobileCombatTyping.blurMobileInput}
+        onClearBuffer={handleCombatBackspace}
         onQuickbuy={executeQuickbuy}
         onPause={() => setIsPaused(true)}
         onSendEmote={sendLanEmote}
@@ -6484,8 +6577,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         onInspectSkill={setInspectedSkill}
         onFlushDeck={handleFlushDeck}
         onFocusAction={(kind) => {
+          typedBufferRef.current = '';
+          manualFocusRef.current = kind;
           setTypedBuffer('');
           setManualFocus(kind);
+          releaseActiveClaims();
           soundEngine.playKeystroke(1);
           if (mobileCombatTyping.isTouchDevice) {
             mobileCombatTyping.focusMobileInput();
@@ -6633,7 +6729,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         <WorkshopShop
           key={`stage_shop_${activeStage}`}
           roundCompleted={activeStage}
-          totalRounds={totalRounds}
+          totalRounds={totalRounds === 0 ? 0 : matchWinLimits.maxRounds}
           mode={mode}
           league={league}
           lang={lang}
@@ -6660,6 +6756,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             onDiscoverMerge?.(mergeId, resultId);
           }}
           onOpenCompendium={onOpenCompendium}
+          profile={profile}
+          skinId={skinId}
+          onEquipCharacter={onEquipCharacter}
+          onEquipSkin={onEquipSkin}
+          onEquipBackground={onEquipBackground}
+          onPurchaseCharacter={onPurchaseCharacter}
+          onPurchaseSkin={onPurchaseSkin}
+          onPurchaseBackground={onPurchaseBackground}
           onContinueNextRound={handleStageShopContinue}
           onQuitToMenu={onQuitToMenu}
           onSurrenderRun={surrenderMatch}

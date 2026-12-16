@@ -357,6 +357,77 @@ export default function App() {
     [updateProfile]
   );
 
+  const purchaseCharacter = useCallback(
+    (id: KeyboardCharacterId, cost: number) => {
+      const ch = KEYBOARD_CHARACTERS.find((c) => c.id === id);
+      if (!ch) return;
+      updateProfile((prev) => {
+        if (prev.keebCoins < cost || prev.unlockedCharacters.includes(id)) return prev;
+        return {
+          ...prev,
+          keebCoins: prev.keebCoins - cost,
+          unlockedCharacters: [...prev.unlockedCharacters, id],
+          equippedCharacter: id,
+          equippedSkinId: ch.skinId,
+          equippedSkinByCharacter: {
+            ...(prev.equippedSkinByCharacter || {}),
+            [id]: ch.skinId,
+          },
+          unlockedSkins: prev.unlockedSkins.includes(ch.skinId)
+            ? prev.unlockedSkins
+            : [...prev.unlockedSkins, ch.skinId],
+        };
+      });
+      setSkinId(ch.skinId);
+      setSwitchProfile(ch.switchProfile);
+      setCloudSyncTick((t) => t + 1);
+    },
+    [updateProfile]
+  );
+
+  const purchaseSkin = useCallback(
+    (id: SkinId, cost: number) => {
+      const sk = KEYBOARD_SKINS.find((s) => s.id === id);
+      if (!sk) return;
+      updateProfile((prev) => {
+        if (prev.keebCoins < cost || prev.unlockedSkins.includes(id)) return prev;
+        const isForEquippedChar = sk.ownerCharacterId === prev.equippedCharacter;
+        return {
+          ...prev,
+          keebCoins: prev.keebCoins - cost,
+          equippedSkinId: isForEquippedChar ? id : prev.equippedSkinId,
+          equippedSkinByCharacter: {
+            ...(prev.equippedSkinByCharacter || {}),
+            [sk.ownerCharacterId]: id,
+          },
+          unlockedSkins: [...prev.unlockedSkins, id],
+        };
+      });
+      if (sk.ownerCharacterId === profileRef.current.equippedCharacter) {
+        setSkinId(id);
+      }
+      setCloudSyncTick((t) => t + 1);
+    },
+    [updateProfile]
+  );
+
+  const purchaseBackground = useCallback(
+    (id: ArenaBackgroundId, cost: number) => {
+      updateProfile((prev) => {
+        if (prev.keebCoins < cost || prev.unlockedBackgrounds.includes(id)) return prev;
+        return {
+          ...prev,
+          keebCoins: prev.keebCoins - cost,
+          equippedBackgroundId: id,
+          unlockedBackgrounds: [...prev.unlockedBackgrounds, id],
+        };
+      });
+      setBackgroundId(id);
+      setCloudSyncTick((t) => t + 1);
+    },
+    [updateProfile]
+  );
+
   const handleDiscoverItem = useCallback(
     (itemId: string) => {
       if (profile.discoveredItems.includes(itemId)) return;
@@ -461,10 +532,12 @@ export default function App() {
         selectedMode === 'solo_roguelike'
           ? 0
           : isRanked
-          ? 2
+          ? 3
           : lanConfig
-          ? lanConfig.totalRounds
-          : effectiveWinLimits.winsNeeded;
+          ? lanConfig.customSettings
+            ? computeMatchWinLimits(lanConfig.customSettings).maxRounds
+            : lanConfig.totalRounds
+          : effectiveWinLimits.maxRounds;
       const seedForRun =
         selectedMode === 'solo_roguelike' && useDailySeed
           ? `daily_${getTodayDateKey()}`
@@ -954,67 +1027,11 @@ export default function App() {
           equippedBgId={backgroundId}
           initialTab={collectionTab}
           onEquipCharacter={(id) => equipCharacter(id, false)}
-          onPurchaseCharacter={(id, cost) => {
-            const ch = KEYBOARD_CHARACTERS.find((c) => c.id === id);
-            if (!ch) return;
-            updateProfile((prev) => {
-              if (prev.keebCoins < cost || prev.unlockedCharacters.includes(id)) return prev;
-              return {
-                ...prev,
-                keebCoins: prev.keebCoins - cost,
-                unlockedCharacters: [...prev.unlockedCharacters, id],
-                equippedCharacter: id,
-                equippedSkinId: ch.skinId,
-                equippedSkinByCharacter: {
-                  ...(prev.equippedSkinByCharacter || {}),
-                  [id]: ch.skinId,
-                },
-                unlockedSkins: prev.unlockedSkins.includes(ch.skinId)
-                  ? prev.unlockedSkins
-                  : [...prev.unlockedSkins, ch.skinId],
-              };
-            });
-            setSkinId(ch.skinId);
-            setSwitchProfile(ch.switchProfile);
-            setCloudSyncTick((t) => t + 1);
-          }}
+          onPurchaseCharacter={purchaseCharacter}
           onEquipSkin={equipSkin}
           onEquipBackground={equipBackground}
-          onPurchaseSkin={(id, cost) => {
-            const sk = KEYBOARD_SKINS.find((s) => s.id === id);
-            if (!sk) return;
-            updateProfile((prev) => {
-              if (prev.keebCoins < cost || prev.unlockedSkins.includes(id)) return prev;
-              const isForEquippedChar = sk.ownerCharacterId === prev.equippedCharacter;
-              return {
-                ...prev,
-                keebCoins: prev.keebCoins - cost,
-                equippedSkinId: isForEquippedChar ? id : prev.equippedSkinId,
-                equippedSkinByCharacter: {
-                  ...(prev.equippedSkinByCharacter || {}),
-                  [sk.ownerCharacterId]: id,
-                },
-                unlockedSkins: [...prev.unlockedSkins, id],
-              };
-            });
-            if (sk.ownerCharacterId === profile.equippedCharacter) {
-              setSkinId(id);
-            }
-            setCloudSyncTick((t) => t + 1);
-          }}
-          onPurchaseBackground={(id, cost) => {
-            updateProfile((prev) => {
-              if (prev.keebCoins < cost || prev.unlockedBackgrounds.includes(id)) return prev;
-              return {
-                ...prev,
-                keebCoins: prev.keebCoins - cost,
-                equippedBackgroundId: id,
-                unlockedBackgrounds: [...prev.unlockedBackgrounds, id],
-              };
-            });
-            setBackgroundId(id);
-            setCloudSyncTick((t) => t + 1);
-          }}
+          onPurchaseSkin={purchaseSkin}
+          onPurchaseBackground={purchaseBackground}
           onClaimCode={(code, unlockedSkin, bonusCoins, unlockedCharId) => {
             const sk = KEYBOARD_SKINS.find((s) => s.id === unlockedSkin);
             const ownerCharId = unlockedCharId || sk?.ownerCharacterId;
@@ -1112,7 +1129,7 @@ export default function App() {
             if (config.customSettings) {
               setCustomSettings(config.customSettings);
             }
-            setRoundOption(config.totalRounds);
+            setRoundOption(config.customSettings?.roundLimit ?? config.totalRounds);
             startNewMatch(config.teamMode === '2v2' ? 'lan_2v2' : 'lan_duel', config);
           }}
           onBack={() => {
@@ -1212,6 +1229,14 @@ export default function App() {
           customSettings={activeMatchSettings}
           pinnedQuickbuy={pinnedQuickbuy}
           discoveredMerges={profile.discoveredMerges}
+          profile={profile}
+          skinId={skinId}
+          onEquipCharacter={(id) => equipCharacter(id, false)}
+          onEquipSkin={equipSkin}
+          onEquipBackground={equipBackground}
+          onPurchaseCharacter={purchaseCharacter}
+          onPurchaseSkin={purchaseSkin}
+          onPurchaseBackground={purchaseBackground}
           onPinQuickbuy={setPinnedQuickbuy}
           onDiscoverItem={handleDiscoverItem}
           onDiscoverMerge={handleDiscoverMerge}

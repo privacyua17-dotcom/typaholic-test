@@ -108,6 +108,7 @@ interface LanRoom {
   timerMode: 'combat' | 'buy' | 'stage_shop';
   combatSecondsLeft: number;
   buySecondsLeft: number;
+  stageShopSecondsLeft: number;
   stageShopTimer: ReturnType<typeof setTimeout> | null;
   pausedByDisconnect: boolean;
   pausedPlayerId: string | null;
@@ -283,7 +284,8 @@ function broadcastTimerSync(room: LanRoom) {
     type: 'TIMER_SYNC',
     mode: room.timerMode,
     combatSecondsLeft: room.combatSecondsLeft,
-    buySecondsLeft: room.buySecondsLeft,
+    buySecondsLeft:
+      room.timerMode === 'stage_shop' ? room.stageShopSecondsLeft : room.buySecondsLeft,
     phase: room.phase,
     round: room.round,
   };
@@ -555,6 +557,7 @@ function emitStartNextRound(room: LanRoom) {
   room.timerMode = 'combat';
   room.combatSecondsLeft = room.settings.roundSeconds;
   room.buySecondsLeft = room.settings.buySeconds;
+  room.stageShopSecondsLeft = 0;
   room.activeNeutralPackets.clear();
   room.teamStates = {
     aqua: createTeamStateForRoom(room.teamMode, room.players, 'aqua', room.settings),
@@ -610,6 +613,10 @@ function concludeRoomRound(
     : undefined;
 
   room.timerMode = 'stage_shop';
+  room.stageShopSecondsLeft =
+    !matchOver && room.settings.buySeconds > 0
+      ? Math.max(30, room.settings.buySeconds + 15)
+      : 0;
   const resPayload = {
     type: 'ROUND_RESULT',
     lostByKo: opts.lostByKo,
@@ -625,6 +632,9 @@ function concludeRoomRound(
   room.players.forEach((p) => {
     if (p.connected) sendJson(p.ws, resPayload);
   });
+  if (!matchOver && room.settings.buySeconds > 0) {
+    broadcastTimerSync(room);
+  }
 
   if (!matchOver && room.settings.buySeconds === 0) {
     room.stageShopTimer = setTimeout(() => {
@@ -648,6 +658,7 @@ function emitStartMatch(room: LanRoom) {
   room.timerMode = 'combat';
   room.combatSecondsLeft = room.settings.roundSeconds;
   room.buySecondsLeft = room.settings.buySeconds;
+  room.stageShopSecondsLeft = 0;
   room.pausedByDisconnect = false;
   room.pausedPlayerId = null;
   room.pausedPlayerName = null;
@@ -829,7 +840,16 @@ async function startServer() {
         continue;
       }
 
-      if (room.timerMode === 'stage_shop') continue;
+      if (room.timerMode === 'stage_shop') {
+        if (room.settings.buySeconds > 0 && room.stageShopSecondsLeft > 0) {
+          room.stageShopSecondsLeft = Math.max(0, room.stageShopSecondsLeft - 1);
+          broadcastTimerSync(room);
+          if (room.stageShopSecondsLeft === 0) {
+            emitStartNextRound(room);
+          }
+        }
+        continue;
+      }
 
       if (room.timerMode === 'combat') {
         room.combatSecondsLeft = Math.max(0, room.combatSecondsLeft - 1);
@@ -955,6 +975,7 @@ async function startServer() {
         room.guest = room.players.find((p) => p.team === 'coral') || null;
         if (room.players.length < 2) {
           room.status = 'waiting';
+          clearRoomStageShopTimer(room);
         }
         if (notifyOpponent) {
           room.players.forEach((p) => {
@@ -967,6 +988,14 @@ async function startServer() {
               });
             }
           });
+        }
+        if (
+          room.status === 'playing' &&
+          room.timerMode === 'stage_shop' &&
+          room.players.filter((p) => p.connected).length >= 2 &&
+          room.players.filter((p) => p.connected).every((p) => p.shopReady)
+        ) {
+          emitStartNextRound(room);
         }
         broadcastRoomState(room);
         broadcastRoomsUpdated(wss);
@@ -1040,7 +1069,7 @@ async function startServer() {
 
           const code = generateRoomCode();
           const teamMode = msg.teamMode === '2v2' ? '2v2' : '1v1';
-          const fallbackLimit = Number(msg.targetWins ?? msg.totalRounds);
+          const fallbackLimit = Number(msg.totalRounds ?? msg.targetWins);
           const settings = normalizeMatchCustomSettings(
             msg.customSettings ??
               (Number.isFinite(fallbackLimit) && fallbackLimit >= 1
@@ -1113,6 +1142,7 @@ async function startServer() {
             timerMode: 'combat',
             combatSecondsLeft: settings.roundSeconds,
             buySecondsLeft: settings.buySeconds,
+            stageShopSecondsLeft: 0,
             stageShopTimer: null,
             pausedByDisconnect: false,
             pausedPlayerId: null,
@@ -1375,17 +1405,6 @@ async function startServer() {
               room.totalRounds = limits.maxRounds;
               room.combatSecondsLeft = room.settings.roundSeconds;
               room.buySecondsLeft = room.settings.buySeconds;
-            } else {
-              const rawTarget = Number(msg.targetWins ?? msg.totalRounds);
-              if (Number.isFinite(rawTarget) && rawTarget >= 1 && rawTarget <= 9) {
-                room.settings = normalizeMatchCustomSettings({
-                  ...room.settings,
-                  roundLimit: Math.round(rawTarget),
-                });
-                const limits = computeMatchWinLimits(room.settings);
-                room.targetWins = limits.winsNeeded;
-                room.totalRounds = limits.maxRounds;
-              }
             }
           }
           broadcastRoomState(room);

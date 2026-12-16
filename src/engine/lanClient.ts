@@ -401,6 +401,7 @@ interface SupaHostRoomState {
   timerMode: 'combat' | 'buy' | 'stage_shop';
   combatSecondsLeft: number;
   buySecondsLeft: number;
+  stageShopSecondsLeft: number;
   stageShopTimer: ReturnType<typeof setTimeout> | null;
   neutralWaveCounter: number;
   activeNeutralPackets: Map<string, SupaNeutralPacket>;
@@ -974,7 +975,16 @@ class LanClient {
         const joinedTopic = this.pendingJoinRefs.get(frame.ref)!;
         this.pendingJoinRefs.delete(frame.ref);
         const ok = payload.status === 'ok';
-        if (ok) this.joinedTopics.add(joinedTopic);
+        if (ok) {
+          this.joinedTopics.add(joinedTopic);
+          if (joinedTopic.startsWith('realtime:typa_room_')) {
+            this.sendPhx(joinedTopic, 'presence', {
+              type: 'presence',
+              event: 'track',
+              payload: { playerId: this.playerId },
+            });
+          }
+        }
         const cbs = this.joinCallbacks.get(joinedTopic) || [];
         this.joinCallbacks.delete(joinedTopic);
         cbs.forEach((cb) => cb(ok));
@@ -1015,6 +1025,45 @@ class LanClient {
         this.emitLocal({ type: 'ROOMS_UPDATED', rooms: this.extractOpenRoomsFromPresence() });
         return;
       }
+    }
+
+    if (
+      topic === this.currentRoomTopic &&
+      this.myRoleInRoom === 'host' &&
+      this.hostRoom &&
+      event === 'presence_diff'
+    ) {
+      const joins = (payload.joins as Record<string, unknown> | undefined) || {};
+      const leaves = (payload.leaves as Record<string, unknown> | undefined) || {};
+      const room = this.hostRoom;
+      let changed = false;
+      for (const leftId of Object.keys(leaves)) {
+        if (leftId in joins || leftId === this.playerId) continue;
+        const leaver = room.players.find((p) => p.id === leftId);
+        if (!leaver) continue;
+        room.players = room.players.filter((p) => p.id !== leftId);
+        changed = true;
+        this.hostDispatch({
+          type: 'OPPONENT_LEFT',
+          slotIndex: leaver.slotIndex,
+          name: leaver.name,
+          reason: 'DISCONNECT',
+        });
+      }
+      if (changed) {
+        if (room.players.length < 2) {
+          room.status = 'waiting';
+          this.stopHostClock();
+        } else if (
+          room.status === 'playing' &&
+          room.timerMode === 'stage_shop' &&
+          room.players.filter((p) => p.connected !== false).every((p) => p.shopReady)
+        ) {
+          this.hostEmitStartNextRound();
+        }
+        this.hostBroadcastRoomState();
+      }
+      return;
     }
 
     if (event === 'broadcast') {
@@ -1202,7 +1251,8 @@ class LanClient {
       type: 'TIMER_SYNC',
       mode: room.timerMode,
       combatSecondsLeft: room.combatSecondsLeft,
-      buySecondsLeft: room.buySecondsLeft,
+      buySecondsLeft:
+        room.timerMode === 'stage_shop' ? room.stageShopSecondsLeft : room.buySecondsLeft,
       phase: room.phase,
       round: room.round,
     });
@@ -1291,7 +1341,16 @@ class LanClient {
       const room = this.hostRoom;
       if (!room || room.status !== 'playing') return;
       const now = Date.now();
-      if (room.timerMode === 'stage_shop') return;
+      if (room.timerMode === 'stage_shop') {
+        if (room.settings.buySeconds > 0 && room.stageShopSecondsLeft > 0) {
+          room.stageShopSecondsLeft = Math.max(0, room.stageShopSecondsLeft - 1);
+          this.hostBroadcastTimerSync();
+          if (room.stageShopSecondsLeft === 0) {
+            this.hostEmitStartNextRound();
+          }
+        }
+        return;
+      }
 
       if (room.timerMode === 'combat') {
         room.combatSecondsLeft = Math.max(0, room.combatSecondsLeft - 1);
@@ -1390,6 +1449,7 @@ class LanClient {
     room.timerMode = 'combat';
     room.combatSecondsLeft = room.settings.roundSeconds;
     room.buySecondsLeft = room.settings.buySeconds;
+    room.stageShopSecondsLeft = 0;
     room.activeNeutralPackets.clear();
     room.teamStates = {
       aqua: createSupaTeamState(room.teamMode, room.players, 'aqua', room.settings),
@@ -1443,6 +1503,10 @@ class LanClient {
       : undefined;
 
     room.timerMode = 'stage_shop';
+    room.stageShopSecondsLeft =
+      !matchOver && room.settings.buySeconds > 0
+        ? Math.max(30, room.settings.buySeconds + 15)
+        : 0;
     this.hostDispatch({
       type: 'ROUND_RESULT',
       lostByKo: opts.lostByKo,
@@ -1455,6 +1519,9 @@ class LanClient {
       matchOver,
       matchWinnerTeam,
     });
+    if (!matchOver && room.settings.buySeconds > 0) {
+      this.hostBroadcastTimerSync();
+    }
 
     if (matchOver) {
       this.stopHostClock();
@@ -1486,6 +1553,7 @@ class LanClient {
     room.timerMode = 'combat';
     room.combatSecondsLeft = room.settings.roundSeconds;
     room.buySecondsLeft = room.settings.buySeconds;
+    room.stageShopSecondsLeft = 0;
     room.neutralWaveCounter = 0;
     room.activeNeutralPackets.clear();
     room.teamStates = {
@@ -1687,17 +1755,6 @@ class LanClient {
           room.totalRounds = limits.maxRounds;
           room.combatSecondsLeft = room.settings.roundSeconds;
           room.buySecondsLeft = room.settings.buySeconds;
-        } else {
-          const rawTarget = Number(msg.targetWins ?? msg.totalRounds);
-          if (Number.isFinite(rawTarget) && rawTarget >= 1 && rawTarget <= 9) {
-            room.settings = normalizeMatchCustomSettings({
-              ...room.settings,
-              roundLimit: Math.round(rawTarget),
-            });
-            const limits = computeMatchWinLimits(room.settings);
-            room.targetWins = limits.winsNeeded;
-            room.totalRounds = limits.maxRounds;
-          }
         }
       }
       this.hostBroadcastRoomState();
@@ -2041,7 +2098,7 @@ class LanClient {
       this.stopHostClock();
       const code = generateSupaRoomCode();
       const teamMode = payload.teamMode === '2v2' ? '2v2' : '1v1';
-      const fallbackLimit = Number(payload.targetWins ?? payload.totalRounds);
+      const fallbackLimit = Number(payload.totalRounds ?? payload.targetWins);
       const settings = normalizeMatchCustomSettings(
         (payload.customSettings as Partial<MatchCustomSettings> | undefined) ??
           (Number.isFinite(fallbackLimit) && fallbackLimit >= 1
@@ -2091,6 +2148,7 @@ class LanClient {
         timerMode: 'combat',
         combatSecondsLeft: settings.roundSeconds,
         buySecondsLeft: settings.buySeconds,
+        stageShopSecondsLeft: 0,
         stageShopTimer: null,
         neutralWaveCounter: 0,
         activeNeutralPackets: new Map(),

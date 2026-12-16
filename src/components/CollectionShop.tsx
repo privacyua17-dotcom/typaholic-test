@@ -159,12 +159,29 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
     soundEngine.playCashChime();
     onClaimCode(clean, reward.skinId, reward.bonusCoins, reward.characterId);
     setCodeInput('');
+    const rewardSkin = reward.skinId
+      ? KEYBOARD_SKINS.find((s) => s.id === reward.skinId)
+      : undefined;
+    const ownerChar = rewardSkin
+      ? KEYBOARD_CHARACTERS.find((c) => c.id === rewardSkin.ownerCharacterId)
+      : undefined;
+    const needsCharacterUnlock = Boolean(
+      ownerChar &&
+        !reward.characterId &&
+        !profile.unlockedCharacters.includes(ownerChar.id)
+    );
+    const ownerHint =
+      needsCharacterUnlock && ownerChar
+        ? lang === 'id'
+          ? ` (Skin untuk ${ownerChar.name} — buka karakter ${ownerChar.name} dulu untuk memakainya)`
+          : ` (Skin for ${ownerChar.name} — unlock ${ownerChar.name} first to equip it)`
+        : '';
     setCodeFeedback({
       ok: true,
       msg:
         lang === 'id'
-          ? `Berhasil klaim: ${reward.label}!`
-          : `Claimed: ${reward.label}!`,
+          ? `Berhasil klaim: ${reward.label}!${ownerHint}`
+          : `Claimed: ${reward.label}!${ownerHint}`,
     });
   };
 

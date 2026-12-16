@@ -1,5 +1,15 @@
 import React from 'react';
-import { BellOff, Flame, Info, MessageSquare, RefreshCw, Shield, Zap } from 'lucide-react';
+import {
+  BellOff,
+  Crosshair,
+  Delete,
+  Info,
+  MessageSquare,
+  RefreshCw,
+  Shield,
+  Swords,
+  Zap,
+} from 'lucide-react';
 import {
   JURUS_COOLDOWN_MS,
   SERANG_COOLDOWN_MS,
@@ -28,6 +38,55 @@ import { SkillCardArt } from '../SkillCardArt';
 import { InspectableSkill } from '../SkillMergePopover';
 import { ActionCardSlot, ManualActionFocus } from './arenaTypes';
 
+function getArtisanEffectTag(id: string, lang: Language): string {
+  switch (id) {
+    case 'krytox_205g0':
+      return lang === 'id' ? '+1.5× K3-4' : '+1.5× 3-4L';
+    case 'brass_plate':
+      return lang === 'id' ? '+4 VOKAL' : '+4 VOWEL';
+    case 'tempest_tape':
+      return 'PCB ×1.15';
+    case 'linear_red_card':
+      return '+10 DMG';
+    case 'outemu_blue':
+      return '+1.5× DMG';
+    case 'poron_foam':
+      return lang === 'id' ? '2× AMAN' : '2× SAFE';
+    case 'pe_foam':
+      return lang === 'id' ? '+30% JRS' : '+30% ULT';
+    case 'holee_mod':
+      return lang === 'id' ? '+10 TMG' : '+10 SHLD';
+    case 'coiled_aviator':
+      return 'KSPC +1.5×';
+    case 'lucky_cat':
+      return 'MAX ×1.6';
+    case 'thock_master':
+      return lang === 'id' ? '+18 K7+' : '+18 7+L';
+    case 'kopi_susu':
+      return '×1.45';
+    case 'gateron_oil_king':
+      return '×1.35';
+    case 'double_shot_pbt':
+      return '45% SPLASH';
+    case 'solderan_konslet':
+      return '1UP PCB';
+    case 'kabel_konslet':
+      return '×1.6 DMG';
+    case 'silent_clicky_hybrid':
+      return lang === 'id' ? '+22 · 2×AMAN' : '+22 · 2×SAFE';
+    case 'creamy_butter_linear':
+      return lang === 'id' ? '×1.2 · +15%' : '×1.2 · +15%';
+    case 'poppy_acoustic_board':
+      return '+22 · +20%';
+    case 'tanker_brass_build':
+      return lang === 'id' ? '+30% TMG' : '+30% SHLD';
+    case 'kucing_begadang':
+      return '×1.6 · +$2';
+    default:
+      return 'MOD';
+  }
+}
+
 interface BottomActionDockProps {
   lang: Language;
   overdrive: number;
@@ -40,9 +99,12 @@ interface BottomActionDockProps {
   activeBossBlind: BossBlindId | null;
   catBlockedCard: 'SERANG' | 'TANGKIS' | null;
   typedBuffer: string;
+  lastTypoChar?: string | null;
   typoShake: boolean;
   manualFocus: ManualActionFocus;
   matchCount: number;
+  targetLockLabel?: string | null;
+  hasCriticalPacket?: boolean;
   serangMatches: boolean;
   tangkisMatches: boolean;
   serangSlot: ActionCardSlot;
@@ -66,6 +128,7 @@ interface BottomActionDockProps {
   >;
   onFocusMobileKeyboard?: () => void;
   onBlurMobileKeyboard?: () => void;
+  onClearBuffer?: () => void;
   onQuickbuy?: () => void;
   onPause?: () => void;
   onSendEmote?: (emoteId: LanEmoteId) => void;
@@ -89,9 +152,12 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
   activeBossBlind,
   catBlockedCard,
   typedBuffer,
+  lastTypoChar = null,
   typoShake,
   manualFocus,
   matchCount,
+  targetLockLabel = null,
+  hasCriticalPacket = false,
   serangMatches,
   tangkisMatches,
   serangSlot,
@@ -112,6 +178,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
   preventBlurProps = {},
   onFocusMobileKeyboard,
   onBlurMobileKeyboard,
+  onClearBuffer,
   onQuickbuy,
   onPause,
   onSendEmote,
@@ -143,6 +210,12 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
   const catBlocksSerang = activeBossBlind === 'cat_on_keeb' && catBlockedCard === 'SERANG';
   const catBlocksTangkis = activeBossBlind === 'cat_on_keeb' && catBlockedCard === 'TANGKIS';
 
+  const hasTypingFilter = typedBuffer.length > 0 || manualFocus !== null;
+  const serangDimmed =
+    hasTypingFilter && !serangMatches && manualFocus !== 'SERANG';
+  const tangkisDimmed =
+    hasTypingFilter && !tangkisMatches && manualFocus !== 'TANGKIS';
+
   const arenaText = ARENA_I18N[lang];
 
   const getEnhancementBadge = (id: KeycapEnhancementId) => {
@@ -169,65 +242,19 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
     }
   };
 
+  const typoBorderActive = typoShake || Boolean(lastTypoChar);
+
   return (
     <section
-      className={`shrink-0 w-full max-w-[1360px] mx-auto rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#1D202E]/95 keeb-shadow ${
+      className={`shrink-0 w-full max-w-[1440px] mx-auto rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#1D202E]/95 keeb-shadow ${
         isVirtualKeyboardOpen
           ? 'p-1.5 space-y-1'
-          : 'p-2 sm:p-3 space-y-1.5 sm:space-y-2'
+          : 'p-2 sm:p-2.5 space-y-1.5'
       }`}
     >
-      {/* Top Row: Live Typed Buffer + Mobile Keyboard Focus Pill + 4-Slot Skill Cards + [SPACE] Reroll */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={handleToggleMobileKeyboard}
-            {...preventBlurProps}
-            title={
-              isTouchDevice
-                ? isMobileKeyboardActive
-                  ? lang === 'id'
-                    ? 'Ketuk untuk tutup keyboard HP'
-                    : 'Tap to hide phone keyboard'
-                  : lang === 'id'
-                  ? 'Ketuk untuk buka keyboard HP'
-                  : 'Tap to open phone keyboard'
-                : undefined
-            }
-            className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border-2 bg-[#121622] px-2.5 sm:px-3 py-1 font-mono-keeb text-xs sm:text-base font-extrabold transition-colors ${
-              onFocusMobileKeyboard ? 'cursor-pointer' : 'cursor-default'
-            } ${
-              typoShake
-                ? 'border-[#FF5559] text-[#FF5559]'
-                : 'border-[#57DCE0] text-[#57DCE0]'
-            }`}
-          >
-            <span className="text-[#F5C84C]">&gt;</span>
-            <span className="tracking-widest min-w-[46px] sm:min-w-[68px] text-left">
-              {typedBuffer ? `${typedBuffer.split('').join(' ')} _` : '_'}
-            </span>
-            {manualFocus && (
-              <span className="text-[10px] sm:text-[11px] text-[#F5C84C]">
-                [{manualFocus === 'SERANG' ? arenaText.serangBtn : arenaText.tangkisBtn}]
-              </span>
-            )}
-            {typedBuffer && (
-              <span className="text-[10px] sm:text-[11px] text-[#8CCF8A]">({matchCount})</span>
-            )}
-            {isTouchDevice && (
-              <span
-                className={`ml-0.5 rounded px-1 py-0.5 font-pixel text-[7px] ${
-                  isMobileKeyboardActive
-                    ? 'bg-[#153624] text-[#8CCF8A]'
-                    : 'bg-[#312814] text-[#F5C84C]'
-                }`}
-              >
-                {isMobileKeyboardActive ? 'KB ON' : 'KB'}
-              </span>
-            )}
-          </button>
-
+      {/* Top Row: 4-Slot Skill Cards with Effect Tags + Mobile KB toggle + Disruptions + LAN Emotes + [SPACE] Reroll */}
+      <div className="min-h-[42px] md:h-[42px] flex flex-wrap md:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap md:flex-nowrap min-w-0">
           {onFocusMobileKeyboard && (
             <button
               type="button"
@@ -235,7 +262,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               {...preventBlurProps}
               className={`${
                 isTouchDevice ? 'inline-flex' : 'inline-flex md:hidden'
-              } items-center gap-1 rounded-xl border-2 px-2 py-1 font-pixel text-[9px] min-h-[32px] sm:min-h-[36px] cursor-pointer transition-colors ${
+              } items-center gap-1 rounded-xl border-2 px-2 py-1 font-pixel text-[9px] min-h-[30px] sm:min-h-[34px] cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                 isMobileKeyboardActive
                   ? 'border-[#8CCF8A] bg-[#153624] text-[#8CCF8A]'
                   : 'border-[#F5C84C] bg-[#312814] text-[#F5C84C] animate-pulse'
@@ -254,13 +281,13 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           )}
 
           {activeDisruptions.length > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-lg border border-[#181822] bg-[#462135] px-2 py-1 font-pixel text-[9px] text-[#FF5559]">
-              <Zap className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1 rounded-lg border border-[#181822] bg-[#462135] px-2 py-1 font-pixel text-[9px] text-[#FF5559] whitespace-nowrap shrink-0">
+              <Zap className="w-3 h-3 shrink-0" />
               {DISRUPTION_INFO[activeDisruptions[0].type].badge}
             </span>
           )}
 
-          {/* 4-Slot Active Skill Cards HUD with clickable [i] Merge Inspector */}
+          {/* 4-Slot Active Skill Cards HUD with readable effect tags + clickable [i] Merge Inspector */}
           <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-[#343B52] bg-[#131622] px-2 py-1">
             <span className="font-pixel text-[8px] text-[#F4EBDD]/55 mr-0.5">
               {activeArtisans.length}/{MAX_SKILL_SLOTS}
@@ -287,9 +314,15 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   title={`${art.name}: ${art.description[lang]} (${
                     lang === 'id' ? 'Klik untuk info [i] Gabungan' : 'Click for [i] Merge Info'
                   })`}
-                  className="relative rounded border border-[#181822] bg-[#242432] p-0.5 hover:border-[#57DCE0] cursor-pointer"
+                  className="relative flex flex-col items-center rounded border border-[#181822] bg-[#242432] px-1 pt-0.5 pb-0.5 hover:border-[#57DCE0] cursor-pointer min-w-[42px]"
                 >
-                  <SkillCardArt id={art.id} size={22} />
+                  <SkillCardArt id={art.id} size={20} />
+                  <span
+                    className="mt-0.5 font-mono-keeb text-[7.5px] font-extrabold leading-none tracking-tight whitespace-nowrap"
+                    style={{ color: art.accentColor }}
+                  >
+                    {getArtisanEffectTag(art.id, lang)}
+                  </span>
                   <span className="absolute -top-1 -right-1 inline-flex h-3 w-3 items-center justify-center rounded-full bg-[#57DCE0] text-[#181822]">
                     <Info className="w-2 h-2" />
                   </span>
@@ -297,14 +330,16 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               ) : (
                 <div
                   key={`empty_${idx}`}
-                  className="w-[24px] h-[24px] rounded border border-dashed border-[#343B52] bg-[#181B26]"
-                />
+                  className="w-[42px] h-[32px] rounded border border-dashed border-[#343B52] bg-[#181B26] flex items-center justify-center font-pixel text-[7px] text-[#F4EBDD]/20"
+                >
+                  —
+                </div>
               );
             })}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap md:flex-nowrap ml-auto">
           {isLan && onSendEmote && (
             <div className="flex items-center gap-1 rounded-xl border border-[#343B52] bg-[#131622] px-1.5 py-1">
               {LAN_EMOTES.map((em) => (
@@ -348,7 +383,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               {...preventBlurProps}
               onClick={onQuickbuy}
               disabled={!quickbuyAffordable}
-              className={`md:hidden inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] px-2 py-1 font-pixel text-[9px] min-h-[32px] cursor-pointer disabled:opacity-45 shrink-0 ${
+              className={`md:hidden inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] px-2 py-1 font-pixel text-[9px] min-h-[30px] cursor-pointer disabled:opacity-45 shrink-0 ${
                 quickbuyAffordable
                   ? 'bg-[#8CCF8A] text-[#181822]'
                   : 'bg-[#292D3E] text-[#F5C84C]'
@@ -365,7 +400,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             <button
               type="button"
               onClick={onPause}
-              className="md:hidden inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#2F2F40] px-2 py-1 font-pixel text-[9px] text-[#F5C84C] min-h-[32px] cursor-pointer shrink-0"
+              className="md:hidden inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#2F2F40] px-2 py-1 font-pixel text-[9px] text-[#F5C84C] min-h-[30px] cursor-pointer shrink-0"
             >
               <span>{lang === 'id' ? 'JEDA' : 'PAUSE'}</span>
             </button>
@@ -376,7 +411,12 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             {...preventBlurProps}
             onClick={onFlushDeck}
             disabled={flushesLeft <= 0}
-            className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#F4EBDD] px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono-keeb text-[11px] sm:text-xs font-extrabold text-[#181822] disabled:opacity-40 cursor-pointer shrink-0 min-h-[32px] sm:min-h-[36px]"
+            title={
+              lang === 'id'
+                ? 'Acak ulang kata SERANG & TANGKIS [SPASI]'
+                : 'Reroll ATTACK & PARRY words [SPACE]'
+            }
+            className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#F4EBDD] px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono-keeb text-[11px] sm:text-xs font-extrabold text-[#181822] disabled:opacity-40 cursor-pointer shrink-0 min-h-[30px] sm:min-h-[34px]"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span className="md:hidden">
@@ -393,9 +433,95 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
         </div>
       </div>
 
+      {/* Centered High-Contrast Live Typing Spotlight Bar directly above Action Cards */}
+      <div className="w-full max-w-3xl mx-auto">
+        <div
+          onClick={() => {
+            if (isTouchDevice && onFocusMobileKeyboard) {
+              handleToggleMobileKeyboard();
+            }
+          }}
+          {...preventBlurProps}
+          className={`flex items-center justify-between gap-2 rounded-xl border-2 bg-[#0E111B] px-3 ${
+            isVirtualKeyboardOpen ? 'h-[36px]' : 'h-[40px] sm:h-[46px]'
+          } transition-colors overflow-hidden ${
+            typoBorderActive
+              ? 'border-[#FF5559] shadow-[0_0_14px_rgba(255,85,89,0.35)]'
+              : typedBuffer || manualFocus
+              ? 'border-[#57DCE0] shadow-[0_0_14px_rgba(87,220,224,0.22)]'
+              : 'border-[#323A52]'
+          } ${isTouchDevice && onFocusMobileKeyboard ? 'cursor-pointer' : ''}`}
+        >
+          {/* Left: Prompt + Large Typed Letters + Brief Red Ghost Typo Tag */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="font-mono-keeb text-base sm:text-xl font-extrabold text-[#F5C84C] shrink-0">
+              &gt;
+            </span>
+            <span
+              className={`font-mono-keeb font-extrabold tracking-widest truncate ${
+                typedBuffer
+                  ? 'text-lg sm:text-2xl text-[#57DCE0]'
+                  : 'text-sm sm:text-base text-[#F4EBDD]/35'
+              }`}
+            >
+              {typedBuffer
+                ? `${typedBuffer.split('').join(' ')} _`
+                : isTouchDevice
+                ? lang === 'id'
+                  ? 'KETIK ATAU KETUK KATA...'
+                  : 'TAP KEYBOARD TO TYPE...'
+                : lang === 'id'
+                ? 'KETIK KATA SASARAN...'
+                : 'TYPE TARGET WORD...'}
+            </span>
+            {lastTypoChar && (
+              <span
+                aria-live="polite"
+                className="inline-flex items-center gap-0.5 rounded-md border border-[#FF5559] bg-[#4A1821] px-1.5 py-0.5 font-mono-keeb text-xs sm:text-sm font-extrabold text-[#FF5559] shrink-0 animate-pulse"
+              >
+                × {lastTypoChar}
+              </span>
+            )}
+          </div>
+
+          {/* Right: Live Target Lock Pill + [⌫] Clear Hint */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {targetLockLabel && (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#57DCE0]/65 bg-[#122936] px-2 py-0.5 font-mono-keeb text-[10px] sm:text-xs font-extrabold text-[#57DCE0] max-w-[180px] sm:max-w-[270px] whitespace-nowrap overflow-hidden">
+                <Crosshair className="w-3 h-3 shrink-0 text-[#8CCF8A]" />
+                <span className="truncate">
+                  {lang === 'id' ? 'Membidik:' : 'Target:'} {targetLockLabel}
+                </span>
+                {typedBuffer && matchCount > 1 && (
+                  <span className="text-[#8CCF8A] shrink-0">({matchCount})</span>
+                )}
+              </span>
+            )}
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={(e) => {
+                e.stopPropagation();
+                onClearBuffer?.();
+              }}
+              disabled={!typedBuffer && !manualFocus}
+              title={
+                lang === 'id'
+                  ? 'Hapus 1 huruf terakhir [Backspace]'
+                  : 'Delete last letter [Backspace]'
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-[#343B52] bg-[#181D2B] px-1.5 py-0.5 font-mono-keeb text-[10px] sm:text-xs font-bold text-[#F4EBDD]/75 hover:border-[#F5C84C] hover:text-[#F5C84C] disabled:opacity-30 disabled:cursor-default cursor-pointer"
+            >
+              <Delete className="w-3 h-3" />
+              <span className="hidden sm:inline">[⌫]</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* 3 Full-Color Action Cards Side-by-Side (3-column compact on mobile too so stage stays visible!) */}
       <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
-        {/* [1] SERANG */}
+        {/* [1] SERANG — Swords + Cyan #57DCE0 */}
         <button
           type="button"
           {...preventBlurProps}
@@ -405,10 +531,12 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             transform: popTargetId === 'SERANG' ? 'translateY(-2px)' : undefined,
           }}
           className={`relative ${
-            isVirtualKeyboardOpen ? 'min-h-[42px] py-1' : 'min-h-[48px] py-1.5'
-          } sm:min-h-[58px] rounded-xl border-[2px] sm:border-[3px] border-[#57DCE0] bg-[#123444] px-2 sm:px-3 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2.5 text-left transition-transform cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed overflow-hidden ${
+            isVirtualKeyboardOpen ? 'h-[42px] py-1' : 'h-[48px] py-1'
+          } sm:h-[58px] rounded-xl border-[2px] sm:border-[3px] border-[#57DCE0] bg-[#123444] px-2 sm:px-3 sm:py-1.5 flex items-center justify-between gap-1.5 sm:gap-2.5 text-left transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed overflow-hidden ${
             manualFocus === 'SERANG' || serangMatches
               ? 'ring-2 ring-white brightness-110'
+              : serangDimmed
+              ? 'opacity-50'
               : 'hover:-translate-y-0.5'
           }`}
         >
@@ -429,7 +557,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           )}
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <span className="hidden sm:flex relative w-9 h-9 rounded-lg border-2 border-[#181822] bg-[#57DCE0] text-[#181822] items-center justify-center shrink-0">
-              <Zap className="w-5 h-5" />
+              <Swords className="w-5 h-5" />
               {!serangReady && (
                 <svg className="absolute inset-0 -rotate-90" viewBox="0 0 36 36">
                   <circle
@@ -446,7 +574,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               )}
             </span>
             <div className="min-w-0">
-              <div className="flex items-center gap-1 font-pixel text-[8px] sm:text-[10px] text-[#57DCE0] flex-wrap">
+              <div className="flex items-center gap-1 font-pixel text-[8px] sm:text-[10px] text-[#57DCE0] flex-nowrap whitespace-nowrap overflow-hidden">
                 <span className="hidden md:inline">{lang === 'en' ? '[1] ATTACK' : '[1] SERANG'}</span>
                 <span className="md:hidden">{lang === 'en' ? 'ATTACK' : 'SERANG'}</span>
                 {serangSlot.card.enhancement && (() => {
@@ -482,6 +610,11 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   {lang === 'id' ? 'JEDA' : 'CD'} {(serangRemMs / 1000).toFixed(1)}s
                 </div>
               )}
+              {!isVirtualKeyboardOpen && (
+                <div className="hidden sm:block font-mono-keeb text-[10px] font-bold text-[#57DCE0]/75 leading-tight mt-0.5 truncate">
+                  {lang === 'id' ? 'Tembak Lawan' : 'Fire at Rival'}
+                </div>
+              )}
             </div>
           </div>
           <span className="hidden sm:inline rounded-lg border border-[#181822] bg-[#0B202B] px-2 py-1 font-mono-keeb text-xs font-extrabold text-[#57DCE0] shrink-0">
@@ -489,7 +622,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           </span>
         </button>
 
-        {/* [2] TANGKIS */}
+        {/* [2] TANGKIS — Shield + Mint Green #8CCF8A */}
         <button
           type="button"
           {...preventBlurProps}
@@ -499,10 +632,16 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             transform: popTargetId === 'TANGKIS' ? 'translateY(-2px)' : undefined,
           }}
           className={`relative ${
-            isVirtualKeyboardOpen ? 'min-h-[42px] py-1' : 'min-h-[48px] py-1.5'
-          } sm:min-h-[58px] rounded-xl border-[2px] sm:border-[3px] border-[#8CCF8A] bg-[#153826] px-2 sm:px-3 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2.5 text-left transition-transform cursor-pointer disabled:opacity-55 overflow-hidden ${
+            isVirtualKeyboardOpen ? 'h-[42px] py-1' : 'h-[48px] py-1'
+          } sm:h-[58px] rounded-xl border-[2px] sm:border-[3px] px-2 sm:px-3 sm:py-1.5 flex items-center justify-between gap-1.5 sm:gap-2.5 text-left transition-all cursor-pointer disabled:opacity-55 overflow-hidden ${
+            hasCriticalPacket && defReady
+              ? 'border-[#F5C84C] bg-[#16422C] shadow-[0_0_16px_rgba(245,200,76,0.35)]'
+              : 'border-[#8CCF8A] bg-[#153826]'
+          } ${
             manualFocus === 'TANGKIS' || tangkisMatches
               ? 'ring-2 ring-white brightness-110'
+              : tangkisDimmed
+              ? 'opacity-50'
               : 'hover:-translate-y-0.5'
           }`}
         >
@@ -526,8 +665,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               <Shield className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <div className="flex items-center gap-1 font-pixel text-[8px] sm:text-[10px] text-[#8CCF8A] flex-wrap">
-                <span className="hidden md:inline">{lang === 'en' ? '[2] SHIELD' : '[2] TANGKIS'}</span>
+              <div className="flex items-center gap-1 font-pixel text-[8px] sm:text-[10px] text-[#8CCF8A] flex-nowrap whitespace-nowrap overflow-hidden">
+                <span className="hidden md:inline">{lang === 'en' ? '[2] PARRY' : '[2] TANGKIS'}</span>
                 <span className="md:hidden">{lang === 'en' ? 'PARRY' : 'TANGKIS'}</span>
                 {defenseSlot.card.enhancement && (() => {
                   const badge = getEnhancementBadge(defenseSlot.card.enhancement);
@@ -562,14 +701,31 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   {lang === 'id' ? 'JEDA' : 'CD'} {(defRemMs / 1000).toFixed(1)}s
                 </div>
               )}
+              {!isVirtualKeyboardOpen && (
+                <div
+                  className={`hidden sm:block font-mono-keeb text-[10px] leading-tight mt-0.5 truncate ${
+                    hasCriticalPacket && defReady
+                      ? 'font-extrabold text-[#F5C84C] animate-pulse'
+                      : 'font-bold text-[#8CCF8A]/75'
+                  }`}
+                >
+                  {hasCriticalPacket && defReady
+                    ? lang === 'id'
+                      ? '⚡ TANGKIS BALIK SIAP!'
+                      : '⚡ COUNTER PARRY READY!'
+                    : lang === 'id'
+                    ? '+Tameng & Mundur'
+                    : '+Shield & Push Back'}
+                </div>
+              )}
             </div>
           </div>
           <span className="hidden sm:inline relative z-10 rounded-lg border border-[#181822] bg-[#0E2418] px-2 py-1 font-mono-keeb text-xs font-extrabold text-[#8CCF8A] shrink-0">
-            {lang === 'en' ? 'SHLD' : 'TMG'}
+            {lang === 'en' ? 'PRY' : 'TMG'}
           </span>
         </button>
 
-        {/* JURUS [ENTER] */}
+        {/* [ENTER] JURUS — Zap + Gold #F5C84C */}
         <button
           type="button"
           {...preventBlurProps}
@@ -581,8 +737,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             transform: popTargetId === 'JURUS' ? 'translateY(-2px)' : undefined,
           }}
           className={`relative ${
-            isVirtualKeyboardOpen ? 'min-h-[42px] py-1' : 'min-h-[48px] py-1.5'
-          } sm:min-h-[58px] rounded-xl border-[2px] sm:border-[3px] px-2 sm:px-3 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2.5 text-left transition-transform overflow-hidden ${
+            isVirtualKeyboardOpen ? 'h-[42px] py-1' : 'h-[48px] py-1'
+          } sm:h-[58px] rounded-xl border-[2px] sm:border-[3px] px-2 sm:px-3 sm:py-1.5 flex items-center justify-between gap-1.5 sm:gap-2.5 text-left transition-transform overflow-hidden ${
             jurusCooling
               ? 'border-[#FF6A3D] bg-[#3B1714] opacity-90 cursor-not-allowed'
               : comboReady
@@ -603,7 +759,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 jurusCooling ? 'bg-[#FF6A3D] text-white' : 'bg-[#F5C84C] text-[#181822]'
               }`}
             >
-              <Flame className="w-5 h-5" />
+              <Zap className="w-5 h-5" />
             </span>
             <div className="min-w-0 flex-1">
               <div
@@ -612,7 +768,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 }`}
               >
                 <span className="truncate hidden md:inline">
-                  {lang === 'en' ? 'ULT [ENTER]' : 'JURUS [ENTER]'}
+                  {lang === 'en' ? 'ULTIMATE [ENTER]' : 'JURUS [ENTER]'}
                 </span>
                 <span className="truncate md:hidden">
                   {lang === 'en' ? 'ULT' : 'JURUS'}
@@ -639,12 +795,19 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   </span>
                 </div>
               ) : (
-                <div className="mt-1 sm:mt-1.5 h-2.5 sm:h-3 w-full rounded bg-[#1A1408] border border-[#181822] overflow-hidden">
-                  <div
-                    className="h-full bg-[#F5C84C] transition-all duration-150"
-                    style={{ width: `${Math.min(100, overdrive)}%` }}
-                  />
-                </div>
+                <>
+                  <div className="mt-1 sm:mt-1.5 h-2.5 sm:h-3 w-full rounded bg-[#1A1408] border border-[#181822] overflow-hidden">
+                    <div
+                      className="h-full bg-[#F5C84C] transition-all duration-150"
+                      style={{ width: `${Math.min(100, overdrive)}%` }}
+                    />
+                  </div>
+                  {!isVirtualKeyboardOpen && (
+                    <div className="hidden sm:block font-mono-keeb text-[10px] font-bold text-[#F5C84C]/75 leading-tight mt-0.5 truncate">
+                      {lang === 'id' ? 'Isi 100% -> ENTER' : 'Fill 100% -> ENTER'}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
