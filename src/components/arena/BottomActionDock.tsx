@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BellOff,
   Crosshair,
@@ -7,6 +7,7 @@ import {
   MessageSquare,
   RefreshCw,
   Shield,
+  Sparkles,
   Swords,
   Zap,
 } from 'lucide-react';
@@ -87,6 +88,28 @@ function getArtisanEffectTag(id: string, lang: Language): string {
       return lang === 'id' ? '+30% TMG' : '+30% SHLD';
     case 'kucing_begadang':
       return '×1.6 · +$2';
+    case 'gateron_speed_silver':
+      return lang === 'id' ? '+4%/kata' : '+4%/word';
+    case 'gasket_mount_poron':
+      return lang === 'id' ? '+25 K6+' : '+25 6+L';
+    case 'tactile_panda_raw':
+      return '+1.5× DMG';
+    case 'spring_67g':
+      return '≥60WPM ×1.45';
+    case 'cherry_mx_black':
+      return lang === 'id' ? '+14 TEMBUS' : '+14 PIERCE';
+    case 'macro_pad_usb':
+      return lang === 'id' ? '-0.5s/+JRS' : '-0.5s/+ULT';
+    case 'artisan_koi':
+      return lang === 'id' ? 'PULIH +3' : 'HEAL +3';
+    case 'stabilizer_krytox':
+      return lang === 'id' ? '+1 ACAK' : '+1 FLUSH';
+    case 'holy_panda':
+      return lang === 'id' ? '+2.5×/TGS' : '+2.5×/PRY';
+    case 'black_cherry_pie':
+      return lang === 'id' ? '×1.65 TMBS' : '×1.65 PRC';
+    case 'command_deck_overdrive':
+      return '-0.7s/+40%';
     default:
       return 'MOD';
   }
@@ -128,6 +151,9 @@ interface BottomActionDockProps {
   isTouchDevice?: boolean;
   isMobileKeyboardActive?: boolean;
   isVirtualKeyboardOpen?: boolean;
+  mobileInputMode?: 'arcade' | 'os';
+  hideActionCardsOnMobileArcade?: boolean;
+  skillPulseEvent?: { id: number; indices: number[] } | null;
   hasQuickbuy?: boolean;
   quickbuyAffordable?: boolean;
   quickbuyPrice?: number;
@@ -137,6 +163,7 @@ interface BottomActionDockProps {
   >;
   onFocusMobileKeyboard?: () => void;
   onBlurMobileKeyboard?: () => void;
+  onToggleMobileInputMode?: () => void;
   onClearBuffer?: () => void;
   onQuickbuy?: () => void;
   onPause?: () => void;
@@ -185,12 +212,16 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
   isTouchDevice = false,
   isMobileKeyboardActive = false,
   isVirtualKeyboardOpen = false,
+  mobileInputMode = 'arcade',
+  hideActionCardsOnMobileArcade = false,
+  skillPulseEvent = null,
   hasQuickbuy = false,
   quickbuyAffordable = false,
   quickbuyPrice,
   preventBlurProps = {},
   onFocusMobileKeyboard,
   onBlurMobileKeyboard,
+  onToggleMobileInputMode,
   onClearBuffer,
   onQuickbuy,
   onPause,
@@ -202,6 +233,32 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
   onActivateJurus,
   renderHighlightedWord,
 }) => {
+  const [pulsingSkillIdxSet, setPulsingSkillIdxSet] = useState<Set<number>>(() => new Set());
+
+  useEffect(() => {
+    if (!skillPulseEvent || skillPulseEvent.indices.length === 0) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    skillPulseEvent.indices.forEach((slotIdx, order) => {
+      const startT = setTimeout(() => {
+        setPulsingSkillIdxSet((prev) => {
+          const next = new Set(prev);
+          next.add(slotIdx);
+          return next;
+        });
+      }, order * 65);
+      const endT = setTimeout(() => {
+        setPulsingSkillIdxSet((prev) => {
+          const next = new Set(prev);
+          next.delete(slotIdx);
+          return next;
+        });
+      }, order * 65 + 320);
+      timers.push(startT, endT);
+    });
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+    };
+  }, [skillPulseEvent]);
   const jurusRemMs = Math.max(0, jurusCooldownUntil - nowTick);
   const jurusCooling = jurusRemMs > 0;
   const jurusCoolRatio = jurusCooling ? Math.min(1, jurusRemMs / JURUS_COOLDOWN_MS) : 0;
@@ -269,7 +326,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
       <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
         {/* LEFT: Skill Slots (desktop) + Mobile KB / Disruptions */}
         <div className="flex items-center gap-1.5 min-w-0 shrink-0">
-          {onFocusMobileKeyboard && (
+          {onFocusMobileKeyboard && (!isTouchDevice || mobileInputMode === 'os') && (
             <button
               type="button"
               onClick={handleToggleMobileKeyboard}
@@ -294,6 +351,20 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             </button>
           )}
 
+          {isTouchDevice && mobileInputMode === 'os' && onToggleMobileInputMode && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playKeystroke(1);
+                onToggleMobileInputMode();
+              }}
+              {...preventBlurProps}
+              className="inline-flex items-center gap-1 rounded-xl border-2 border-[#57DCE0] bg-[#122936] px-2 py-1 font-pixel text-[9px] text-[#57DCE0] min-h-[30px] cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>🎹 {lang === 'id' ? 'ARCADE DECK' : 'ARCADE DECK'}</span>
+            </button>
+          )}
+
           {activeDisruptions.length > 0 && (
             <span className="inline-flex items-center gap-1 rounded-lg border border-[#181822] bg-[#462135] px-2 py-1 font-pixel text-[9px] text-[#FF5559] whitespace-nowrap shrink-0">
               <Zap className="w-3 h-3 shrink-0" />
@@ -301,16 +372,17 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             </span>
           )}
 
-          {/* 4-Slot Active Skill Cards HUD with readable effect tags + clickable [i] Merge Inspector */}
+          {/* 4-Slot Active Skill Cards HUD with readable effect tags + clickable [i] Merge Inspector + Trigger Pulse & FOIL */}
           <div className="hidden md:flex items-center gap-1 rounded-xl border border-[#343B52] bg-[#131622] px-1.5 py-1">
             <span className="font-pixel text-[8px] text-[#F4EBDD]/55 mr-0.5 tabular-nums">
               {activeArtisans.length}/{MAX_SKILL_SLOTS}
             </span>
             {Array.from({ length: MAX_SKILL_SLOTS }).map((_, idx) => {
               const art = activeArtisans[idx];
+              const isPulsing = pulsingSkillIdxSet.has(idx);
               return art ? (
                 <button
-                  key={art.id}
+                  key={`${art.id}_${idx}`}
                   type="button"
                   {...preventBlurProps}
                   onClick={() => {
@@ -325,10 +397,16 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                       description: art.description,
                     });
                   }}
-                  title={`${art.name}: ${art.description[lang]} (${
+                  title={`${art.isFoil ? '✨ FOIL · ' : ''}${art.name}: ${art.description[lang]} (${
                     lang === 'id' ? 'Klik untuk info [i] Gabungan' : 'Click for [i] Merge Info'
                   })`}
-                  className="relative flex flex-col items-center rounded border border-[#181822] bg-[#242432] px-1 pt-0.5 pb-0.5 hover:border-[#57DCE0] cursor-pointer min-w-[38px]"
+                  className={`relative flex flex-col items-center rounded border px-1 pt-0.5 pb-0.5 hover:border-[#57DCE0] cursor-pointer min-w-[38px] transition-all duration-150 ${
+                    isPulsing
+                      ? 'scale-115 -translate-y-1 border-[#F5C84C] bg-[#362E18] shadow-[0_0_12px_rgba(245,200,76,0.75)] z-10'
+                      : art.isFoil
+                      ? 'border-[#F5C84C] bg-gradient-to-br from-[#2B2440] via-[#1E313E] to-[#3A2F19] shadow-[0_0_8px_rgba(245,200,76,0.35)]'
+                      : 'border-[#181822] bg-[#242432]'
+                  }`}
                 >
                   <SkillCardArt id={art.id} size={18} />
                   <span
@@ -337,6 +415,14 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   >
                     {getArtisanEffectTag(art.id, lang)}
                   </span>
+                  {art.isFoil && (
+                    <span
+                      title="FOIL +25% DMG"
+                      className="absolute -top-1 -left-1 inline-flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#F5C84C] text-[#181822]"
+                    >
+                      <Sparkles className="w-1.5 h-1.5" />
+                    </span>
+                  )}
                   <span className="absolute -top-1 -right-1 inline-flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#57DCE0] text-[#181822]">
                     <Info className="w-1.5 h-1.5" />
                   </span>
@@ -579,7 +665,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
         </div>
       </div>
 
-      {/* 3 Full-Color Action Cards Side-by-Side (3-column compact on mobile too so stage stays visible!) */}
+      {/* 3 Full-Color Action Cards Side-by-Side (hidden on touch Arcade Deck where SERANG/TANGKIS/JURUS are docked inside the deck) */}
+      {!hideActionCardsOnMobileArcade && (
       <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
         {/* [1] SERANG — Swords + Cyan #57DCE0 */}
         <button
@@ -878,6 +965,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           )}
         </button>
       </div>
+      )}
     </section>
   );
 };

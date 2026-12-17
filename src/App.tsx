@@ -12,6 +12,7 @@ import {
   normalizeMatchCustomSettings,
 } from './data/matchRules';
 import { DEFAULT_RANK_POINTS, computeRankedRpDelta, getRankedTier } from './data/ranked';
+import { getVocabGloss } from './data/vocabGloss';
 import { soundEngine } from './engine/audio';
 import { lanClient } from './engine/lanClient';
 import {
@@ -59,6 +60,7 @@ import {
   LanRoomConfig,
   Language,
   LeagueId,
+  LearnedVocabWord,
   MatchCustomSettings,
   MatchHistoryEntry,
   MatchStats,
@@ -163,6 +165,9 @@ export default function App() {
     } else if (gameState === 'STATE_FACEOFF') {
       soundEngine.setBgmPaused(false);
       soundEngine.startBgm('faceoff');
+    } else if (gameState === 'STATE_TYPING_PRACTICE') {
+      soundEngine.setBgmPaused(false);
+      soundEngine.startBgm('practice', 0.3);
     } else if (gameState === 'STATE_RESULT') {
       soundEngine.setBgmPaused(false);
       soundEngine.stopBgm();
@@ -612,6 +617,7 @@ export default function App() {
         missedWords?: Array<{ word: string; typos: number }>;
         missedTargetChars?: Record<string, number>;
         missedKeyPairs?: Array<{ expected: string; typed: string; count: number }>;
+        encounteredVocabWords?: string[];
       }
     ) => {
       const abandonedEarly = Boolean(opts?.abandonedEarly) && !wonMatch;
@@ -655,6 +661,27 @@ export default function App() {
           ? computeRankedRpDelta(prevRp, wonMatch, wonByKo, accuracy)
           : null;
 
+      const existingMastered = new Set(
+        (profile.masteredWords || []).map((w) => w.toUpperCase())
+      );
+      const rawEncountered = Array.from(
+        new Set((opts?.encounteredVocabWords || []).map((w) => w.trim().toUpperCase()))
+      ).filter((w) => Boolean(getVocabGloss(w)));
+      const prioritizedVocab = [
+        ...rawEncountered.filter((w) => !existingMastered.has(w)),
+        ...rawEncountered.filter((w) => existingMastered.has(w)),
+      ].slice(0, 3);
+      const learnedWords: LearnedVocabWord[] = prioritizedVocab
+        .map((w) => {
+          const gloss = getVocabGloss(w)!;
+          return {
+            word: w,
+            pos: gloss.pos,
+            meaning: gloss.meaning,
+            translation: gloss.translation,
+          };
+        });
+
       const draftStats: MatchStats = {
         mode,
         league,
@@ -691,6 +718,7 @@ export default function App() {
         missedWords: opts?.missedWords,
         missedTargetChars: opts?.missedTargetChars,
         missedKeyPairs: opts?.missedKeyPairs,
+        learnedWords,
         roundHistory: history,
       };
 
@@ -765,6 +793,14 @@ export default function App() {
         const isTodayDaily = Boolean(activeDailySeed) && !abandonedEarly;
         const prevDailyStage = synced.dailyBestDate === today ? synced.dailyBestStage || 0 : 0;
         const prevDailyWpm = synced.dailyBestDate === today ? synced.dailyBestWpm || 0 : 0;
+        const mergedMastered = abandonedEarly
+          ? synced.masteredWords || []
+          : Array.from(
+              new Set([
+                ...(synced.masteredWords || []).map((w) => w.toUpperCase()),
+                ...prioritizedVocab,
+              ])
+            );
 
         return {
           ...synced,
@@ -781,6 +817,7 @@ export default function App() {
           matchesPlayed: (synced.matchesPlayed || 0) + 1,
           dailyMissions: appliedMissions.updated,
           matchHistory: nextHistory,
+          masteredWords: mergedMastered,
           bestDuelDamage: abandonedEarly
             ? synced.bestDuelDamage
             : Math.max(synced.bestDuelDamage, totalDamageDealt),
@@ -1067,6 +1104,23 @@ export default function App() {
               });
               setCloudSyncTick((t) => t + 1);
             }
+          }}
+          onClaimVocabQuizBonus={(masteredWords, grantCoinBonus) => {
+            if (masteredWords.length === 0 && !grantCoinBonus) return;
+            updateProfile((prev) => {
+              const merged = Array.from(
+                new Set([
+                  ...(prev.masteredWords || []).map((w) => w.toUpperCase()),
+                  ...masteredWords.map((w) => w.toUpperCase()),
+                ])
+              );
+              return {
+                ...prev,
+                keebCoins: prev.keebCoins + (grantCoinBonus ? 10 : 0),
+                masteredWords: merged,
+              };
+            });
+            setCloudSyncTick((t) => t + 1);
           }}
           onBack={() => {
             setPracticeSeed(null);

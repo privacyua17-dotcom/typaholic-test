@@ -75,6 +75,7 @@ export interface ScoreBreakdown {
   retriggerCount: number;
   retriggerSideEffect: boolean;
   ceramicShattered: boolean;
+  triggeredArtisanIndices: number[];
   notes: string[];
 }
 
@@ -136,6 +137,7 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
   let guardBreakMultiplier = guardBreakBase;
   let retriggerCount = 0;
   let retriggerSideEffect = false;
+  const triggeredArtisanIndices: number[] = [];
   const notes: string[] = [];
 
   // Keyboard Character Passives (explicit pros & cons from balance.ts)
@@ -240,7 +242,19 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
   }
 
   // Evaluate Artisans left-to-right!
-  for (const artisan of artisans) {
+  for (let artIdx = 0; artIdx < artisans.length; artIdx += 1) {
+    const artisan = artisans[artIdx];
+    const notesBefore = notes.length;
+    const prevGuard = guardGain;
+    const prevGuardBreak = guardBreakMultiplier;
+    const prevJurusMult = jurusChargeMult;
+    const prevXMult = xMultProduct;
+
+    if (artisan.isFoil) {
+      xMultProduct *= 1.25;
+      notes.push(`FOIL ${artisan.name.split(' ')[0]} ×1.25`);
+    }
+
     switch (artisan.id) {
       case 'krytox_205g0': {
         if (word.length <= 4) {
@@ -454,6 +468,16 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
       default:
         break;
     }
+
+    if (
+      notes.length > notesBefore ||
+      guardGain > prevGuard ||
+      guardBreakMultiplier > prevGuardBreak ||
+      jurusChargeMult > prevJurusMult ||
+      xMultProduct !== prevXMult
+    ) {
+      triggeredArtisanIndices.push(artIdx);
+    }
   }
 
   // Apply clamped multiplicative Jurus charge rate (max 1.60x), then additive clips/tape
@@ -466,8 +490,15 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     retriggerSideEffect = true;
     notes.push(isId ? 'Klip Ungu +15% JRS · Tinta!' : 'Violet +15% Ult · Ink!');
   }
-  if (blockLane === 'main' && artisans.some((a) => a.id === 'tempest_tape')) {
-    overdriveGain += 5;
+  if (blockLane === 'main') {
+    artisans.forEach((a, idx) => {
+      if (a.id === 'tempest_tape') {
+        overdriveGain += 5;
+        if (!triggeredArtisanIndices.includes(idx)) {
+          triggeredArtisanIndices.push(idx);
+        }
+      }
+    });
   }
 
   const laneDamageRatio =
@@ -503,6 +534,7 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     retriggerCount,
     retriggerSideEffect,
     ceramicShattered,
+    triggeredArtisanIndices,
     notes,
   };
 }

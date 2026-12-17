@@ -307,6 +307,7 @@ export interface PlayerProfile {
   ownerUserId?: string | null;
   hasCompletedOnboarding?: boolean;
   dailyPracticeBonusDate?: string;
+  masteredWords?: string[];
   updatedAt?: number;
 }
 
@@ -427,6 +428,7 @@ export interface ArtisanItem {
   description: Record<Language, string>;
   badgeCode: string;
   accentColor: string;
+  isFoil?: boolean;
 }
 
 export interface MergeRecipe {
@@ -591,6 +593,16 @@ export interface MatchStats {
   missedWords?: Array<{ word: string; typos: number }>;
   missedTargetChars?: Record<string, number>;
   missedKeyPairs?: Array<{ expected: string; typed: string; count: number }>;
+  learnedWords?: LearnedVocabWord[];
+}
+
+export type VocabPartOfSpeech = 'n' | 'v' | 'adj';
+
+export interface LearnedVocabWord {
+  word: string;
+  pos: VocabPartOfSpeech;
+  meaning: Record<Language, string>;
+  translation: string;
 }
 
 export interface RankedOpponent {

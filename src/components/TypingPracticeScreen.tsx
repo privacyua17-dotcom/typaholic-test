@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDeskmatById } from '../data/deskmats';
 import { getLexicon } from '../data/lexicon';
+import {
+  getGlossedLexiconWords,
+  getPosLabel,
+  getVocabGloss,
+} from '../data/vocabGloss';
 import { soundEngine } from '../engine/audio';
 import { useMobileTypingInput, useVisualViewportHeight } from '../hooks/useMobileTypingInput';
 import {
@@ -12,9 +17,11 @@ import {
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import { getTodayDateKey } from '../utils/seededRandom';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
+import { MobileArcadeKeyboard } from './arena/MobileArcadeKeyboard';
 import {
   ArrowLeft,
   Award,
+  BookOpen,
   CheckCircle2,
   Coins,
   Flame,
@@ -35,11 +42,20 @@ export type PracticeModeId =
   | 'reach_rows'
   | 'weakness_drill'
   | 'wave_endurance'
-  | 'sprint_60';
+  | 'sprint_60'
+  | 'vocab_builder';
 
 export interface PracticeSeed {
   weakLetters?: string[];
   weakWords?: string[];
+}
+
+interface VocabQuizQuestion {
+  word: string;
+  pos: 'n' | 'v' | 'adj';
+  translation: string;
+  choices: string[];
+  correctIdx: number;
 }
 
 interface TypingPracticeScreenProps {
@@ -49,6 +65,7 @@ interface TypingPracticeScreenProps {
   backgroundId: ArenaBackgroundId;
   initialSeed?: PracticeSeed | null;
   onCompleteSession: (rewardDailyCoins: boolean) => void;
+  onClaimVocabQuizBonus?: (masteredWords: string[], grantCoinBonus: boolean) => void;
   onBack: () => void;
 }
 
@@ -173,10 +190,54 @@ function buildDrillQueue(
     return out;
   }
 
+  if (modeId === 'vocab_builder') {
+    const glossed = getGlossedLexiconWords(lang).map((g) => g.word);
+    for (let i = glossed.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [glossed[i], glossed[j]] = [glossed[j], glossed[i]];
+    }
+    return glossed.slice(0, 10);
+  }
+
   for (let i = 0; i < count; i++) {
     out.push(poolLex[Math.floor(Math.random() * poolLex.length)]);
   }
   return out;
+}
+
+function buildVocabRecallQuiz(words: string[], lang: Language): VocabQuizQuestion[] {
+  const uniqueTargetWords = Array.from(
+    new Set(words.map((w) => w.toUpperCase()).filter((w) => Boolean(getVocabGloss(w))))
+  );
+  const allPool = getGlossedLexiconWords(lang);
+  const pickedWords = uniqueTargetWords.slice(0, 3);
+  if (pickedWords.length === 0) return [];
+
+  return pickedWords.map((word) => {
+    const entry = getVocabGloss(word)!;
+    const correctMeaning = entry.meaning[lang];
+    const distractors = allPool
+      .filter((item) => item.word !== word)
+      .map((item) => item.meaning[lang])
+      .filter((m): m is string => Boolean(m) && m !== correctMeaning);
+    const uniqueDistractors = Array.from(new Set(distractors));
+    for (let i = uniqueDistractors.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [uniqueDistractors[i], uniqueDistractors[j]] = [uniqueDistractors[j], uniqueDistractors[i]];
+    }
+    const rawChoices = [correctMeaning, ...uniqueDistractors.slice(0, 3)];
+    for (let i = rawChoices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rawChoices[i], rawChoices[j]] = [rawChoices[j], rawChoices[i]];
+    }
+    return {
+      word,
+      pos: entry.pos,
+      translation: entry.translation,
+      choices: rawChoices,
+      correctIdx: rawChoices.indexOf(correctMeaning),
+    };
+  });
 }
 
 const DualHandGuide: React.FC<{
@@ -246,25 +307,46 @@ const DualHandGuide: React.FC<{
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-4 rounded-xl border border-[#2C2F45] bg-[#141622]/90 px-4 py-2.5">
-      {renderHand('left')}
-      <div className="text-center min-w-[165px]">
-        <div className="font-pixel text-[9px] text-[#F4EBDD]/60 flex items-center justify-center gap-1">
-          <Hand className="w-3 h-3 text-[#57DCE0]" />
-          <span>{lang === 'id' ? 'PANDUAN 10 JARI' : '10-FINGER GUIDE'}</span>
-        </div>
-        <div
-          className="font-display text-sm font-extrabold mt-1"
+    <div className="rounded-xl border border-[#2C2F45] bg-[#141622]/90 px-3 sm:px-4 py-2 sm:py-2.5">
+      {/* Mobile (< md) slim 1-line finger indicator bar */}
+      <div className="flex md:hidden items-center justify-between gap-2 font-mono-keeb text-xs">
+        <span className="inline-flex items-center gap-1.5 font-pixel text-[9px] text-[#F4EBDD]/70 shrink-0">
+          <Hand className="w-3.5 h-3.5 text-[#57DCE0]" />
+          <span>{lang === 'id' ? '10 JARI' : '10-FINGER'}</span>
+        </span>
+        <span
+          className="font-display text-xs font-extrabold truncate"
           style={{ color: fingerInfo ? fingerInfo.color : '#57DCE0' }}
         >
           {fingerInfo
             ? fingerInfo[lang]
             : lang === 'id'
-            ? 'Siap di Home Row (ASDF · JKL)'
-            : 'Rest on Home Row (ASDF · JKL)'}
-        </div>
+            ? 'Home Row (ASDF · JKL;)'
+            : 'Home Row (ASDF · JKL;)'}
+        </span>
       </div>
-      {renderHand('right')}
+
+      {/* Desktop / Tablet full dual-hand SVG guide */}
+      <div className="hidden md:flex flex-wrap items-center justify-center gap-4">
+        {renderHand('left')}
+        <div className="text-center min-w-[165px]">
+          <div className="font-pixel text-[9px] text-[#F4EBDD]/60 flex items-center justify-center gap-1">
+            <Hand className="w-3 h-3 text-[#57DCE0]" />
+            <span>{lang === 'id' ? 'PANDUAN 10 JARI' : '10-FINGER GUIDE'}</span>
+          </div>
+          <div
+            className="font-display text-sm font-extrabold mt-1"
+            style={{ color: fingerInfo ? fingerInfo.color : '#57DCE0' }}
+          >
+            {fingerInfo
+              ? fingerInfo[lang]
+              : lang === 'id'
+              ? 'Siap di Home Row (ASDF · JKL;)'
+              : 'Rest on Home Row (ASDF · JKL;)'}
+          </div>
+        </div>
+        {renderHand('right')}
+      </div>
     </div>
   );
 };
@@ -276,6 +358,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   backgroundId,
   initialSeed,
   onCompleteSession,
+  onClaimVocabQuizBonus,
   onBack,
 }) => {
   useVisualViewportHeight();
@@ -340,6 +423,8 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   const [correctStrokes, setCorrectStrokes] = useState(0);
   const [totalStrokes, setTotalStrokes] = useState(0);
   const [wordsCleared, setWordsCleared] = useState(0);
+  const wordsClearedRef = useRef(0);
+  wordsClearedRef.current = wordsCleared;
   const [sessionMistakes, setSessionMistakes] = useState<Record<string, number>>({});
   const [elapsedMs, setElapsedMs] = useState(0);
   const [sprintSecLeft, setSprintSecLeft] = useState(60);
@@ -355,6 +440,31 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
 
   const sessionStartRef = useRef<number | null>(null);
   const rewardClaimedThisRunRef = useRef(false);
+  const quizBonusClaimedRef = useRef(false);
+
+  const [mobileInputMode, setMobileInputMode] = useState<'arcade' | 'os'>(() => {
+    try {
+      const saved = window.localStorage.getItem('typaholic_mobile_input_mode');
+      return saved === 'os' ? 'os' : 'arcade';
+    } catch {
+      return 'arcade';
+    }
+  });
+  const handleToggleMobileInputMode = useCallback(() => {
+    setMobileInputMode((prev) => {
+      const next = prev === 'arcade' ? 'os' : 'arcade';
+      try {
+        window.localStorage.setItem('typaholic_mobile_input_mode', next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const [vocabQuiz, setVocabQuiz] = useState<VocabQuizQuestion[]>([]);
+  const [vocabQuizAnswers, setVocabQuizAnswers] = useState<Record<number, number>>({});
+  const [vocabQuizBonusNow, setVocabQuizBonusNow] = useState(false);
 
   const resetSession = useCallback(
     (nextMode: PracticeModeId) => {
@@ -383,14 +493,28 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       setWaveFuses(3);
       setWaveScore(0);
       setDailyRewardGrantedNow(false);
+      setVocabQuiz([]);
+      setVocabQuizAnswers({});
+      setVocabQuizBonusNow(false);
       sessionStartRef.current = null;
       rewardClaimedThisRunRef.current = false;
+      quizBonusClaimedRef.current = false;
     },
     [lang, profileWeakness.weakLetters, profileWeakness.weakWords]
   );
 
   const finishSession = useCallback(() => {
     setSessionPhase('summary');
+    if (modeId === 'vocab_builder') {
+      const completedSlice = drillQueue.slice(
+        0,
+        Math.max(wordsClearedRef.current, Math.min(3, drillQueue.length))
+      );
+      setVocabQuiz(buildVocabRecallQuiz(completedSlice, lang));
+      setVocabQuizAnswers({});
+      setVocabQuizBonusNow(false);
+      quizBonusClaimedRef.current = false;
+    }
     const today = getTodayDateKey();
     const canClaimDaily =
       !rewardClaimedThisRunRef.current &&
@@ -404,7 +528,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
     } else {
       onCompleteSession(false);
     }
-  }, [correctStrokes, onCompleteSession, profile.dailyPracticeBonusDate]);
+  }, [correctStrokes, drillQueue, lang, modeId, onCompleteSession, profile.dailyPracticeBonusDate]);
 
   // 1s clock for Sprint 60s and elapsed WPM tracking
   useEffect(() => {
@@ -442,7 +566,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       const pool = candidates.length > 0 ? candidates : waveLex;
       const word = pool[Math.floor(Math.random() * pool.length)];
       const lane = (Math.floor(Math.random() * 3) as 0 | 1 | 2);
-      const speedPerSec = 0.085 + Math.min(0.08, Math.floor(wordsCleared / 10) * 0.012);
+      const speedPerSec = 0.085 + Math.min(0.08, Math.floor(wordsClearedRef.current / 10) * 0.012);
       setWavePackets((prev) => [
         ...prev,
         {
@@ -458,8 +582,9 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
     if (wavePacketsRef.current.length === 0) {
       spawnPacket();
     }
-    const spawnMs = Math.max(1250, 2200 - Math.floor(wordsCleared / 10) * 140);
-    const spawner = setInterval(spawnPacket, spawnMs);
+    const spawner = setInterval(() => {
+      spawnPacket();
+    }, Math.max(1250, 2200 - Math.floor(wordsClearedRef.current / 10) * 140));
 
     let lastTs = performance.now();
     let rafId = 0;
@@ -482,13 +607,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       if (fuseLost > 0) {
         soundEngine.playHitImpact(false);
         setTypedBuf('');
-        setWaveFuses((f) => {
-          const rem = Math.max(0, f - fuseLost);
-          if (rem === 0) {
-            finishSession();
-          }
-          return rem;
-        });
+        setWaveFuses((f) => Math.max(0, f - fuseLost));
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -498,7 +617,13 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       clearInterval(spawner);
       cancelAnimationFrame(rafId);
     };
-  }, [finishSession, lang, modeId, sessionPhase, wordsCleared]);
+  }, [lang, modeId, sessionPhase]);
+
+  useEffect(() => {
+    if (modeId === 'wave_endurance' && sessionPhase === 'running' && waveFuses <= 0) {
+      finishSession();
+    }
+  }, [finishSession, modeId, sessionPhase, waveFuses]);
 
   const currentDrillWord =
     modeId === 'wave_endurance' ? null : drillQueue[wordIndex] || 'ASDF';
@@ -629,10 +754,49 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   );
 
   const mobileTyping = useMobileTypingInput({
-    enabled: sessionPhase === 'running' && !anyModalOpen(),
+    enabled: sessionPhase === 'running' && !anyModalOpen() && mobileInputMode === 'os',
     onChar: (ch) => handlePracticeChar(ch),
     onBackspace: () => setTypedBuf((b) => b.slice(0, -1)),
   });
+
+  const handleSelectQuizChoice = useCallback(
+    (qIdx: number, choiceIdx: number) => {
+      if (vocabQuizAnswers[qIdx] !== undefined || !vocabQuiz[qIdx]) return;
+      const nextAnswers = { ...vocabQuizAnswers, [qIdx]: choiceIdx };
+      setVocabQuizAnswers(nextAnswers);
+      if (choiceIdx === vocabQuiz[qIdx].correctIdx) {
+        soundEngine.playKeystroke(3);
+      } else {
+        soundEngine.playTypo();
+      }
+
+      if (
+        vocabQuiz.length > 0 &&
+        Object.keys(nextAnswers).length === vocabQuiz.length &&
+        !quizBonusClaimedRef.current
+      ) {
+        const correctWords = vocabQuiz
+          .filter((q, idx) => nextAnswers[idx] === q.correctIdx)
+          .map((q) => q.word);
+        const passed = correctWords.length >= Math.min(2, vocabQuiz.length);
+        quizBonusClaimedRef.current = true;
+        if (passed) {
+          soundEngine.playCashChime();
+          setVocabQuizBonusNow(true);
+        }
+        onClaimVocabQuizBonus?.(
+          passed ? vocabQuiz.map((q) => q.word) : correctWords,
+          passed
+        );
+      }
+    },
+    [onClaimVocabQuizBonus, vocabQuiz, vocabQuizAnswers]
+  );
+
+  const currentDrillGloss = useMemo(
+    () => (modeId === 'vocab_builder' && currentDrillWord ? getVocabGloss(currentDrillWord) : null),
+    [currentDrillWord, modeId]
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -683,7 +847,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   }> = [
     {
       id: 'home_row',
-      title: { id: 'Home Row (ASDF · JKL)', en: 'Home Row (ASDF · JKL)' },
+      title: { id: 'Home Row (ASDF · JKL;)', en: 'Home Row (ASDF · JKL;)' },
       sub: { id: 'Latih jangkar dasar 10 jari', en: 'Build 10-finger Home Row anchor' },
       icon: Keyboard,
     },
@@ -719,6 +883,12 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       title: { id: 'Sprint 60 Detik', en: '60s Speed Sprint' },
       sub: { id: 'Ukur WPM & akurasi tanpa RP', en: 'Zero-penalty WPM benchmark' },
       icon: Timer,
+    },
+    {
+      id: 'vocab_builder',
+      title: { id: 'Bangun Kosakata', en: 'Vocab Builder' },
+      sub: { id: 'Arti kata & kuis ingatan', en: 'Word meanings & recall quiz' },
+      icon: BookOpen,
     },
   ];
 
@@ -796,8 +966,8 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
           </div>
         </header>
 
-        {/* 5 Mode Tabs */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        {/* 6 Mode Tabs */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           {modes.map((m) => {
             const Icon = m.icon;
             const active = modeId === m.id;
@@ -890,6 +1060,94 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Active Recall 3-Question Vocab Quiz inside Vocab Builder Summary */}
+            {modeId === 'vocab_builder' && vocabQuiz.length > 0 && (
+              <div className="rounded-xl border-2 border-[#57DCE0]/75 bg-[#122631]/95 p-4 text-left space-y-3 max-w-2xl mx-auto">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-pixel text-[11px] text-[#57DCE0]">
+                    <BookOpen className="w-4 h-4 shrink-0" />
+                    <span>
+                      {lang === 'id'
+                        ? 'UJI INGATAN ARTI (3 SOAL · LULUS 2/3 = +10 🪙)'
+                        : 'ACTIVE RECALL QUIZ (3 Qs · SCORE 2/3 = +10 🪙)'}
+                    </span>
+                  </div>
+                  {vocabQuizBonusNow && (
+                    <span className="rounded-md border border-[#F5C84C] bg-[#312A1B] px-2.5 py-0.5 font-pixel text-[10px] text-[#F5C84C]">
+                      +10 🪙 WORD VAULT!
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  {vocabQuiz.map((q, qIdx) => {
+                    const chosenIdx = vocabQuizAnswers[qIdx];
+                    const isAnswered = chosenIdx !== undefined;
+                    return (
+                      <div
+                        key={q.word}
+                        className="rounded-lg border border-[#2C354C] bg-[#181B29] p-3 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono-keeb text-xs text-[#F4EBDD]/60">
+                              #{qIdx + 1}
+                            </span>
+                            <span className="font-mono-keeb text-sm font-extrabold text-[#F5C84C]">
+                              {q.word}
+                            </span>
+                            <span className="rounded border border-[#353C54] bg-[#121622] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#57DCE0]">
+                              [{getPosLabel(q.pos, lang)}]
+                            </span>
+                          </div>
+                          {isAnswered && (
+                            <span
+                              className={`font-mono-keeb text-[11px] font-bold ${
+                                chosenIdx === q.correctIdx ? 'text-[#8CCF8A]' : 'text-[#FF8C8F]'
+                              }`}
+                            >
+                              {chosenIdx === q.correctIdx
+                                ? lang === 'id'
+                                  ? 'Benar!'
+                                  : 'Correct!'
+                                : lang === 'id'
+                                ? `Terjemahan: ${q.translation}`
+                                : `Meaning: ${q.translation}`}
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {q.choices.map((choice, cIdx) => {
+                            const isThisChosen = chosenIdx === cIdx;
+                            const isThisCorrect = q.correctIdx === cIdx;
+                            return (
+                              <button
+                                key={cIdx}
+                                type="button"
+                                disabled={isAnswered}
+                                onClick={() => handleSelectQuizChoice(qIdx, cIdx)}
+                                className={`rounded-lg border px-2.5 py-1.5 text-left font-display text-xs font-bold transition-colors cursor-pointer disabled:cursor-default ${
+                                  !isAnswered
+                                    ? 'border-[#2E344B] bg-[#202437] text-[#F4EBDD] hover:border-[#57DCE0]'
+                                    : isThisCorrect
+                                    ? 'border-[#8CCF8A] bg-[#173623] text-[#8CCF8A]'
+                                    : isThisChosen
+                                    ? 'border-[#FF5559] bg-[#3A1921] text-[#FF8C8F]'
+                                    : 'border-[#262A3C] bg-[#151722] text-[#F4EBDD]/45'
+                                }`}
+                              >
+                                {choice}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
@@ -1013,6 +1271,25 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
                     })}
                   </div>
 
+                  {/* Bilingual Gloss Card in Vocab Builder mode */}
+                  {modeId === 'vocab_builder' && currentDrillGloss && (
+                    <div className="w-full max-w-md rounded-xl border border-[#57DCE0]/45 bg-[#122631]/90 px-3.5 py-2 text-center space-y-0.5">
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="rounded border border-[#353C54] bg-[#0F1722] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#57DCE0]">
+                          [{getPosLabel(currentDrillGloss.pos, lang)}]
+                        </span>
+                        <span className="font-mono-keeb text-xs font-bold text-[#8CCF8A]">
+                          {lang === 'id'
+                            ? `EN: ${currentDrillGloss.translation}`
+                            : `ID: ${currentDrillGloss.translation}`}
+                        </span>
+                      </div>
+                      <p className="font-display text-xs sm:text-sm font-bold text-[#F4EBDD]">
+                        {currentDrillGloss.meaning[lang]}
+                      </p>
+                    </div>
+                  )}
+
                   {/* Next upcoming 3 words preview */}
                   <div className="flex flex-wrap items-center justify-center gap-2 font-mono-keeb text-xs text-[#F4EBDD]/45 pt-1">
                     <span>{lang === 'id' ? 'Berikutnya:' : 'Next:'}</span>
@@ -1029,9 +1306,9 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
               </div>
             )}
 
-            {/* Mobile Virtual Keyboard Trigger */}
-            {mobileTyping.isTouchDevice && (
-              <div className="flex justify-center">
+            {/* Touch Keyboard Mode: Built-in Compact Mechanical Arcade Deck OR OS Keyboard */}
+            {mobileTyping.isTouchDevice && mobileInputMode === 'os' && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => mobileTyping.focusMobileInput()}
@@ -1044,74 +1321,117 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
                       : 'Tap to Open Phone Keyboard'}
                   </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={handleToggleMobileInputMode}
+                  className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F5C84C] bg-[#302815] px-3 py-2 font-pixel text-[10px] text-[#F5C84C] cursor-pointer"
+                >
+                  <Keyboard className="w-3.5 h-3.5" />
+                  <span>{lang === 'id' ? 'Arcade Deck' : 'Arcade Deck'}</span>
+                </button>
               </div>
             )}
 
-            {/* Interactive Color-Coded 10-Finger QWERTY Keyboard */}
-            <div
-              className="rounded-xl border-2 p-3 sm:p-4 space-y-2.5 select-none"
-              style={{
-                backgroundColor: skin.plateBg || '#141622',
-                borderColor: skin.caseBorder || '#181822',
-                boxShadow: `inset 0 0 0 2px ${skin.caseBg}33`,
-              }}
-            >
-              {KEYBOARD_ROWS.map((row, rIdx) => (
-                <div
-                  key={rIdx}
-                  className="flex justify-center gap-1 sm:gap-1.5"
-                  style={{ paddingLeft: `${rIdx * 12}px` }}
-                >
-                  {row.map((ch) => {
-                    const fCode = KEY_FINGER_MAP[ch] || 'L_INDEX';
-                    const fMeta = FINGER_META[fCode];
-                    const isExpected = expectedChar?.toUpperCase() === ch;
-                    const isTypo = typoKeyFlash === ch;
-                    const hasBump = ch === 'F' || ch === 'J';
-                    return (
-                      <button
-                        key={ch}
-                        type="button"
-                        onClick={() => handlePracticeChar(ch)}
-                        className={`relative w-8 h-11 sm:w-11 sm:h-12 rounded-lg border-2 flex flex-col items-center justify-center font-mono-keeb transition-all cursor-pointer ${
-                          isTypo
-                            ? 'border-[#FF5559] bg-[#551F28] text-white scale-95'
-                            : isExpected
-                            ? 'scale-105 text-[#181822] font-extrabold shadow-[0_0_16px_rgba(87,220,224,0.45)]'
-                            : 'bg-[#1D2030] text-[#F4EBDD]/90 hover:bg-[#272B40]'
-                        }`}
-                        style={{
-                          borderColor: isTypo
-                            ? '#FF5559'
-                            : isExpected
-                            ? '#FFFFFF'
-                            : fMeta.color,
-                          backgroundColor: isTypo
-                            ? '#551F28'
-                            : isExpected
-                            ? fMeta.color
-                            : skin.alphaKeyBg || '#1D2030',
-                          color: isTypo
-                            ? '#FFFFFF'
-                            : isExpected
-                            ? '#181822'
-                            : skin.alphaKeyText || '#F4EBDD',
-                        }}
-                      >
-                        <span className="text-xs sm:text-sm font-extrabold">{ch}</span>
-                        {hasBump && (
-                          <span
-                            className={`w-3 h-0.5 rounded-full mt-0.5 ${
-                              isExpected ? 'bg-[#181822]' : 'bg-[#F5C84C]'
-                            }`}
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
+            {mobileTyping.isTouchDevice && mobileInputMode === 'arcade' ? (
+              <MobileArcadeKeyboard
+                lang={lang}
+                skin={skin}
+                targetLetters={expectedChar ? [expectedChar.toUpperCase()] : []}
+                lastTypoChar={typoKeyFlash}
+                onChar={handlePracticeChar}
+                onBackspace={() => setTypedBuf((b) => b.slice(0, -1))}
+                onSpaceOrShuffle={() => resetSession(modeId)}
+                spaceLabel={lang === 'id' ? 'ACAK ULANG' : 'SHUFFLE'}
+                onSwitchToOsKeyboard={handleToggleMobileInputMode}
+              />
+            ) : (
+              <div
+                className="rounded-xl border-2 p-3 sm:p-4 space-y-2.5 select-none"
+                style={{
+                  backgroundColor: skin.plateBg || '#141622',
+                  borderColor: skin.caseBorder || '#181822',
+                  boxShadow: `inset 0 0 0 2px ${skin.caseBg}33`,
+                }}
+              >
+                {KEYBOARD_ROWS.map((row, rIdx) => (
+                  <div
+                    key={rIdx}
+                    className="flex justify-center gap-1 sm:gap-1.5"
+                    style={{ paddingLeft: `${rIdx * 12}px` }}
+                  >
+                    {row.map((ch) => {
+                      const fCode = KEY_FINGER_MAP[ch] || 'L_INDEX';
+                      const fMeta = FINGER_META[fCode];
+                      const isExpected = expectedChar?.toUpperCase() === ch;
+                      const isTypo = typoKeyFlash === ch;
+                      const hasBump = ch === 'F' || ch === 'J';
+                      return (
+                        <button
+                          key={ch}
+                          type="button"
+                          onClick={() => handlePracticeChar(ch)}
+                          className={`relative w-8 h-11 sm:w-11 sm:h-12 rounded-lg border-2 flex flex-col items-center justify-center font-mono-keeb transition-all cursor-pointer ${
+                            isTypo
+                              ? 'border-[#FF5559] bg-[#551F28] text-white scale-95'
+                              : isExpected
+                              ? 'scale-105 text-[#181822] font-extrabold shadow-[0_0_16px_rgba(87,220,224,0.45)]'
+                              : 'bg-[#1D2030] text-[#F4EBDD]/90 hover:bg-[#272B40]'
+                          }`}
+                          style={{
+                            borderColor: isTypo
+                              ? '#FF5559'
+                              : isExpected
+                              ? '#FFFFFF'
+                              : fMeta.color,
+                            backgroundColor: isTypo
+                              ? '#551F28'
+                              : isExpected
+                              ? fMeta.color
+                              : skin.alphaKeyBg || '#1D2030',
+                            color: isTypo
+                              ? '#FFFFFF'
+                              : isExpected
+                              ? '#181822'
+                              : skin.alphaKeyText || '#F4EBDD',
+                          }}
+                        >
+                          <span className="text-xs sm:text-sm font-extrabold">{ch}</span>
+                          {hasBump && (
+                            <span
+                              className={`w-3 h-0.5 rounded-full mt-0.5 ${
+                                isExpected ? 'bg-[#181822]' : 'bg-[#F5C84C]'
+                              }`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+                {/* Visual Spacebar row */}
+                <div className="flex justify-center pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => resetSession(modeId)}
+                    title={lang === 'id' ? 'Spasi — Acak Ulang Latihan' : 'Space — Shuffle Drill'}
+                    className="w-44 sm:w-64 h-8 sm:h-9 rounded-lg border-2 flex items-center justify-center font-mono-keeb text-[10px] sm:text-xs font-extrabold tracking-widest transition-all cursor-pointer hover:brightness-110 active:translate-y-0.5"
+                    style={{
+                      borderColor: expectedChar === ' ' ? '#57DCE0' : '#353B56',
+                      backgroundColor:
+                        expectedChar === ' '
+                          ? '#57DCE0'
+                          : skin.modKeyBg || skin.alphaKeyBg || '#1D2030',
+                      color:
+                        expectedChar === ' '
+                          ? '#181822'
+                          : skin.modKeyText || skin.alphaKeyText || '#F4EBDD',
+                    }}
+                  >
+                    SPACE
+                  </button>
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
 
             {/* Dual-Hand 10-Finger Visual Guide */}
             <DualHandGuide activeFinger={activeFinger} lang={lang} />

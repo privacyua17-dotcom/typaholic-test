@@ -1773,7 +1773,7 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
   return (
     <div
       className={`relative w-full overflow-visible transition-transform duration-150 ${
-        isHit ? 'animate-keeb-shake' : ''
+        isHit ? 'animate-keeb-hit' : ''
       }`}
       style={{
         filter:

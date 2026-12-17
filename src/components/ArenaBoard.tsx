@@ -44,6 +44,7 @@ import {
   getDeskmatMaterialBadgeStyle,
 } from '../data/deskmats';
 import { getLexicon, nextCardUid } from '../data/lexicon';
+import { VOCAB_GLOSS } from '../data/vocabGloss';
 import { SOLO_CONTRACTS, pickThreeContracts } from '../data/missions';
 import { createSeededRng } from '../utils/seededRandom';
 import { soundEngine } from '../engine/audio';
@@ -104,6 +105,7 @@ import {
   computeShotXPx,
 } from './arena/BattleTrackStage';
 import { BottomActionDock } from './arena/BottomActionDock';
+import { MobileArcadeKeyboard } from './arena/MobileArcadeKeyboard';
 import {
   ActionCardSlot,
   ActiveEmoteBubble,
@@ -201,6 +203,7 @@ interface ArenaBoardProps {
       missedWords?: Array<{ word: string; typos: number }>;
       missedTargetChars?: Record<string, number>;
       missedKeyPairs?: Array<{ expected: string; typed: string; count: number }>;
+      encounteredVocabWords?: string[];
     }
   ) => void;
 }
@@ -385,6 +388,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const lanMatchOverRef = useRef<{
     matchOver: boolean;
     matchWinnerTeam?: 'aqua' | 'coral';
+  } | null>(null);
+  const lanAuthoritativeWinsRef = useRef<{
+    playerWins: number;
+    rivalWins: number;
   } | null>(null);
 
   const [activeStage, setActiveStage] = useState(() => Math.max(1, round));
@@ -759,8 +766,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     };
   });
 
+  const beginnerStage1Shield =
+    mode === 'solo_roguelike' && league === 'beginner' && Math.max(1, round) === 1 ? 25 : 0;
   const [playerGuard, setPlayerGuard] = useState(() =>
-    Math.min(playerGuardCap, playerStartingShieldBonus)
+    Math.min(playerGuardCap, playerStartingShieldBonus + beginnerStage1Shield)
   );
   const [rivalGuard, setRivalGuard] = useState(rivalStartsWithGuardBonus);
   const [overdrive, setOverdrive] = useState(0);
@@ -880,6 +889,57 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
   const [viewportNoticeDismissed, setViewportNoticeDismissed] = useState(false);
+
+  const [mobileInputMode, setMobileInputMode] = useState<'arcade' | 'os'>(() => {
+    try {
+      const saved = window.localStorage.getItem('typaholic_mobile_input_mode');
+      return saved === 'os' ? 'os' : 'arcade';
+    } catch {
+      return 'arcade';
+    }
+  });
+  const handleToggleMobileInputMode = useCallback(() => {
+    setMobileInputMode((prev) => {
+      const next = prev === 'arcade' ? 'os' : 'arcade';
+      try {
+        window.localStorage.setItem('typaholic_mobile_input_mode', next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const [skillPulseEvent, setSkillPulseEvent] = useState<{
+    id: number;
+    indices: number[];
+  } | null>(null);
+  const skillPulseSeqRef = useRef(0);
+  const triggerSkillPulse = useCallback((indices: number[]) => {
+    if (!indices || indices.length === 0) return;
+    skillPulseSeqRef.current += 1;
+    setSkillPulseEvent({ id: skillPulseSeqRef.current, indices });
+  }, []);
+
+  const encounteredVocabWordsRef = useRef<Set<string>>(new Set());
+  const seenVocabWordsRef = useRef<Set<string>>(new Set());
+  const recordEncounteredVocabWord = useCallback((rawWord: string, cleanWord: boolean) => {
+    const clean = rawWord.trim().toUpperCase();
+    if (!VOCAB_GLOSS[clean]) return;
+    seenVocabWordsRef.current.add(clean);
+    if (cleanWord) {
+      encounteredVocabWordsRef.current.add(clean);
+    }
+  }, []);
+  const getEncounteredVocabList = useCallback(() => {
+    const cleanList = Array.from(encounteredVocabWordsRef.current);
+    if (cleanList.length >= 3) return cleanList.slice(0, 12);
+    const merged = new Set(cleanList);
+    for (const w of seenVocabWordsRef.current) {
+      merged.add(w);
+    }
+    return Array.from(merged).slice(0, 12);
+  }, []);
 
   // LAN Authoritative Reconnect, Emotes & Shop Feed States
   const [lanReconnectNotice, setLanReconnectNotice] = useState<{
@@ -1623,7 +1683,12 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       rivalBlocksRef.current = rBlocksInit;
       setRivalBlocks(rBlocksInit);
 
-      const nextPG = Math.min(nextPGuardCap, nextStartingShieldBonus + cm.startingShieldBonus);
+      const beginnerBonusStage1 =
+        mode === 'solo_roguelike' && league === 'beginner' && nextStage === 1 ? 25 : 0;
+      const nextPG = Math.min(
+        nextPGuardCap,
+        nextStartingShieldBonus + cm.startingShieldBonus + beginnerBonusStage1
+      );
       playerGuardRef.current = nextPG;
       setPlayerGuard(nextPG);
       const nextRG = Math.min(nextRGuardCap, nextRivalBonusGuard);
@@ -1902,8 +1967,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       stageHistoryRef.current = nextHistory;
       setStageHistory(nextHistory);
 
-      const nextPWins = playerStageWinsRef.current + (won ? 1 : 0);
-      const nextRWins = rivalStageWinsRef.current + (won ? 0 : 1);
+      const nextPWins = lanAuthoritativeWinsRef.current
+        ? lanAuthoritativeWinsRef.current.playerWins
+        : playerStageWinsRef.current + (won ? 1 : 0);
+      const nextRWins = lanAuthoritativeWinsRef.current
+        ? lanAuthoritativeWinsRef.current.rivalWins
+        : rivalStageWinsRef.current + (won ? 0 : 1);
+      lanAuthoritativeWinsRef.current = null;
       playerStageWinsRef.current = nextPWins;
       rivalStageWinsRef.current = nextRWins;
       setPlayerStageWins(nextPWins);
@@ -1976,6 +2046,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           missedWords,
           missedTargetChars: { ...matchMissedTargetCharsRef.current },
           missedKeyPairs,
+          encounteredVocabWords: getEncounteredVocabList(),
         };
       };
 
@@ -2070,6 +2141,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       charBal.interestCap,
       characterId,
       dailySeed,
+      getEncounteredVocabList,
       is2v2,
       isLan,
       lang,
@@ -2195,9 +2267,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       missedWords,
       missedTargetChars: { ...matchMissedTargetCharsRef.current },
       missedKeyPairs,
+      encounteredVocabWords: getEncounteredVocabList(),
     });
   }, [
     characterId,
+    getEncounteredVocabList,
     is2v2,
     isLan,
     mode,
@@ -3115,6 +3189,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         }
 
         const isKopiBoss = activeBossBlindRef.current === 'kopi_tumpah';
+        const beginnerStage1SpeedMult =
+          mode === 'solo_roguelike' && league === 'beginner' && activeStageRef.current === 1
+            ? 0.88
+            : 1.0;
         let needsPacketReactSync = false;
 
         for (const pkt of enemyPacketsRef.current) {
@@ -3123,7 +3201,12 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           const vowelCount = pkt.word.match(/[AIUEO]/gi)?.length ?? 0;
           const kopiMult = isKopiBoss && vowelCount >= 3 ? 1.15 : 1.0;
           const step =
-            (dtMs / travelMs) * pkt.speedMultiplier * kopiMult * otMult * adaptiveFlowMult;
+            (dtMs / travelMs) *
+            pkt.speedMultiplier *
+            kopiMult *
+            otMult *
+            adaptiveFlowMult *
+            beginnerStage1SpeedMult;
           const nextProg = prevProg + step;
           if (nextProg >= 1.0) {
             reachedEnemy.push(pkt);
@@ -3313,6 +3396,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     isLan,
     lang,
     league,
+    mode,
     pushFeed,
     pushFloating,
     rivalProfile.baseWpm,
@@ -3883,11 +3967,6 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         setRivalBlocks(rSync);
         rivalGuardRef.current = oppT.guard;
         setRivalGuard(oppT.guard);
-        if (oppT.main <= 0) {
-          finishRound(true, 'KO');
-        } else if (myT.main <= 0) {
-          finishRound(false, 'LOSS_KO');
-        }
         return;
       }
       if (evt.type === 'START_PHASE') {
@@ -4140,9 +4219,6 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         rivalGuardRef.current = evt.guard;
         setRivalGuard(evt.guard);
         setRivalOverdrive(evt.overdrive);
-        if (evt.main <= 0) {
-          finishRound(true, 'KO');
-        }
       } else if (evt.type === 'SHIELD_SYNC') {
         if (fromTeammate) {
           setPartnerOverdrive(evt.overdrive);
@@ -4176,6 +4252,18 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             matchOver: evt.matchOver,
             matchWinnerTeam: evt.matchWinnerTeam,
           };
+        }
+        if (typeof evt.aquaWins === 'number' && typeof evt.coralWins === 'number') {
+          const syncedPlayerWins = myLanTeam === 'aqua' ? evt.aquaWins : evt.coralWins;
+          const syncedRivalWins = myLanTeam === 'aqua' ? evt.coralWins : evt.aquaWins;
+          lanAuthoritativeWinsRef.current = {
+            playerWins: syncedPlayerWins,
+            rivalWins: syncedRivalWins,
+          };
+          playerStageWinsRef.current = syncedPlayerWins;
+          rivalStageWinsRef.current = syncedRivalWins;
+          setPlayerStageWins(syncedPlayerWins);
+          setRivalStageWins(syncedRivalWins);
         }
         if (evt.lostByKo || evt.reason === 'TIMER_HP' || evt.winningTeam) {
           const won = evt.winningTeam
@@ -4716,6 +4804,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       if (allPerfect) {
         statsRef.current.cleanWordsCompleted += 1;
       }
+      recordEncounteredVocabWord(pkt.word, allPerfect);
       statsRef.current.wpmSamples.push(breakdown.wpmRaw);
       setLiveWpm(breakdown.wpmRaw);
 
@@ -4728,6 +4817,29 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       }
       if (breakdown.notes.length > 0 || breakdown.cashGain > 0) {
         soundEngine.playSkillTriggerChain(breakdown.notes.length, breakdown.cashGain > 0);
+      }
+      if (breakdown.triggeredArtisanIndices.length > 0) {
+        triggerSkillPulse(breakdown.triggeredArtisanIndices);
+      }
+      if (breakdown.healHp > 0) {
+        const nextPb = {
+          ...playerBlocksRef.current,
+          main: Math.min(
+            playerBlocksRef.current.mainMax,
+            playerBlocksRef.current.main + breakdown.healHp
+          ),
+        };
+        playerBlocksRef.current = nextPb;
+        setPlayerBlocks(nextPb);
+        if (isLan) {
+          lanClient.send({
+            type: 'HEAL_DELTA',
+            team: myLanTeam,
+            lane: 'main',
+            amount: breakdown.healHp,
+            eventId: `pkt_heal_${Date.now().toString(36)}`,
+          });
+        }
       }
       const hasKucingBegadang = activeArtisansRef.current.some(
         (a) => a.id === 'kucing_begadang'
@@ -4784,14 +4896,17 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       isRankedFair,
       lang,
       mode,
+      myLanTeam,
       playerDeskmat.id,
       pushFeed,
       pushFloating,
+      recordEncounteredVocabWord,
       showDamageBreakdown,
       skin.finisherColor,
       skin.vfx?.accentColor,
       spawnCounterShot,
       triggerImpactFeel,
+      triggerSkillPulse,
     ]
   );
 
@@ -4919,6 +5034,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       if (allPerfect) {
         statsRef.current.cleanWordsCompleted += 1;
       }
+      recordEncounteredVocabWord(slot.card.word, allPerfect);
       statsRef.current.wpmSamples.push(breakdown.wpmRaw);
       setLiveWpm(breakdown.wpmRaw);
       if (Date.now() >= jurusCooldownUntilRef.current) {
@@ -4934,6 +5050,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       }
       if (breakdown.notes.length > 0 || breakdown.cashGain > 0) {
         soundEngine.playSkillTriggerChain(breakdown.notes.length, breakdown.cashGain > 0);
+      }
+      if (breakdown.triggeredArtisanIndices.length > 0) {
+        triggerSkillPulse(breakdown.triggeredArtisanIndices);
       }
       if (breakdown.healHp > 0) {
         const nextPb = {
@@ -5049,10 +5168,12 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       playerGuardCap,
       pushFeed,
       pushFloating,
+      recordEncounteredVocabWord,
       releaseActiveClaims,
       showDamageBreakdown,
       skin.vfx?.accentColor,
       spawnCounterShot,
+      triggerSkillPulse,
     ]
   );
 
@@ -5114,6 +5235,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       if (allPerfect) {
         statsRef.current.cleanWordsCompleted += 1;
       }
+      recordEncounteredVocabWord(slot.card.word, allPerfect);
       statsRef.current.wpmSamples.push(breakdown.wpmRaw);
       setLiveWpm(breakdown.wpmRaw);
 
@@ -5130,6 +5252,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       }
       if (breakdown.notes.length > 0 || breakdown.cashGain > 0) {
         soundEngine.playSkillTriggerChain(breakdown.notes.length, breakdown.cashGain > 0);
+      }
+      if (breakdown.triggeredArtisanIndices.length > 0) {
+        triggerSkillPulse(breakdown.triggeredArtisanIndices);
       }
       if (breakdown.healHp > 0) {
         const nextPb = {
@@ -5320,9 +5445,11 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       playerGuardCap,
       pushFeed,
       pushFloating,
+      recordEncounteredVocabWord,
       releaseActiveClaims,
       spawnCounterShot,
       triggerImpactFeel,
+      triggerSkillPulse,
     ]
   );
 
@@ -6111,7 +6238,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       !isPaused &&
       !inspectedSkill &&
       !roundFinishedRef.current &&
-      !anyModalOpen(),
+      !anyModalOpen() &&
+      mobileInputMode === 'os',
     onChar: (ch) => {
       if (
         roundFinishedRef.current ||
@@ -6657,7 +6785,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         <section
           className="flex-1 min-h-0 min-w-0 overflow-hidden flex flex-col"
           onClick={() => {
-            if (mobileCombatTyping.isTouchDevice) {
+            if (mobileCombatTyping.isTouchDevice && mobileInputMode === 'os') {
               mobileCombatTyping.focusMobileInput();
             }
           }}
@@ -6848,12 +6976,21 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         isTouchDevice={mobileCombatTyping.isTouchDevice}
         isMobileKeyboardActive={mobileCombatTyping.isMobileFocused}
         isVirtualKeyboardOpen={mobileCombatTyping.isVirtualKeyboardOpen}
+        mobileInputMode={mobileInputMode}
+        hideActionCardsOnMobileArcade={
+          mobileCombatTyping.isTouchDevice &&
+          mobileInputMode === 'arcade' &&
+          stageMode === 'combat' &&
+          !isBuyPhase
+        }
+        skillPulseEvent={skillPulseEvent}
         hasQuickbuy={Boolean(pinnedQuickbuy)}
         quickbuyAffordable={quickbuyAffordable}
         quickbuyPrice={pinnedQuickbuy?.price}
         preventBlurProps={mobileCombatTyping.preventBlurProps}
         onFocusMobileKeyboard={mobileCombatTyping.focusMobileInput}
         onBlurMobileKeyboard={mobileCombatTyping.blurMobileInput}
+        onToggleMobileInputMode={handleToggleMobileInputMode}
         onClearBuffer={handleCombatBackspace}
         onQuickbuy={executeQuickbuy}
         onPause={() => setIsPaused(true)}
@@ -6868,13 +7005,91 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           setManualFocus(kind);
           releaseActiveClaims();
           soundEngine.playKeystroke(1);
-          if (mobileCombatTyping.isTouchDevice) {
+          if (mobileCombatTyping.isTouchDevice && mobileInputMode === 'os') {
             mobileCombatTyping.focusMobileInput();
           }
         }}
         onActivateJurus={activateJurusUltimate}
         renderHighlightedWord={(word, active) => renderHighlightedWord(word, active)}
       />
+
+      {mobileCombatTyping.isTouchDevice &&
+        mobileInputMode === 'arcade' &&
+        stageMode === 'combat' &&
+        !isBuyPhase &&
+        !isPaused &&
+        !inspectedSkill && (
+          <MobileArcadeKeyboard
+            lang={lang}
+            skin={skin}
+            targetLetters={targetLetters}
+            lastTypoChar={lastTypoChar}
+            onChar={(ch) => {
+              if (
+                roundFinishedRef.current ||
+                isPausedRef.current ||
+                isBuyPhaseRef.current ||
+                readyCountdownRef.current ||
+                shopTransitionBannerRef.current
+              ) {
+                return;
+              }
+              flashKey(ch, 'player');
+              if (isLan) {
+                lanClient.send({ type: 'KEY_TAP', key: ch });
+              }
+              processCombatLetter(ch, false);
+            }}
+            onBackspace={handleCombatBackspace}
+            onSpaceOrShuffle={handleFlushDeck}
+            onEnterAction={() => {
+              if (
+                overdriveRef.current >= 100 &&
+                Date.now() >= jurusCooldownUntilRef.current
+              ) {
+                activateJurusUltimate();
+              }
+            }}
+            onSwitchToOsKeyboard={handleToggleMobileInputMode}
+            battleControls={{
+              serangWord: serangSlot.card.word,
+              serangReady: nowTick >= serangCooldownUntil,
+              serangRemSec: Math.max(0, (serangCooldownUntil - nowTick) / 1000),
+              serangMatches: matchingSet.serangMatches,
+              serangBlocked:
+                activeBossBlind === 'the_coda' ||
+                (activeBossBlind === 'cat_on_keeb' && catBlockedCard === 'SERANG'),
+              defenseWord: defenseSlot.card.word,
+              defenseReady: nowTick >= defenseCooldownUntil,
+              defenseRemSec: Math.max(0, (defenseCooldownUntil - nowTick) / 1000),
+              tangkisMatches: matchingSet.tangkisMatches,
+              defenseBlocked:
+                activeBossBlind === 'the_coda' ||
+                (activeBossBlind === 'cat_on_keeb' && catBlockedCard === 'TANGKIS'),
+              hasCriticalPacket,
+              manualFocus,
+              overdrive,
+              comboReady: overdrive >= 100 && nowTick >= jurusCooldownUntil,
+              jurusCooling: nowTick < jurusCooldownUntil,
+              jurusRemSec: Math.max(0, (jurusCooldownUntil - nowTick) / 1000),
+              flushesLeft,
+              hasQuickbuy: Boolean(pinnedQuickbuy),
+              quickbuyAffordable,
+              quickbuyPrice: pinnedQuickbuy?.price,
+              onFocusAction: (kind) => {
+                typedBufferRef.current = '';
+                manualFocusRef.current = kind;
+                setTypedBuffer('');
+                setManualFocus(kind);
+                releaseActiveClaims();
+                soundEngine.playKeystroke(1);
+              },
+              onActivateJurus: activateJurusUltimate,
+              onFlushDeck: handleFlushDeck,
+              onQuickbuy: executeQuickbuy,
+            }}
+          />
+        )}
 
       {/* 20s Timed Hover Buy Phase Modal */}
       {isBuyPhase && phaseSummary && stageMode === 'combat' && (

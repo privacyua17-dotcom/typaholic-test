@@ -13,6 +13,7 @@ import { DESKMATS, getDeskmatById } from '../data/deskmats';
 import { SOLO_CONTRACTS } from '../data/missions';
 import { getNextRankedTier, getRankedTier, getTierProgressPct } from '../data/ranked';
 import { soundEngine } from '../engine/audio';
+import { getPosLabel } from '../data/vocabGloss';
 import { ArenaBackgroundId, Language, MatchStats, PlayerProfile } from '../types/game';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
@@ -20,6 +21,7 @@ import { SkillCardArt } from './SkillCardArt';
 import { WpmSparkline } from './WpmSparkline';
 import { RankEmblemArt } from './assets/RankEmblemArt';
 import {
+  BookOpen,
   Check,
   Copy,
   Flame,
@@ -485,6 +487,49 @@ export const MatchResult: React.FC<MatchResultProps> = ({
                       {item.name}
                     </div>
                   </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Word Vault: Learned Vocabulary Cards from this match */}
+        {stats.learnedWords && stats.learnedWords.length > 0 && (
+          <div className="rounded-xl border-2 border-[#57DCE0]/75 bg-[#122631]/95 p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-pixel text-[11px] text-[#57DCE0]">
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>
+                  {lang === 'id'
+                    ? 'KATA BARU DIKUASAI (WORD VAULT)'
+                    : 'NEW WORDS MASTERED (WORD VAULT)'}
+                </span>
+              </div>
+              <span className="rounded-md border border-[#57DCE0]/45 bg-[#0D1B23] px-2 py-0.5 font-mono-keeb text-[11px] font-bold text-[#8CCF8A]">
+                {profile.masteredWords?.length ?? 0}{' '}
+                {lang === 'id' ? 'Kata Terkuasai' : 'Words Mastered'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {stats.learnedWords.slice(0, 3).map((item) => (
+                <div
+                  key={item.word}
+                  className="rounded-lg border-2 border-[#181822] bg-[#1C2131] p-2.5 flex flex-col gap-1"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-mono-keeb text-sm font-extrabold tracking-wide text-[#F5C84C]">
+                      {item.word}
+                    </span>
+                    <span className="rounded border border-[#353C54] bg-[#121622] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#57DCE0]">
+                      [{getPosLabel(item.pos, lang)}]
+                    </span>
+                  </div>
+                  <p className="font-display text-xs font-bold text-[#F4EBDD] leading-snug">
+                    {item.meaning[lang]}
+                  </p>
+                  <p className="font-mono-keeb text-[10px] text-[#8CCF8A]/90">
+                    {lang === 'id' ? `EN: ${item.translation}` : `ID: ${item.translation}`}
+                  </p>
                 </div>
               ))}
             </div>

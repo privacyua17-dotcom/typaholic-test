@@ -71,6 +71,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   ownerUserId: null,
   hasCompletedOnboarding: false,
   dailyPracticeBonusDate: '',
+  masteredWords: [],
   updatedAt: 0,
 };
 
@@ -289,6 +290,7 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     claimedCodes: uniqueStringArray(parsed.claimedCodes),
     discoveredItems: uniqueStringArray(parsed.discoveredItems),
     discoveredMerges: uniqueStringArray(parsed.discoveredMerges),
+    masteredWords: uniqueStringArray(parsed.masteredWords),
     bestDuelDamage: clampInt(parsed.bestDuelDamage, 0),
     bestEndlessStage,
     bestWpm: clampInt(parsed.bestWpm, 0, 0, 500),

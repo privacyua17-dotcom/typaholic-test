@@ -5,6 +5,7 @@ const PENTATONIC_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
 export type BgmScene =
   | 'menu'
   | 'shop'
+  | 'practice'
   | 'faceoff'
   | 'battle_kroco'
   | 'battle_elite'
@@ -246,10 +247,40 @@ const DEFEAT_BARS: ChordBar[] = [
   },
 ];
 
+// PRACTICE: Warm Lo-Fi / marimba electric-piano focus groove (Cmaj9 -> Am9 -> Fmaj7 -> G6)
+const PRACTICE_BARS: ChordBar[] = [
+  {
+    bass: 130.81, // C3
+    chord: [196.0, 246.94, 293.66, 329.63], // Cmaj9
+    arp: [329.63, 392.0, 493.88, 587.33],
+    lead: [587.33, 0, 523.25, 0, 493.88, 0, 392.0, 0, 0, 440.0, 493.88, 0, 523.25, 0, 392.0, 0],
+  },
+  {
+    bass: 110.0, // A2
+    chord: [164.81, 246.94, 261.63, 329.63], // Am9
+    arp: [293.66, 329.63, 392.0, 493.88],
+    lead: [523.25, 0, 493.88, 0, 392.0, 0, 329.63, 0, 0, 392.0, 440.0, 0, 493.88, 0, 329.63, 0],
+  },
+  {
+    bass: 87.31, // F2
+    chord: [174.61, 220.0, 261.63, 329.63], // Fmaj7
+    arp: [261.63, 329.63, 349.23, 440.0],
+    lead: [440.0, 0, 392.0, 0, 349.23, 0, 329.63, 0, 293.66, 0, 329.63, 0, 392.0, 0, 440.0, 0],
+  },
+  {
+    bass: 98.0, // G2
+    chord: [196.0, 246.94, 293.66, 329.63], // G6
+    arp: [293.66, 329.63, 392.0, 493.88],
+    lead: [392.0, 0, 440.0, 0, 493.88, 0, 587.33, 0, 493.88, 0, 440.0, 0, 392.0, 0, 329.63, 0],
+  },
+];
+
 function getSceneBars(scene: BgmScene): ChordBar[] {
   switch (scene) {
     case 'shop':
       return SHOP_BARS;
+    case 'practice':
+      return PRACTICE_BARS;
     case 'faceoff':
       return FACEOFF_BARS;
     case 'battle_kroco':
@@ -276,6 +307,8 @@ function getSceneBpm(scene: BgmScene, preset: BgmPreset, intensity: number): num
       return Math.max(92, Math.min(100, 96 + presetOffset));
     case 'shop':
       return Math.max(84, Math.min(88, 86 + (preset === 'arcade_16bit' ? 2 : -1)));
+    case 'practice':
+      return 104;
     case 'faceoff':
       return 124;
     case 'battle_kroco':
@@ -700,6 +733,30 @@ class SoundEngine {
       // Soft jazz brush on beat 2 & 4
       if (stepInBar === 4 || stepInBar === 12) {
         triggerNoisePerc(0.008, 'bandpass', 880, 0.045, 1.4);
+      }
+      return;
+    }
+
+    // ── 2B. PRACTICE: Focused 104 BPM Lo-Fi marimba & electric-piano groove ──
+    if (scene === 'practice') {
+      if (stepInBar === 0 || stepInBar === 8) {
+        bar.chord.forEach((hz) => {
+          triggerTone(hz, 'sine', 0.014, sixteenthSec * 6.5, 3, 680);
+        });
+      }
+      if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10) {
+        triggerTone(bar.bass, 'triangle', 0.028, sixteenthSec * 2.8, 0, 400);
+      }
+      if (stepInBar % 4 === 2) {
+        const arpHz = bar.arp[(stepInBar / 4 + barIdx) % bar.arp.length];
+        triggerTone(arpHz, 'sine', 0.013, sixteenthSec * 2.2, 2, 760);
+      }
+      const leadHz = bar.lead[stepInBar];
+      if (leadHz > 0) {
+        triggerTone(leadHz, 'triangle', 0.014, sixteenthSec * 2.1, 2, 780);
+      }
+      if (stepInBar % 4 === 2) {
+        triggerNoisePerc(0.005, 'bandpass', 940, 0.026, 1.5);
       }
       return;
     }

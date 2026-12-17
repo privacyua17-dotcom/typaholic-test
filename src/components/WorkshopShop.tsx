@@ -118,7 +118,7 @@ function generateShopInventory(
     kind: 'artisan',
     price: a.cost,
     sold: false,
-    artisan: a,
+    artisan: { ...a, isFoil: rng() < 0.2 },
   }));
 
   const wordPackCards = drawRandomCuratedWords(lang, 2, currentDeckWords, league, rng);
@@ -349,9 +349,13 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
   const handleMergeRecipe = (recipe: MergeRecipe) => {
     if (!ownedIds.has(recipe.ingredientA) || !ownedIds.has(recipe.ingredientB)) return;
     soundEngine.playParryRing();
+    const hadFoil = artisans.some(
+      (a) =>
+        (a.id === recipe.ingredientA || a.id === recipe.ingredientB) && Boolean(a.isFoil)
+    );
     setArtisans((prev) => [
       ...prev.filter((a) => a.id !== recipe.ingredientA && a.id !== recipe.ingredientB),
-      recipe.result,
+      { ...recipe.result, isFoil: hadFoil || recipe.result.isFoil },
     ]);
     onDiscoverMerge?.(recipe.id, recipe.resultId);
     onLanShopActivity?.(`Merge: ${recipe.result.name}`);
@@ -981,7 +985,16 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                 return (
                   <div
                     key={art.id}
-                    style={rarityStyle.cardStyle}
+                    style={{
+                      ...rarityStyle.cardStyle,
+                      ...(art.isFoil
+                        ? {
+                            borderColor: '#F5C84C',
+                            boxShadow:
+                              '0 0 18px rgba(245, 200, 76, 0.35), inset 0 0 18px rgba(245, 200, 76, 0.16)',
+                          }
+                        : {}),
+                    }}
                     className="relative overflow-hidden rounded-xl border-2 sm:border-[3px] p-2 sm:p-3.5 flex flex-col justify-between gap-1.5 sm:gap-2.5 keeb-shadow-sm"
                   >
                     <button
@@ -1041,8 +1054,13 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                       {/* Responsive 56px mobile / 80px desktop Pixel Illustration */}
                       {renderResponsiveSkillArt(art.id)}
 
-                      <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center">
-                        {art.name}
+                      <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center flex items-center justify-center gap-1 flex-wrap">
+                        <span>{art.name}</span>
+                        {art.isFoil && (
+                          <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.2 font-pixel text-[7px] text-[#181822]">
+                            ✦ FOIL ×1.25
+                          </span>
+                        )}
                       </div>
                       <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
                         {art.description[lang]}
@@ -1220,7 +1238,20 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
               return (
                 <div
                   key={slot.id}
-                  style={slot.sold ? undefined : rarityStyle.cardStyle}
+                  style={
+                    slot.sold
+                      ? undefined
+                      : {
+                          ...rarityStyle.cardStyle,
+                          ...(slot.artisan?.isFoil
+                            ? {
+                                borderColor: '#F5C84C',
+                                boxShadow:
+                                  '0 0 18px rgba(245, 200, 76, 0.38), inset 0 0 18px rgba(245, 200, 76, 0.16)',
+                              }
+                            : {}),
+                        }
+                  }
                   className={`relative overflow-hidden rounded-xl border-2 sm:border-[3px] p-2 sm:p-3.5 flex flex-col justify-between gap-2 sm:gap-3 transition-transform duration-150 ${
                     slot.sold
                       ? 'bg-[#20202C] border-[#181822] opacity-45'
@@ -1316,8 +1347,13 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                     {slot.kind === 'artisan' && slot.artisan && (
                       <>
                         {renderResponsiveSkillArt(slot.artisan.id)}
-                        <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center">
-                          {slot.artisan.name}
+                        <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center flex items-center justify-center gap-1 flex-wrap">
+                          <span>{slot.artisan.name}</span>
+                          {slot.artisan.isFoil && (
+                            <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.2 font-pixel text-[7px] text-[#181822]">
+                              ✦ FOIL ×1.25
+                            </span>
+                          )}
                         </div>
                         <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
                           {slot.artisan.description[lang]}
