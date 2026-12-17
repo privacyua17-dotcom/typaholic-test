@@ -10,7 +10,9 @@ export type GameState =
   | 'STATE_RESULT'
   | 'STATE_COLLECTION'
   | 'STATE_LAN_LOBBY'
-  | 'STATE_PROFILE';
+  | 'STATE_PROFILE'
+  | 'STATE_MATCH_HISTORY'
+  | 'STATE_TYPING_PRACTICE';
 
 export type GameMode =
   | 'pvp_duel'
@@ -68,6 +70,9 @@ export type SwitchSoundProfile =
   | 'typewriter_classic';
 
 export type KeyboardShapeId =
+  | 'office_tkl'
+  | 'laptop_chiclet'
+  | 'full_104'
   | 'typewriter_mansion'
   | 'typewriter_vintage'
   | 'maltron_3d'
@@ -77,6 +82,9 @@ export type KeyboardShapeId =
   | 'calculator';
 
 export type KeyboardCharacterId =
+  | 'classic_office_tkl'
+  | 'laptop_chiclet_75'
+  | 'vintage_full_104'
   | 'gaming_65_oled'
   | 'true_split_rgb'
   | 'ergo_wave'
@@ -95,9 +103,11 @@ export type KeycapEnhancementId =
   | 'steel'
   | 'ceramic'
   | 'bandaged'
-  | 'soaked';
+  | 'soaked'
+  | 'obsidian'
+  | 'vampire';
 
-export type ORingClipId = 'red' | 'blue' | 'black' | 'gold';
+export type ORingClipId = 'red' | 'blue' | 'black' | 'gold' | 'violet' | 'emerald';
 
 export type DisruptionType = 'blind_spot' | 'overheat' | 'glare';
 
@@ -112,6 +122,15 @@ export type BossBlindId =
 export type SkinTrailStyle = 'bolt' | 'petal' | 'spark' | 'ink' | 'gold';
 
 export type SkinId =
+  | 'office_matte_black'
+  | 'office_classic_white'
+  | 'office_slate_cream'
+  | 'chiclet_silver_white'
+  | 'chiclet_space_gray'
+  | 'chiclet_milk_white'
+  | 'full_104_cream'
+  | 'full_104_black'
+  | 'full_104_white'
   | 'retro_beige'
   | 'cyberpunk_neon'
   | 'sakura_pastel'
@@ -134,23 +153,41 @@ export type SkinId =
   | 'calc_clear_90s'
   | 'ergo_botanical';
 
+export type DeskmatRarity = 'BIASA' | 'JARANG' | 'LANGKA' | 'LEGENDARIS';
+
 export type ArenaBackgroundId =
+  | 'polos_hitam'
+  | 'polos_putih_mint'
+  | 'polos_abu_studio'
   | 'cutting_mat_senja'
+  | 'kayu_walnut'
+  | 'warnet_2005'
+  | 'glasspad_frost'
+  | 'hutan_pixel'
+  | 'cetak_biru_switch'
+  | 'kopi_latte'
+  | 'taman_zen_pasir'
+  | 'terrazzo_kafe'
+  | 'sakura_kelopak'
+  | 'batik_parang'
+  | 'topografi_kontur'
+  | 'komik_manga'
+  | 'astro_luar_angkasa'
+  | 'karbon_balap'
   | 'marmer_zamrud'
   | 'marmer_tembaga'
-  | 'marmer_emas'
-  | 'topografi_kontur'
-  | 'terrazzo_kafe'
-  | 'ombak_ukiyoe'
+  | 'terminal_crt_1984'
+  | 'mecha_hangar'
   | 'synthwave_horizon'
-  | 'warnet_2005'
+  | 'neon_tokyo_hujan'
   | 'save_room_mansion'
-  | 'sakura_kelopak'
+  | 'ombak_ukiyoe'
+  | 'kolam_koi'
+  | 'perpus_klasik'
+  | 'kuarsa_aurora'
+  | 'marmer_emas'
   | 'sirkuit_emas'
-  | 'glasspad_frost'
-  | 'komik_manga'
-  | 'hutan_pixel'
-  | 'cetak_biru_switch';
+  | 'prismatik_holo';
 
 export type DeskmatMaterialArchetype = 'balanced' | 'speed' | 'control' | 'heavy';
 
@@ -166,6 +203,7 @@ export interface DeskmatMaterialMods {
 
 export interface ArenaBackground {
   id: ArenaBackgroundId;
+  rarity: DeskmatRarity;
   name: Record<Language, string>;
   tagline: Record<Language, string>;
   cost: number; // 0 = default unlocked
@@ -268,6 +306,7 @@ export interface PlayerProfile {
   matchesPlayed?: number;
   ownerUserId?: string | null;
   hasCompletedOnboarding?: boolean;
+  dailyPracticeBonusDate?: string;
   updatedAt?: number;
 }
 
@@ -306,6 +345,28 @@ export interface MatchHistoryEntry {
   roundsWon: number;
   isDailyRun?: boolean;
   dailySeed?: string;
+  opponentName?: string;
+  opponentCharacterId?: KeyboardCharacterId;
+  opponentSkinId?: SkinId;
+  opponentRp?: number;
+  partnerName?: string;
+  playerCharacterId?: KeyboardCharacterId;
+  playerSkinId?: SkinId;
+  buildSkillIds?: string[];
+  biggestHit?: number;
+  totalParries?: number;
+  jurusUsed?: number;
+  wordsCompleted?: number;
+  cleanWordsCompleted?: number;
+  durationSec?: number;
+  endReason?: string;
+  rankBefore?: number;
+  rankAfter?: number;
+  rankDelta?: number;
+  roundDetails?: RoundSummary[];
+  missedWords?: Array<{ word: string; typos: number }>;
+  missedTargetChars?: Record<string, number>;
+  missedKeyPairs?: Array<{ expected: string; typed: string; count: number }>;
 }
 
 export type SoloContractId =
@@ -515,6 +576,21 @@ export interface MatchStats {
   rankedOpponentName?: string;
   rankedOpponentRp?: number;
   abandonedEarly?: boolean;
+  opponentName?: string;
+  opponentCharacterId?: KeyboardCharacterId;
+  opponentSkinId?: SkinId;
+  opponentRp?: number;
+  partnerName?: string;
+  playerCharacterId?: KeyboardCharacterId;
+  playerSkinId?: SkinId;
+  buildSkillIds?: string[];
+  jurusUsed?: number;
+  wordsCompleted?: number;
+  durationSec?: number;
+  endReason?: string;
+  missedWords?: Array<{ word: string; typos: number }>;
+  missedTargetChars?: Record<string, number>;
+  missedKeyPairs?: Array<{ expected: string; typed: string; count: number }>;
 }
 
 export interface RankedOpponent {

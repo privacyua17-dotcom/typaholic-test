@@ -66,7 +66,22 @@
     inset 0 2px 0 rgba(255, 255, 255, 0.1);
 }
 
-/* 16 Distinctive Arena Deskmats (subtle center opacity so typing words stay 100% legible) */
+/* 32 Distinctive Arena Deskmats (3 clean plain starters + 29 themed mats across 4 rarities) */
+.deskmat-polos-hitam {
+  background-color: #14161E;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(8, 10, 16, 0.25) 100%);
+}
+
+.deskmat-polos-putih-mint {
+  background-color: #DCE8E4;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(160, 190, 180, 0.14) 100%);
+}
+
+.deskmat-polos-abu {
+  background-color: #2C303A;
+  background-image: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.03), rgba(16, 18, 24, 0.22));
+}
+
 .keeb-deskmat-pattern,
 .deskmat-bengkel,
 .deskmat-cutting-senja {
@@ -76,6 +91,13 @@
     linear-gradient(rgba(255, 245, 232, 0.11) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 245, 232, 0.11) 1px, transparent 1px);
   background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+.deskmat-walnut {
+  background-color: #2B1B12;
+  background-image:
+    repeating-linear-gradient(6deg, rgba(217, 160, 91, 0.05) 0px, rgba(217, 160, 91, 0.05) 3px, rgba(16, 9, 5, 0.18) 3px, rgba(16, 9, 5, 0.18) 14px),
+    linear-gradient(180deg, rgba(217, 160, 91, 0.08) 0%, rgba(15, 8, 4, 0.25) 100%);
 }
 
 .deskmat-glasspad {
@@ -111,6 +133,28 @@
     linear-gradient(rgba(142, 219, 255, 0.05) 1px, transparent 1px),
     linear-gradient(90deg, rgba(142, 219, 255, 0.05) 1px, transparent 1px);
   background-size: 32px 32px, 32px 32px, 8px 8px, 8px 8px;
+}
+
+.deskmat-latte {
+  background-color: #3B281D;
+  background-image:
+    radial-gradient(circle at 82% 76%, rgba(229, 195, 153, 0.14), transparent 44%),
+    radial-gradient(circle at 20% 24%, rgba(214, 174, 128, 0.08), transparent 48%),
+    linear-gradient(155deg, rgba(229, 195, 153, 0.07) 0%, rgba(22, 13, 8, 0.25) 100%);
+}
+
+.deskmat-zen {
+  background-color: #2F2E27;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(232, 224, 200, 0.045) 0px, rgba(232, 224, 200, 0.045) 2px, transparent 2px, transparent 12px),
+    radial-gradient(circle at 80% 80%, rgba(181, 217, 156, 0.1), transparent 45%);
+}
+
+.deskmat-batik {
+  background-color: #23160F;
+  background-image:
+    repeating-linear-gradient(-38deg, rgba(232, 182, 71, 0.07) 0px, rgba(232, 182, 71, 0.07) 4px, transparent 4px, transparent 22px),
+    radial-gradient(circle at 50% 50%, rgba(232, 182, 71, 0.06), rgba(14, 8, 5, 0.25) 75%);
 }
 
 .deskmat-marmer-zamrud {
@@ -153,6 +197,50 @@
     radial-gradient(circle at 42% 76%, rgba(232, 182, 71, 0.22) 2px, transparent 3px),
     linear-gradient(160deg, rgba(244, 235, 221, 0.1) 0%, rgba(70, 64, 55, 0.2) 100%);
   background-size: 44px 44px, 52px 52px, 38px 38px, 100% 100%;
+}
+
+.deskmat-astro {
+  background-color: #0D1024;
+  background-image:
+    radial-gradient(circle at 78% 22%, rgba(169, 139, 239, 0.18), transparent 44%),
+    radial-gradient(circle at 22% 80%, rgba(87, 220, 224, 0.12), transparent 45%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.18) 1px, transparent 1.2px);
+  background-size: 100% 100%, 100% 100%, 34px 34px;
+}
+
+.deskmat-karbon {
+  background-color: #13151B;
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.22) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.22) 75%);
+  background-size: 14px 14px;
+  background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+}
+
+.deskmat-crt {
+  background-color: #08170F;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(92, 224, 130, 0.055) 0px, rgba(92, 224, 130, 0.055) 1px, transparent 1px, transparent 4px),
+    radial-gradient(circle at 50% 50%, rgba(92, 224, 130, 0.1), rgba(4, 10, 7, 0.38) 80%);
+}
+
+.deskmat-mecha {
+  background-color: #1D222B;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    radial-gradient(circle at 18% 22%, rgba(245, 200, 76, 0.1), transparent 46%);
+  background-size: 36px 36px, 36px 36px, 100% 100%;
+}
+
+.deskmat-tokyo {
+  background-color: #100F21;
+  background-image:
+    radial-gradient(circle at 80% 22%, rgba(255, 102, 179, 0.18), transparent 44%),
+    radial-gradient(circle at 20% 78%, rgba(87, 220, 224, 0.16), transparent 46%),
+    repeating-linear-gradient(108deg, rgba(87, 220, 224, 0.04) 0px, rgba(87, 220, 224, 0.04) 1px, transparent 1px, transparent 22px);
 }
 
 .deskmat-ukiyoe {
@@ -199,6 +287,30 @@
   background-position: 0 0, 9px 9px, 0 0;
 }
 
+.deskmat-koi {
+  background-color: #0C2529;
+  background-image:
+    radial-gradient(ellipse at 25% 30%, rgba(92, 224, 164, 0.16), transparent 52%),
+    radial-gradient(ellipse at 76% 74%, rgba(255, 145, 89, 0.14), transparent 48%),
+    linear-gradient(180deg, rgba(16, 54, 60, 0.25) 0%, rgba(8, 26, 30, 0.35) 100%);
+}
+
+.deskmat-perpus {
+  background-color: #12211A;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(245, 200, 76, 0.08), rgba(8, 16, 12, 0.34) 76%),
+    linear-gradient(rgba(245, 200, 76, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 200, 76, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+.deskmat-aurora {
+  background-color: #0D1926;
+  background-image:
+    linear-gradient(135deg, rgba(92, 224, 164, 0.16) 0%, rgba(87, 220, 224, 0.12) 45%, rgba(169, 139, 239, 0.16) 100%),
+    radial-gradient(circle at 75% 24%, rgba(87, 220, 224, 0.18), transparent 48%);
+}
+
 .deskmat-emas {
   background-color: #141310;
   background-image:
@@ -206,6 +318,15 @@
     linear-gradient(90deg, rgba(245, 200, 76, 0.12) 1px, transparent 1px),
     radial-gradient(circle at 50% 50%, rgba(245, 200, 76, 0.09), transparent 65%);
   background-size: 24px 24px, 24px 24px, 100% 100%;
+}
+
+.deskmat-prismatik {
+  background-color: #151421;
+  background-image:
+    linear-gradient(120deg, rgba(87, 220, 224, 0.12) 0%, rgba(169, 139, 239, 0.14) 36%, rgba(245, 200, 76, 0.14) 70%, rgba(255, 102, 179, 0.12) 100%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 30px 30px, 30px 30px;
 }
 
 @keyframes cardShake {

@@ -1,0 +1,1156 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getDeskmatById } from '../data/deskmats';
+import { getLexicon } from '../data/lexicon';
+import { soundEngine } from '../engine/audio';
+import { useMobileTypingInput, useVisualViewportHeight } from '../hooks/useMobileTypingInput';
+import {
+  ArenaBackgroundId,
+  KeyboardSkin,
+  Language,
+  PlayerProfile,
+} from '../types/game';
+import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
+import { getTodayDateKey } from '../utils/seededRandom';
+import { DeskmatArtOverlay } from './DeskmatArtOverlay';
+import {
+  ArrowLeft,
+  Award,
+  CheckCircle2,
+  Coins,
+  Flame,
+  Hand,
+  Heart,
+  Keyboard,
+  Play,
+  RotateCcw,
+  Smartphone,
+  Target,
+  Timer,
+  Waves,
+  Zap,
+} from 'lucide-react';
+
+export type PracticeModeId =
+  | 'home_row'
+  | 'reach_rows'
+  | 'weakness_drill'
+  | 'wave_endurance'
+  | 'sprint_60';
+
+export interface PracticeSeed {
+  weakLetters?: string[];
+  weakWords?: string[];
+}
+
+interface TypingPracticeScreenProps {
+  lang: Language;
+  profile: PlayerProfile;
+  skin: KeyboardSkin;
+  backgroundId: ArenaBackgroundId;
+  initialSeed?: PracticeSeed | null;
+  onCompleteSession: (rewardDailyCoins: boolean) => void;
+  onBack: () => void;
+}
+
+type FingerCode =
+  | 'L_PINKY'
+  | 'L_RING'
+  | 'L_MID'
+  | 'L_INDEX'
+  | 'R_INDEX'
+  | 'R_MID'
+  | 'R_RING'
+  | 'R_PINKY';
+
+const FINGER_META: Record<
+  FingerCode,
+  { color: string; id: string; en: string; isLeft: boolean; idx: number }
+> = {
+  L_PINKY: { color: '#FF70A6', id: 'Kelingking Kiri', en: 'Left Pinky', isLeft: true, idx: 0 },
+  L_RING: { color: '#FF9159', id: 'Jari Manis Kiri', en: 'Left Ring', isLeft: true, idx: 1 },
+  L_MID: { color: '#F5C84C', id: 'Jari Tengah Kiri', en: 'Left Middle', isLeft: true, idx: 2 },
+  L_INDEX: { color: '#57DCE0', id: 'Telunjuk Kiri', en: 'Left Index', isLeft: true, idx: 3 },
+  R_INDEX: { color: '#8CCF8A', id: 'Telunjuk Kanan', en: 'Right Index', isLeft: false, idx: 0 },
+  R_MID: { color: '#64DFDF', id: 'Jari Tengah Kanan', en: 'Right Middle', isLeft: false, idx: 1 },
+  R_RING: { color: '#A98BEF', id: 'Jari Manis Kanan', en: 'Right Ring', isLeft: false, idx: 2 },
+  R_PINKY: { color: '#FF70A6', id: 'Kelingking Kanan', en: 'Right Pinky', isLeft: false, idx: 3 },
+};
+
+const KEY_FINGER_MAP: Record<string, FingerCode> = {
+  Q: 'L_PINKY',
+  A: 'L_PINKY',
+  Z: 'L_PINKY',
+  W: 'L_RING',
+  S: 'L_RING',
+  X: 'L_RING',
+  E: 'L_MID',
+  D: 'L_MID',
+  C: 'L_MID',
+  R: 'L_INDEX',
+  T: 'L_INDEX',
+  F: 'L_INDEX',
+  G: 'L_INDEX',
+  V: 'L_INDEX',
+  B: 'L_INDEX',
+  Y: 'R_INDEX',
+  U: 'R_INDEX',
+  H: 'R_INDEX',
+  J: 'R_INDEX',
+  N: 'R_INDEX',
+  M: 'R_INDEX',
+  I: 'R_MID',
+  K: 'R_MID',
+  O: 'R_RING',
+  L: 'R_RING',
+  P: 'R_PINKY',
+};
+
+const KEYBOARD_ROWS = [
+  ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+  ['Z', 'X', 'C', 'V', 'B', 'N', 'M'],
+];
+
+const HOME_ROW_DRILLS: Record<Language, string[]> = {
+  id: ['ASDF', 'JKL', 'FJDK', 'SALK', 'DASA', 'JASA', 'KALA', 'LADA', 'SALA', 'DAFA', 'ALAS', 'JALA', 'SAJA', 'KADA', 'ASAL'],
+  en: ['ASDF', 'JKL', 'FJDK', 'ALL', 'FALL', 'ASK', 'LADS', 'FLASK', 'SAD', 'GLAD', 'SALAD', 'DAD', 'ALAS', 'JAZZ', 'HALF'],
+};
+
+const REACH_ROW_DRILLS: Record<Language, string[]> = {
+  id: ['QUART', 'WARNA', 'TEPAT', 'CEPAT', 'ZAMAN', 'BAWAH', 'PUCUK', 'YATIM', 'OMBAK', 'XENON', 'KABAR', 'VOKAL', 'MUDAH', 'PIJAK', 'ROKET'],
+  en: ['QUICK', 'POWER', 'ZEBRA', 'VORTEX', 'WAXEN', 'JUMPY', 'BOXER', 'CRAZY', 'BLITZ', 'OXYGEN', 'MATRIX', 'PIXELS', 'QUIVER', 'MIXED', 'WIZARD'],
+};
+
+interface WavePacket {
+  id: string;
+  word: string;
+  lane: 0 | 1 | 2;
+  progress: number;
+  speedPerSec: number;
+}
+
+function buildDrillQueue(
+  modeId: PracticeModeId,
+  lang: Language,
+  weakLetters: string[],
+  weakWords: string[],
+  count = 24
+): string[] {
+  const poolLex = [
+    ...getLexicon(lang, 'beginner'),
+    ...getLexicon(lang, 'standard'),
+  ].map((e) => e.word.toUpperCase());
+
+  const out: string[] = [];
+
+  if (modeId === 'home_row') {
+    const src = HOME_ROW_DRILLS[lang];
+    for (let i = 0; i < count; i++) {
+      out.push(src[i % src.length]);
+    }
+    return out;
+  }
+
+  if (modeId === 'reach_rows') {
+    const src = REACH_ROW_DRILLS[lang];
+    for (let i = 0; i < count; i++) {
+      out.push(src[i % src.length]);
+    }
+    return out;
+  }
+
+  if (modeId === 'weakness_drill') {
+    const cleanedWords = weakWords.map((w) => w.toUpperCase()).filter((w) => w.length >= 3);
+    const letterSet = new Set(weakLetters.map((l) => l.toUpperCase()));
+    const matchingLex = poolLex.filter((w) =>
+      letterSet.size > 0 ? [...letterSet].some((ch) => w.includes(ch)) : true
+    );
+    const combined = [...cleanedWords, ...matchingLex];
+    const fallback = combined.length > 0 ? combined : poolLex;
+    for (let i = 0; i < count; i++) {
+      out.push(fallback[Math.floor(Math.random() * fallback.length)]);
+    }
+    return out;
+  }
+
+  for (let i = 0; i < count; i++) {
+    out.push(poolLex[Math.floor(Math.random() * poolLex.length)]);
+  }
+  return out;
+}
+
+const DualHandGuide: React.FC<{
+  activeFinger: FingerCode | null;
+  lang: Language;
+}> = ({ activeFinger, lang }) => {
+  const fingerInfo = activeFinger ? FINGER_META[activeFinger] : null;
+  const renderHand = (side: 'left' | 'right') => {
+    const fingers: FingerCode[] =
+      side === 'left'
+        ? ['L_PINKY', 'L_RING', 'L_MID', 'L_INDEX']
+        : ['R_INDEX', 'R_MID', 'R_RING', 'R_PINKY'];
+    const heights = side === 'left' ? [22, 30, 34, 28] : [28, 34, 30, 22];
+
+    return (
+      <svg viewBox="0 0 110 74" className="w-24 sm:w-28 h-auto shrink-0">
+        {/* Palm */}
+        <rect
+          x="18"
+          y="38"
+          width="74"
+          height="28"
+          rx="10"
+          fill="#1D2030"
+          stroke="#353B56"
+          strokeWidth="2.5"
+        />
+        {fingers.map((fCode, i) => {
+          const isActive = activeFinger === fCode;
+          const x = 22 + i * 18;
+          const h = heights[i];
+          const y = 40 - h;
+          const col = FINGER_META[fCode].color;
+          return (
+            <g key={fCode}>
+              <rect
+                x={x}
+                y={y}
+                width="12"
+                height={h + 4}
+                rx="6"
+                fill={isActive ? col : '#262A3E'}
+                stroke={isActive ? '#FFFFFF' : col}
+                strokeWidth={isActive ? '2.2' : '1.4'}
+                opacity={isActive ? 1 : 0.72}
+              />
+              {isActive && (
+                <circle cx={x + 6} cy={y + 6} r="3" fill="#181822" />
+              )}
+            </g>
+          );
+        })}
+        {/* Thumb */}
+        <rect
+          x={side === 'left' ? 88 : 6}
+          y="42"
+          width="16"
+          height="10"
+          rx="5"
+          fill="#262A3E"
+          stroke="#57DCE0"
+          strokeWidth="1.2"
+          opacity="0.7"
+        />
+      </svg>
+    );
+  };
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-4 rounded-xl border border-[#2C2F45] bg-[#141622]/90 px-4 py-2.5">
+      {renderHand('left')}
+      <div className="text-center min-w-[165px]">
+        <div className="font-pixel text-[9px] text-[#F4EBDD]/60 flex items-center justify-center gap-1">
+          <Hand className="w-3 h-3 text-[#57DCE0]" />
+          <span>{lang === 'id' ? 'PANDUAN 10 JARI' : '10-FINGER GUIDE'}</span>
+        </div>
+        <div
+          className="font-display text-sm font-extrabold mt-1"
+          style={{ color: fingerInfo ? fingerInfo.color : '#57DCE0' }}
+        >
+          {fingerInfo
+            ? fingerInfo[lang]
+            : lang === 'id'
+            ? 'Siap di Home Row (ASDF · JKL)'
+            : 'Rest on Home Row (ASDF · JKL)'}
+        </div>
+      </div>
+      {renderHand('right')}
+    </div>
+  );
+};
+
+export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
+  lang,
+  profile,
+  skin,
+  backgroundId,
+  initialSeed,
+  onCompleteSession,
+  onBack,
+}) => {
+  useVisualViewportHeight();
+  const activeDeskmat = getDeskmatById(backgroundId || profile.equippedBackgroundId);
+
+  const profileWeakness = useMemo(() => {
+    const charMap: Record<string, number> = {};
+    const wordMap: Record<string, number> = {};
+    for (const h of profile.matchHistory || []) {
+      if (h.missedTargetChars) {
+        for (const [ch, cnt] of Object.entries(h.missedTargetChars)) {
+          charMap[ch.toUpperCase()] = (charMap[ch.toUpperCase()] ?? 0) + cnt;
+        }
+      }
+      if (h.missedWords) {
+        for (const w of h.missedWords) {
+          wordMap[w.word.toUpperCase()] = (wordMap[w.word.toUpperCase()] ?? 0) + w.typos;
+        }
+      }
+    }
+    const weakLetters =
+      initialSeed?.weakLetters && initialSeed.weakLetters.length > 0
+        ? initialSeed.weakLetters
+        : Object.entries(charMap)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5)
+            .map(([ch]) => ch);
+    const weakWords =
+      initialSeed?.weakWords && initialSeed.weakWords.length > 0
+        ? initialSeed.weakWords
+        : Object.entries(wordMap)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 8)
+            .map(([w]) => w);
+    return { weakLetters, weakWords };
+  }, [initialSeed, profile.matchHistory]);
+
+  const [modeId, setModeId] = useState<PracticeModeId>(() =>
+    initialSeed &&
+    ((initialSeed.weakLetters?.length ?? 0) > 0 || (initialSeed.weakWords?.length ?? 0) > 0)
+      ? 'weakness_drill'
+      : 'home_row'
+  );
+  const [sessionPhase, setSessionPhase] = useState<'ready' | 'running' | 'summary'>('running');
+  const [drillQueue, setDrillQueue] = useState<string[]>(() =>
+    buildDrillQueue(
+      initialSeed &&
+        ((initialSeed.weakLetters?.length ?? 0) > 0 || (initialSeed.weakWords?.length ?? 0) > 0)
+        ? 'weakness_drill'
+        : 'home_row',
+      lang,
+      profileWeakness.weakLetters,
+      profileWeakness.weakWords
+    )
+  );
+  const [wordIndex, setWordIndex] = useState(0);
+  const [typedBuf, setTypedBuf] = useState('');
+  const [typoKeyFlash, setTypoKeyFlash] = useState<string | null>(null);
+  const typoFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Metrics
+  const [correctStrokes, setCorrectStrokes] = useState(0);
+  const [totalStrokes, setTotalStrokes] = useState(0);
+  const [wordsCleared, setWordsCleared] = useState(0);
+  const [sessionMistakes, setSessionMistakes] = useState<Record<string, number>>({});
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [sprintSecLeft, setSprintSecLeft] = useState(60);
+  const [dailyRewardGrantedNow, setDailyRewardGrantedNow] = useState(false);
+
+  // Wave Endurance state (Shark Attack style)
+  const [wavePackets, setWavePackets] = useState<WavePacket[]>([]);
+  const wavePacketsRef = useRef<WavePacket[]>([]);
+  wavePacketsRef.current = wavePackets;
+  const [waveFuses, setWaveFuses] = useState(3);
+  const [waveScore, setWaveScore] = useState(0);
+  const waveStage = Math.floor(wordsCleared / 10) + 1;
+
+  const sessionStartRef = useRef<number | null>(null);
+  const rewardClaimedThisRunRef = useRef(false);
+
+  const resetSession = useCallback(
+    (nextMode: PracticeModeId) => {
+      soundEngine.playKeystroke(2);
+      setModeId(nextMode);
+      setSessionPhase('running');
+      setDrillQueue(
+        buildDrillQueue(
+          nextMode,
+          lang,
+          profileWeakness.weakLetters,
+          profileWeakness.weakWords
+        )
+      );
+      setWordIndex(0);
+      setTypedBuf('');
+      setTypoKeyFlash(null);
+      setCorrectStrokes(0);
+      setTotalStrokes(0);
+      setWordsCleared(0);
+      setSessionMistakes({});
+      setElapsedMs(0);
+      setSprintSecLeft(60);
+      setWavePackets([]);
+      wavePacketsRef.current = [];
+      setWaveFuses(3);
+      setWaveScore(0);
+      setDailyRewardGrantedNow(false);
+      sessionStartRef.current = null;
+      rewardClaimedThisRunRef.current = false;
+    },
+    [lang, profileWeakness.weakLetters, profileWeakness.weakWords]
+  );
+
+  const finishSession = useCallback(() => {
+    setSessionPhase('summary');
+    const today = getTodayDateKey();
+    const canClaimDaily =
+      !rewardClaimedThisRunRef.current &&
+      profile.dailyPracticeBonusDate !== today &&
+      correctStrokes >= 15;
+    if (canClaimDaily) {
+      rewardClaimedThisRunRef.current = true;
+      setDailyRewardGrantedNow(true);
+      soundEngine.playCashChime();
+      onCompleteSession(true);
+    } else {
+      onCompleteSession(false);
+    }
+  }, [correctStrokes, onCompleteSession, profile.dailyPracticeBonusDate]);
+
+  // 1s clock for Sprint 60s and elapsed WPM tracking
+  useEffect(() => {
+    if (sessionPhase !== 'running') return;
+    const id = setInterval(() => {
+      if (sessionStartRef.current) {
+        setElapsedMs(Date.now() - sessionStartRef.current);
+      }
+      if (modeId === 'sprint_60' && sessionStartRef.current) {
+        setSprintSecLeft((prev) => {
+          if (prev <= 1) {
+            finishSession();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [finishSession, modeId, sessionPhase]);
+
+  // Wave Endurance spawning & smooth rAF gliding loop
+  useEffect(() => {
+    if (sessionPhase !== 'running' || modeId !== 'wave_endurance') return;
+    const waveLex = [
+      ...getLexicon(lang, 'beginner'),
+      ...getLexicon(lang, 'standard'),
+    ].map((e) => e.word.toUpperCase());
+
+    const spawnPacket = () => {
+      const active = wavePacketsRef.current;
+      if (active.length >= 5) return;
+      const usedFirst = new Set(active.map((p) => p.word[0]));
+      const candidates = waveLex.filter((w) => !usedFirst.has(w[0]));
+      const pool = candidates.length > 0 ? candidates : waveLex;
+      const word = pool[Math.floor(Math.random() * pool.length)];
+      const lane = (Math.floor(Math.random() * 3) as 0 | 1 | 2);
+      const speedPerSec = 0.085 + Math.min(0.08, Math.floor(wordsCleared / 10) * 0.012);
+      setWavePackets((prev) => [
+        ...prev,
+        {
+          id: `wp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          word,
+          lane,
+          progress: 0.02,
+          speedPerSec,
+        },
+      ]);
+    };
+
+    if (wavePacketsRef.current.length === 0) {
+      spawnPacket();
+    }
+    const spawnMs = Math.max(1250, 2200 - Math.floor(wordsCleared / 10) * 140);
+    const spawner = setInterval(spawnPacket, spawnMs);
+
+    let lastTs = performance.now();
+    let rafId = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.08, Math.max(0.008, (now - lastTs) / 1000));
+      lastTs = now;
+      let fuseLost = 0;
+      setWavePackets((prev) => {
+        const next: WavePacket[] = [];
+        for (const p of prev) {
+          const np = p.progress + p.speedPerSec * dt;
+          if (np >= 1) {
+            fuseLost += 1;
+          } else {
+            next.push({ ...p, progress: np });
+          }
+        }
+        return next;
+      });
+      if (fuseLost > 0) {
+        soundEngine.playHitImpact(false);
+        setTypedBuf('');
+        setWaveFuses((f) => {
+          const rem = Math.max(0, f - fuseLost);
+          if (rem === 0) {
+            finishSession();
+          }
+          return rem;
+        });
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      clearInterval(spawner);
+      cancelAnimationFrame(rafId);
+    };
+  }, [finishSession, lang, modeId, sessionPhase, wordsCleared]);
+
+  const currentDrillWord =
+    modeId === 'wave_endurance' ? null : drillQueue[wordIndex] || 'ASDF';
+
+  const waveTarget = useMemo(() => {
+    if (modeId !== 'wave_endurance' || wavePackets.length === 0) return null;
+    if (typedBuf.length > 0) {
+      const matching = wavePackets
+        .filter((p) => p.word.startsWith(typedBuf))
+        .sort((a, b) => b.progress - a.progress);
+      if (matching[0]) return matching[0];
+    }
+    return [...wavePackets].sort((a, b) => b.progress - a.progress)[0] ?? null;
+  }, [modeId, typedBuf, wavePackets]);
+
+  const expectedChar = useMemo(() => {
+    if (sessionPhase !== 'running') return null;
+    if (modeId === 'wave_endurance') {
+      if (!waveTarget) return null;
+      return waveTarget.word[typedBuf.length] ?? waveTarget.word[0] ?? null;
+    }
+    if (!currentDrillWord) return null;
+    return currentDrillWord[typedBuf.length] ?? null;
+  }, [currentDrillWord, modeId, sessionPhase, typedBuf.length, waveTarget]);
+
+  const activeFinger = expectedChar ? KEY_FINGER_MAP[expectedChar.toUpperCase()] ?? null : null;
+
+  const handlePracticeChar = useCallback(
+    (rawCh: string) => {
+      if (sessionPhase !== 'running') return;
+      const ch = rawCh.toUpperCase();
+      if (!/^[A-Z]$/.test(ch)) return;
+
+      if (!sessionStartRef.current) {
+        sessionStartRef.current = Date.now();
+      }
+      setTotalStrokes((t) => t + 1);
+
+      if (modeId === 'wave_endurance') {
+        const nextBuf = typedBuf + ch;
+        const matches = wavePacketsRef.current
+          .filter((p) => p.word.startsWith(nextBuf))
+          .sort((a, b) => b.progress - a.progress);
+        if (matches.length === 0) {
+          soundEngine.playTypo();
+          const exp =
+            typedBuf.length > 0
+              ? wavePacketsRef.current.find((p) => p.word.startsWith(typedBuf))?.word[typedBuf.length]
+              : waveTarget?.word[0];
+          if (exp) {
+            setSessionMistakes((m) => ({ ...m, [exp]: (m[exp] ?? 0) + 1 }));
+          }
+          setTypoKeyFlash(ch);
+          if (typoFlashTimerRef.current) clearTimeout(typoFlashTimerRef.current);
+          typoFlashTimerRef.current = setTimeout(() => setTypoKeyFlash(null), 260);
+          return;
+        }
+        soundEngine.playKeystroke(nextBuf.length - 1);
+        setCorrectStrokes((c) => c + 1);
+        const exact = matches.find((p) => p.word === nextBuf);
+        if (exact) {
+          setWavePackets((prev) => prev.filter((p) => p.id !== exact.id));
+          setTypedBuf('');
+          setWordsCleared((w) => w + 1);
+          setWaveScore((s) => s + exact.word.length * 15);
+        } else {
+          setTypedBuf(nextBuf);
+        }
+        return;
+      }
+
+      if (!currentDrillWord) return;
+      const targetCh = currentDrillWord[typedBuf.length];
+      if (ch !== targetCh) {
+        soundEngine.playTypo();
+        if (targetCh) {
+          setSessionMistakes((m) => ({ ...m, [targetCh]: (m[targetCh] ?? 0) + 1 }));
+        }
+        setTypoKeyFlash(ch);
+        if (typoFlashTimerRef.current) clearTimeout(typoFlashTimerRef.current);
+        typoFlashTimerRef.current = setTimeout(() => setTypoKeyFlash(null), 260);
+        return;
+      }
+
+      soundEngine.playKeystroke(typedBuf.length);
+      setCorrectStrokes((c) => c + 1);
+      const nextBuf = typedBuf + ch;
+      if (nextBuf === currentDrillWord) {
+        setWordsCleared((w) => w + 1);
+        setTypedBuf('');
+        const nextIdx = wordIndex + 1;
+        if (nextIdx >= drillQueue.length) {
+          if (modeId === 'sprint_60') {
+            setDrillQueue((q) => [
+              ...q,
+              ...buildDrillQueue(
+                'sprint_60',
+                lang,
+                profileWeakness.weakLetters,
+                profileWeakness.weakWords,
+                16
+              ),
+            ]);
+            setWordIndex(nextIdx);
+          } else {
+            finishSession();
+          }
+        } else {
+          setWordIndex(nextIdx);
+        }
+      } else {
+        setTypedBuf(nextBuf);
+      }
+    },
+    [
+      currentDrillWord,
+      drillQueue.length,
+      finishSession,
+      lang,
+      modeId,
+      profileWeakness.weakLetters,
+      profileWeakness.weakWords,
+      sessionPhase,
+      typedBuf,
+      waveTarget,
+      wordIndex,
+    ]
+  );
+
+  const mobileTyping = useMobileTypingInput({
+    enabled: sessionPhase === 'running' && !anyModalOpen(),
+    onChar: (ch) => handlePracticeChar(ch),
+    onBackspace: () => setTypedBuf((b) => b.slice(0, -1)),
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (anyModalOpen() || isTextInputElement(document.activeElement)) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        soundEngine.playKeystroke(0);
+        onBack();
+        return;
+      }
+      if (sessionPhase !== 'running') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        setTypedBuf((b) => b.slice(0, -1));
+        return;
+      }
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        e.preventDefault();
+        handlePracticeChar(e.key);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handlePracticeChar, onBack, sessionPhase]);
+
+  const liveWpm =
+    elapsedMs >= 1500
+      ? Math.round((correctStrokes / 5) / (elapsedMs / 60000))
+      : 0;
+  const accuracyPct =
+    totalStrokes > 0 ? Math.round((correctStrokes / totalStrokes) * 100) : 100;
+
+  const topSessionMistakes = useMemo(
+    () =>
+      Object.entries(sessionMistakes)
+        .map(([char, count]) => ({ char, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 6),
+    [sessionMistakes]
+  );
+
+  const modes: Array<{
+    id: PracticeModeId;
+    title: Record<Language, string>;
+    sub: Record<Language, string>;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    {
+      id: 'home_row',
+      title: { id: 'Home Row (ASDF · JKL)', en: 'Home Row (ASDF · JKL)' },
+      sub: { id: 'Latih jangkar dasar 10 jari', en: 'Build 10-finger Home Row anchor' },
+      icon: Keyboard,
+    },
+    {
+      id: 'reach_rows',
+      title: { id: 'Baris Atas & Bawah', en: 'Upper & Lower Reach' },
+      sub: { id: 'Q–P & Z–M tanpa melihat', en: 'Q–P & Z–M touch-reach drills' },
+      icon: Target,
+    },
+    {
+      id: 'weakness_drill',
+      title: { id: 'Latih Huruf Kelemahan', en: 'Weakness Drill' },
+      sub: {
+        id:
+          profileWeakness.weakLetters.length > 0
+            ? `Fokus: ${profileWeakness.weakLetters.slice(0, 4).join(', ')}`
+            : 'Dari riwayat typo duel',
+        en:
+          profileWeakness.weakLetters.length > 0
+            ? `Focus: ${profileWeakness.weakLetters.slice(0, 4).join(', ')}`
+            : 'From your match typo telemetry',
+      },
+      icon: Zap,
+    },
+    {
+      id: 'wave_endurance',
+      title: { id: 'Ketahanan Gelombang', en: 'Wave Endurance' },
+      sub: { id: 'Gaya Shark Attack · 3 Sekring', en: 'Shark Attack style · 3 Fuses' },
+      icon: Waves,
+    },
+    {
+      id: 'sprint_60',
+      title: { id: 'Sprint 60 Detik', en: '60s Speed Sprint' },
+      sub: { id: 'Ukur WPM & akurasi tanpa RP', en: 'Zero-penalty WPM benchmark' },
+      icon: Timer,
+    },
+  ];
+
+  return (
+    <div
+      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 py-4 sm:px-8 flex flex-col items-center`}
+    >
+      <input {...mobileTyping.inputProps} />
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        <div className="absolute inset-0 bg-black/35" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-[1120px] space-y-4">
+        {/* Top Bar */}
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#3A3A4E] pb-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playKeystroke(0);
+                onBack();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#242434] px-3.5 py-2 font-pixel text-[11px] text-white keeb-shadow-sm hover:bg-[#313148] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{lang === 'id' ? 'MENU [ESC]' : 'MENU [ESC]'}</span>
+            </button>
+            <div>
+              <h1 className="font-pixel text-sm sm:text-base text-[#8CCF8A] flex items-center gap-2">
+                <Keyboard className="w-4 h-4 text-[#57DCE0]" />
+                <span>
+                  {lang === 'id'
+                    ? 'LATIHAN NGETIK & PANDUAN 10 JARI'
+                    : 'TYPING PRACTICE & 10-FINGER TRAINER'}
+                </span>
+              </h1>
+              <p className="font-mono-keeb text-[11px] text-[#F4EBDD]/70">
+                {lang === 'id'
+                  ? 'Bebas tekanan duel · +10 Koin Harian setelah sesi latihan!'
+                  : 'Zero Ranked RP penalty · +10 Daily Coins after completing a session!'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 font-mono-keeb text-xs tabular-nums">
+            <span className="rounded-lg border border-[#181822] bg-[#161722] px-3 py-1.5 font-extrabold text-[#57DCE0]">
+              {liveWpm} WPM
+            </span>
+            <span className="rounded-lg border border-[#181822] bg-[#161722] px-3 py-1.5 font-extrabold text-[#8CCF8A]">
+              {accuracyPct}% {lang === 'id' ? 'Akurasi' : 'Acc'}
+            </span>
+            {modeId === 'sprint_60' && (
+              <span className="rounded-lg border border-[#F5C84C] bg-[#302815] px-3 py-1.5 font-extrabold text-[#F5C84C]">
+                {sprintSecLeft}s
+              </span>
+            )}
+            {modeId === 'wave_endurance' && (
+              <>
+                <span className="rounded-lg border border-[#57DCE0] bg-[#152933] px-3 py-1.5 font-extrabold text-[#57DCE0]">
+                  {lang === 'id' ? `Wave ${waveStage}` : `Wave ${waveStage}`} · {waveScore} pts
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#FF5559] bg-[#331820] px-2.5 py-1.5 font-extrabold text-[#FF8C8F]">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <Heart
+                      key={idx}
+                      className={`w-3.5 h-3.5 ${
+                        idx < waveFuses ? 'fill-[#FF5559] text-[#FF5559]' : 'opacity-25'
+                      }`}
+                    />
+                  ))}
+                </span>
+              </>
+            )}
+          </div>
+        </header>
+
+        {/* 5 Mode Tabs */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          {modes.map((m) => {
+            const Icon = m.icon;
+            const active = modeId === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => resetSession(m.id)}
+                className={`rounded-xl border-2 p-2.5 text-left transition-all cursor-pointer ${
+                  active
+                    ? 'border-[#8CCF8A] bg-[#182B20] keeb-shadow-sm'
+                    : 'border-[#181822] bg-[#20202C]/92 hover:bg-[#2A2B3D]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`font-display text-xs font-extrabold truncate ${
+                      active ? 'text-[#8CCF8A]' : 'text-white'
+                    }`}
+                  >
+                    {m.title[lang]}
+                  </span>
+                  <Icon className="w-3.5 h-3.5 shrink-0 text-[#57DCE0]" />
+                </div>
+                <div className="font-mono-keeb text-[10px] text-[#F4EBDD]/65 truncate mt-0.5">
+                  {m.sub[lang]}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Practice Arena or Summary */}
+        {sessionPhase === 'summary' ? (
+          <div className="rounded-2xl border-[3px] border-[#8CCF8A] bg-[#20202C]/96 p-6 keeb-shadow-lg space-y-5 text-center">
+            <Award className="w-12 h-12 text-[#F5C84C] mx-auto" />
+            <div className="space-y-1">
+              <div className="font-pixel text-base text-[#8CCF8A]">
+                {lang === 'id' ? 'SESI LATIHAN SELESAI!' : 'PRACTICE SESSION COMPLETE!'}
+              </div>
+              <p className="font-mono-keeb text-xs text-[#F4EBDD]/75">
+                {modeId === 'wave_endurance'
+                  ? lang === 'id'
+                    ? `Bertahan hingga Wave ${waveStage} dengan skor ${waveScore} poin.`
+                    : `Reached Wave ${waveStage} with ${waveScore} points.`
+                  : lang === 'id'
+                  ? `${wordsCleared} kata diselesaikan dengan mantap.`
+                  : `${wordsCleared} words completed cleanly.`}
+              </p>
+            </div>
+
+            {dailyRewardGrantedNow && (
+              <div className="inline-flex items-center gap-2 rounded-xl border-2 border-[#F5C84C] bg-[#312A1B] px-4 py-2 font-pixel text-xs text-[#F5C84C]">
+                <Coins className="w-4 h-4" />
+                <span>
+                  {lang === 'id'
+                    ? '+10 🪙 Bonus Latihan Harian Diklaim!'
+                    : '+10 🪙 Daily Practice Bonus Claimed!'}
+                </span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto font-mono-keeb tabular-nums">
+              <div className="rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
+                <div className="text-[10px] text-[#F4EBDD]/60">WPM</div>
+                <div className="text-xl font-extrabold text-[#57DCE0]">{liveWpm}</div>
+              </div>
+              <div className="rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
+                <div className="text-[10px] text-[#F4EBDD]/60">
+                  {lang === 'id' ? 'AKURASI' : 'ACCURACY'}
+                </div>
+                <div className="text-xl font-extrabold text-[#8CCF8A]">{accuracyPct}%</div>
+              </div>
+              <div className="rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
+                <div className="text-[10px] text-[#F4EBDD]/60">
+                  {lang === 'id' ? 'KATA SELESAI' : 'WORDS'}
+                </div>
+                <div className="text-xl font-extrabold text-[#F5C84C]">{wordsCleared}</div>
+              </div>
+              <div className="rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
+                <div className="text-[10px] text-[#F4EBDD]/60">
+                  {lang === 'id' ? 'HURUF PERLU DILATIH' : 'WEAKEST KEYS'}
+                </div>
+                <div className="text-sm font-extrabold text-[#FF8C8F] mt-1">
+                  {topSessionMistakes.length > 0
+                    ? topSessionMistakes.map((m) => m.char).join(' ')
+                    : lang === 'id'
+                    ? 'Sempurna!'
+                    : 'Flawless!'}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => resetSession(modeId)}
+                className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#181822] bg-[#57DCE0] px-5 py-2.5 font-pixel text-xs text-[#181822] keeb-shadow cursor-pointer hover:brightness-105"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>{lang === 'id' ? 'Latih Ulang' : 'Practice Again'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-2 rounded-xl border-2 border-[#181822] bg-[#2D2F42] px-5 py-2.5 font-pixel text-xs text-white cursor-pointer hover:bg-[#3A3C54]"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{lang === 'id' ? 'Kembali ke Menu' : 'Return to Menu'}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/96 p-4 sm:p-5 keeb-shadow-lg space-y-4">
+            {/* Stage Area */}
+            {modeId === 'wave_endurance' ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between font-mono-keeb text-[11px] text-[#F4EBDD]/75">
+                  <span>
+                    {lang === 'id'
+                      ? 'Ketik kata yang meluncur dari kanan sebelum menyentuh sekring kiri!'
+                      : 'Type incoming words from the right before they hit your left fuses!'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={finishSession}
+                    className="rounded-lg border border-[#34344A] bg-[#161722] px-2.5 py-1 text-[10px] font-bold text-[#F5C84C] hover:border-[#F5C84C] cursor-pointer"
+                  >
+                    {lang === 'id' ? 'Akhiri Sesi' : 'End Session'}
+                  </button>
+                </div>
+
+                {/* 3 Gliding Lanes */}
+                <div className="space-y-2 rounded-xl border-2 border-[#181822] bg-[#12141E] p-3">
+                  {[0, 1, 2].map((laneIdx) => {
+                    const lanePackets = wavePackets.filter((p) => p.lane === laneIdx);
+                    return (
+                      <div
+                        key={laneIdx}
+                        className="relative h-12 rounded-lg border border-[#23273A] bg-[#171A27] overflow-hidden flex items-center"
+                      >
+                        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#57DCE0]/65" />
+                        {lanePackets.map((pkt) => {
+                          const isLocked =
+                            typedBuf.length > 0 && pkt.word.startsWith(typedBuf);
+                          const matchedLen = isLocked ? typedBuf.length : 0;
+                          const rightPct = Math.max(2, Math.min(82, pkt.progress * 82));
+                          return (
+                            <div
+                              key={pkt.id}
+                              style={{ right: `${rightPct}%` }}
+                              className={`absolute top-1/2 -translate-y-1/2 rounded-lg border-2 px-2.5 py-1 font-mono-keeb text-sm font-extrabold whitespace-nowrap transition-opacity ${
+                                isLocked
+                                  ? 'border-[#57DCE0] bg-[#142D38] shadow-[0_0_12px_rgba(87,220,224,0.4)] z-20'
+                                  : typedBuf.length > 0
+                                  ? 'border-[#2E3248] bg-[#1F2233] opacity-55 z-10'
+                                  : 'border-[#F5C84C]/70 bg-[#252330] z-10'
+                              }`}
+                            >
+                              <span className="text-[#8CCF8A]">
+                                {pkt.word.slice(0, matchedLen)}
+                              </span>
+                              <span className="text-white">{pkt.word.slice(matchedLen)}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border-2 border-[#181822] bg-[#12141E] p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono-keeb text-[11px] text-[#F4EBDD]/70">
+                  <span>
+                    {modeId === 'sprint_60'
+                      ? lang === 'id'
+                        ? `Kata Selesai: ${wordsCleared}`
+                        : `Words Completed: ${wordsCleared}`
+                      : lang === 'id'
+                      ? `Progres Kata: ${Math.min(wordIndex + 1, drillQueue.length)} / ${drillQueue.length}`
+                      : `Word Progress: ${Math.min(wordIndex + 1, drillQueue.length)} / ${drillQueue.length}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={finishSession}
+                    className="rounded-lg border border-[#34344A] bg-[#1C1E2D] px-2.5 py-1 text-[10px] font-bold text-[#F5C84C] hover:border-[#F5C84C] cursor-pointer"
+                  >
+                    {lang === 'id' ? 'Selesaikan Sesi' : 'Finish Session'}
+                  </button>
+                </div>
+
+                {/* Current Active Word Spotlight */}
+                <div className="py-3 flex flex-col items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 font-mono-keeb text-2xl sm:text-4xl font-extrabold tracking-wider">
+                    {(currentDrillWord || '').split('').map((ch, idx) => {
+                      const isDone = idx < typedBuf.length;
+                      const isNext = idx === typedBuf.length;
+                      return (
+                        <span
+                          key={idx}
+                          className={`inline-flex items-center justify-center min-w-[34px] sm:min-w-[42px] h-11 sm:h-13 rounded-xl border-2 px-2 transition-colors ${
+                            isDone
+                              ? 'border-[#8CCF8A] bg-[#173322] text-[#8CCF8A]'
+                              : isNext
+                              ? 'border-[#57DCE0] bg-[#162C36] text-[#57DCE0] ring-2 ring-[#57DCE0]/40'
+                              : 'border-[#2B2E42] bg-[#1A1C2A] text-white/85'
+                          }`}
+                        >
+                          {ch}
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  {/* Next upcoming 3 words preview */}
+                  <div className="flex flex-wrap items-center justify-center gap-2 font-mono-keeb text-xs text-[#F4EBDD]/45 pt-1">
+                    <span>{lang === 'id' ? 'Berikutnya:' : 'Next:'}</span>
+                    {drillQueue.slice(wordIndex + 1, wordIndex + 5).map((nw, i) => (
+                      <span
+                        key={`${nw}_${i}`}
+                        className="rounded border border-[#24273A] bg-[#171926] px-2 py-0.5"
+                      >
+                        {nw}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Mobile Virtual Keyboard Trigger */}
+            {mobileTyping.isTouchDevice && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => mobileTyping.focusMobileInput()}
+                  className="inline-flex items-center gap-2 rounded-xl border-2 border-[#57DCE0] bg-[#152A33] px-4 py-2 font-pixel text-[10px] text-[#57DCE0] cursor-pointer"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  <span>
+                    {lang === 'id'
+                      ? 'Ketuk untuk Munculkan Keyboard HP'
+                      : 'Tap to Open Phone Keyboard'}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Interactive Color-Coded 10-Finger QWERTY Keyboard */}
+            <div
+              className="rounded-xl border-2 p-3 sm:p-4 space-y-2.5 select-none"
+              style={{
+                backgroundColor: skin.plateBg || '#141622',
+                borderColor: skin.caseBorder || '#181822',
+                boxShadow: `inset 0 0 0 2px ${skin.caseBg}33`,
+              }}
+            >
+              {KEYBOARD_ROWS.map((row, rIdx) => (
+                <div
+                  key={rIdx}
+                  className="flex justify-center gap-1 sm:gap-1.5"
+                  style={{ paddingLeft: `${rIdx * 12}px` }}
+                >
+                  {row.map((ch) => {
+                    const fCode = KEY_FINGER_MAP[ch] || 'L_INDEX';
+                    const fMeta = FINGER_META[fCode];
+                    const isExpected = expectedChar?.toUpperCase() === ch;
+                    const isTypo = typoKeyFlash === ch;
+                    const hasBump = ch === 'F' || ch === 'J';
+                    return (
+                      <button
+                        key={ch}
+                        type="button"
+                        onClick={() => handlePracticeChar(ch)}
+                        className={`relative w-8 h-11 sm:w-11 sm:h-12 rounded-lg border-2 flex flex-col items-center justify-center font-mono-keeb transition-all cursor-pointer ${
+                          isTypo
+                            ? 'border-[#FF5559] bg-[#551F28] text-white scale-95'
+                            : isExpected
+                            ? 'scale-105 text-[#181822] font-extrabold shadow-[0_0_16px_rgba(87,220,224,0.45)]'
+                            : 'bg-[#1D2030] text-[#F4EBDD]/90 hover:bg-[#272B40]'
+                        }`}
+                        style={{
+                          borderColor: isTypo
+                            ? '#FF5559'
+                            : isExpected
+                            ? '#FFFFFF'
+                            : fMeta.color,
+                          backgroundColor: isTypo
+                            ? '#551F28'
+                            : isExpected
+                            ? fMeta.color
+                            : skin.alphaKeyBg || '#1D2030',
+                          color: isTypo
+                            ? '#FFFFFF'
+                            : isExpected
+                            ? '#181822'
+                            : skin.alphaKeyText || '#F4EBDD',
+                        }}
+                      >
+                        <span className="text-xs sm:text-sm font-extrabold">{ch}</span>
+                        {hasBump && (
+                          <span
+                            className={`w-3 h-0.5 rounded-full mt-0.5 ${
+                              isExpected ? 'bg-[#181822]' : 'bg-[#F5C84C]'
+                            }`}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+
+            {/* Dual-Hand 10-Finger Visual Guide */}
+            <DualHandGuide activeFinger={activeFinger} lang={lang} />
+
+            {/* Live Progress Hint + Daily Coin Banner */}
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-keeb text-[11px] text-[#F4EBDD]/70">
+              <span className="inline-flex items-center gap-1.5">
+                {profile.dailyPracticeBonusDate === getTodayDateKey() ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#8CCF8A]" />
+                    <span className="text-[#8CCF8A]">
+                      {lang === 'id'
+                        ? 'Bonus Latihan Harian (+10 Koin) hari ini sudah diklaim.'
+                        : 'Today’s Daily Practice Bonus (+10 Coins) has been claimed.'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Flame className="w-3.5 h-3.5 text-[#F5C84C]" />
+                    <span className="text-[#F5C84C]">
+                      {lang === 'id'
+                        ? 'Ketik min 15 huruf lalu selesaikan sesi untuk +10 🪙 Koin Harian!'
+                        : 'Type at least 15 letters & finish a session for +10 🪙 Daily Coins!'}
+                    </span>
+                  </>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => resetSession(modeId)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#2C2F45] bg-[#161722] px-2.5 py-1 text-[#57DCE0] hover:border-[#57DCE0] cursor-pointer"
+              >
+                <Play className="w-3 h-3" />
+                <span>{lang === 'id' ? 'Acak Ulang Kata' : 'Shuffle Drill'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

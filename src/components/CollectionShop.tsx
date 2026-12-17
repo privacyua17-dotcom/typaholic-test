@@ -1,25 +1,35 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ARENA_BACKGROUNDS,
   KEYBOARD_CHARACTERS,
   KEYBOARD_SKINS,
   PROMO_CODES,
 } from '../data/catalog';
-import { getDeskmatById, getDeskmatMaterialBadgeStyle } from '../data/deskmats';
+import { SIGNATURE_JURUS_NAMES } from '../data/balance';
+import {
+  DESKMAT_RARITY_STYLES,
+  getDeskmatById,
+  getDeskmatMaterialBadgeStyle,
+} from '../data/deskmats';
 import { soundEngine } from '../engine/audio';
 import {
   ArenaBackgroundId,
   DeskmatMaterialArchetype,
+  DeskmatRarity,
+  KeyboardCharacter,
   KeyboardCharacterId,
+  KeyboardSkin,
   Language,
   PlayerProfile,
   SkinId,
 } from '../types/game';
+import { ActiveUltSweepBeam } from './arena/arenaTypes';
+import { UltimateVfxOverlay } from './arena/UltimateVfxOverlay';
 import { ProjectilePixelArt } from './BrandAndVfxAssets';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
-import { ArrowLeft, Check, Gift, Lock, Palette, Sparkles, Volume2 } from 'lucide-react';
+import { ArrowLeft, Check, Gift, Lock, Palette, Sparkles, Volume2, Zap } from 'lucide-react';
 
 interface CollectionShopProps {
   lang: Language;
@@ -44,6 +54,9 @@ interface CollectionShopProps {
 }
 
 const SHAPE_SHORT_LABELS: Record<string, string> = {
+  office_tkl: 'TKL KLASIK',
+  laptop_chiclet: 'LAPTOP 75%',
+  full_104: 'FULL 104',
   oled_65: '65% OLED',
   true_split: 'TRUE SPLIT',
   ergo_wave: 'ERGO WAVE',
@@ -52,6 +65,14 @@ const SHAPE_SHORT_LABELS: Record<string, string> = {
   typewriter_mansion: 'ANTIK 1910',
   calculator: 'KASIR 2005',
 };
+
+const DESKMAT_RARITY_FILTERS: Array<'all' | DeskmatRarity> = [
+  'all',
+  'BIASA',
+  'JARANG',
+  'LANGKA',
+  'LEGENDARIS',
+];
 
 export const CollectionShop: React.FC<CollectionShopProps> = ({
   lang,
@@ -73,16 +94,31 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
     initialTab
   );
   const [matFilter, setMatFilter] = useState<'all' | DeskmatMaterialArchetype>('all');
+  const [rarityFilter, setRarityFilter] = useState<'all' | DeskmatRarity>('all');
   const [selectedCharId, setSelectedCharId] = useState<KeyboardCharacterId>(
     equippedCharacterId
   );
   const [previewSkinId, setPreviewSkinId] = useState<SkinId>(equippedSkinId);
   const [pressedTestKeys, setPressedTestKeys] = useState<Set<string>>(new Set());
-  const [vfxPreviewActive, setVfxPreviewActive] = useState(false);
+  const [previewUltBeam, setPreviewUltBeam] = useState<ActiveUltSweepBeam | null>(null);
+  const [ultBannerTitle, setUltBannerTitle] = useState<string | null>(null);
+  const [autoUltPreview, setAutoUltPreview] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [codeFeedback, setCodeFeedback] = useState<{ ok: boolean; msg: string } | null>(
     null
   );
+
+  const ultBeamTimerRef = useRef<number | null>(null);
+  const ultBannerTimerRef = useRef<number | null>(null);
+  const ultKeysTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (ultBeamTimerRef.current) window.clearTimeout(ultBeamTimerRef.current);
+      if (ultBannerTimerRef.current) window.clearTimeout(ultBannerTimerRef.current);
+      if (ultKeysTimerRef.current) window.clearTimeout(ultKeysTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const ch =
@@ -102,6 +138,67 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
     setSelectedCharId(equippedCharacterId);
   }, [equippedCharacterId]);
 
+  const inspectedChar =
+    KEYBOARD_CHARACTERS.find((c) => c.id === selectedCharId) || KEYBOARD_CHARACTERS[0];
+  const inspectedCharUnlocked = profile.unlockedCharacters.includes(inspectedChar.id);
+  const inspectedCharEquipped = equippedCharacterId === inspectedChar.id;
+  const inspectedCharCanBuy =
+    !inspectedCharUnlocked && profile.keebCoins >= inspectedChar.cost;
+
+  const charExclusiveSkins = KEYBOARD_SKINS.filter(
+    (s) => s.ownerCharacterId === inspectedChar.id
+  );
+  const drawerSkin =
+    charExclusiveSkins.find((s) => s.id === previewSkinId) ||
+    charExclusiveSkins.find((s) => s.id === inspectedChar.skinId) ||
+    charExclusiveSkins[0];
+  const drawerSkinUnlocked = profile.unlockedSkins.includes(drawerSkin.id);
+  const charSavedSkinId =
+    inspectedCharEquipped
+      ? equippedSkinId
+      : profile.equippedSkinByCharacter?.[inspectedChar.id] || inspectedChar.skinId;
+  const drawerSkinEquipped = charSavedSkinId === drawerSkin.id && inspectedCharEquipped;
+  const activeEquippedSkin =
+    KEYBOARD_SKINS.find(
+      (s) => s.id === equippedSkinId && s.ownerCharacterId === equippedCharacterId
+    ) ||
+    KEYBOARD_SKINS.find((s) => s.ownerCharacterId === equippedCharacterId) ||
+    KEYBOARD_SKINS[0];
+
+  const triggerUltPreview = useCallback(
+    (targetChar: KeyboardCharacter = inspectedChar, targetSkin: KeyboardSkin = drawerSkin) => {
+      if (ultBeamTimerRef.current) window.clearTimeout(ultBeamTimerRef.current);
+      if (ultBannerTimerRef.current) window.clearTimeout(ultBannerTimerRef.current);
+      if (ultKeysTimerRef.current) window.clearTimeout(ultKeysTimerRef.current);
+
+      soundEngine.unlock();
+      soundEngine.playUltimateSfx(targetChar.shape);
+      setPressedTestKeys(new Set(['A', 'S', 'D']));
+      setPreviewUltBeam({
+        id: `preview-ult-${Date.now()}`,
+        shape: targetChar.shape,
+        skinId: targetSkin.id,
+        color: targetSkin.vfx.accentColor,
+        isDuo: false,
+        team: 'player',
+      });
+      const sigName =
+        SIGNATURE_JURUS_NAMES[targetChar.id]?.[lang] || targetChar.traitTitle[lang];
+      setUltBannerTitle(sigName);
+
+      ultKeysTimerRef.current = window.setTimeout(() => {
+        setPressedTestKeys(new Set());
+      }, 150);
+      ultBeamTimerRef.current = window.setTimeout(() => {
+        setPreviewUltBeam(null);
+      }, 720);
+      ultBannerTimerRef.current = window.setTimeout(() => {
+        setUltBannerTitle(null);
+      }, 1100);
+    },
+    [drawerSkin, inspectedChar, lang]
+  );
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (anyModalOpen() || isTextInputElement(document.activeElement)) {
@@ -117,6 +214,9 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
       } else if (e.key === '3') {
         soundEngine.playKeystroke(3);
         setTab('promo');
+      } else if ((e.key === 'u' || e.key === 'U') && tab === 'characters') {
+        e.preventDefault();
+        triggerUltPreview();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         soundEngine.playKeystroke(0);
@@ -125,7 +225,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onBack]);
+  }, [onBack, tab, triggerUltPreview]);
 
   const handleClaim = (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,33 +285,6 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
     });
   };
 
-  const inspectedChar =
-    KEYBOARD_CHARACTERS.find((c) => c.id === selectedCharId) || KEYBOARD_CHARACTERS[0];
-  const inspectedCharUnlocked = profile.unlockedCharacters.includes(inspectedChar.id);
-  const inspectedCharEquipped = equippedCharacterId === inspectedChar.id;
-  const inspectedCharCanBuy =
-    !inspectedCharUnlocked && profile.keebCoins >= inspectedChar.cost;
-
-  const charExclusiveSkins = KEYBOARD_SKINS.filter(
-    (s) => s.ownerCharacterId === inspectedChar.id
-  );
-  const drawerSkin =
-    charExclusiveSkins.find((s) => s.id === previewSkinId) ||
-    charExclusiveSkins.find((s) => s.id === inspectedChar.skinId) ||
-    charExclusiveSkins[0];
-  const drawerSkinUnlocked = profile.unlockedSkins.includes(drawerSkin.id);
-  const charSavedSkinId =
-    inspectedCharEquipped
-      ? equippedSkinId
-      : profile.equippedSkinByCharacter?.[inspectedChar.id] || inspectedChar.skinId;
-  const drawerSkinEquipped = charSavedSkinId === drawerSkin.id && inspectedCharEquipped;
-  const activeEquippedSkin =
-    KEYBOARD_SKINS.find(
-      (s) => s.id === equippedSkinId && s.ownerCharacterId === equippedCharacterId
-    ) ||
-    KEYBOARD_SKINS.find((s) => s.ownerCharacterId === equippedCharacterId) ||
-    KEYBOARD_SKINS[0];
-
   const triggerPreviewKey = (key: string) => {
     soundEngine.unlock();
     if (inspectedChar.switchProfile === 'typewriter_classic' && key === ' ') {
@@ -220,24 +293,16 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
       soundEngine.playKeystroke(Math.floor(Math.random() * 6), inspectedChar.switchProfile);
     }
     setPressedTestKeys(new Set([key.toUpperCase()]));
-    setTimeout(() => setPressedTestKeys(new Set()), 120);
-  };
-
-  const triggerVfxShowcase = () => {
-    soundEngine.unlock();
-    if (inspectedChar.switchProfile === 'typewriter_classic') {
-      soundEngine.playCarriageDing();
-    } else {
-      soundEngine.playKeystroke(4, inspectedChar.switchProfile);
-    }
-    soundEngine.playAttackLaunch(false);
-    setPressedTestKeys(new Set(['A', 'S', 'D']));
-    setVfxPreviewActive(true);
-    setTimeout(() => setPressedTestKeys(new Set()), 140);
-    setTimeout(() => setVfxPreviewActive(false), 620);
+    window.setTimeout(() => setPressedTestKeys(new Set()), 120);
   };
 
   const activeDeskmat = getDeskmatById(equippedBgId);
+  const activeDeskmatRarity = DESKMAT_RARITY_STYLES[activeDeskmat.rarity];
+  const filteredDeskmats = ARENA_BACKGROUNDS.filter(
+    (bg) =>
+      (matFilter === 'all' || bg.material === matFilter) &&
+      (rarityFilter === 'all' || bg.rarity === rarityFilter)
+  );
 
   return (
     <div
@@ -265,8 +330,8 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
               </h1>
               <p className="text-xs text-[#F4EBDD]/70">
                 {lang === 'id'
-                  ? 'Pilih Karakter Keyboard & skin eksklusif bawaan siluetnya secara langsung.'
-                  : 'Pick any Keyboard Character and customize its exclusive silhouette skins live.'}
+                  ? 'Pilih Karakter Keyboard, skin eksklusif & preview jurus Ulti secara langsung.'
+                  : 'Pick any Keyboard Character, customize exclusive skins, and preview Ult VFX live.'}
               </p>
             </div>
           </div>
@@ -281,11 +346,17 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
           {[
             {
               id: 'characters' as const,
-              label: lang === 'id' ? '[1] 7 Karakter & Skin Eksklusif' : '[1] 7 Characters & Exclusive Skins',
+              label:
+                lang === 'id'
+                  ? '[1] 10 Karakter & Skin Eksklusif'
+                  : '[1] 10 Characters & Exclusive Skins',
             },
             {
               id: 'backgrounds' as const,
-              label: lang === 'id' ? '[2] 16 Latar Deskmat' : '[2] 16 Arena Deskmats',
+              label:
+                lang === 'id'
+                  ? `[2] ${ARENA_BACKGROUNDS.length} Latar Deskmat`
+                  : `[2] ${ARENA_BACKGROUNDS.length} Arena Deskmats`,
             },
             {
               id: 'promo' as const,
@@ -307,12 +378,12 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
           ))}
         </div>
 
-        {/* Tab 1: MOBA Character Selector + Interactive Skin/Colorway Drawer */}
+        {/* Tab 1: MOBA Character Selector + Interactive Skin/Colorway Drawer + Live Ult VFX */}
         {tab === 'characters' && (
           <div className="space-y-5">
             {/* Step 1 + Step 2 Live Skin/Colorway Drawer */}
             <section className="rounded-2xl border-[3px] border-[#181822] bg-[#20202C] p-5 keeb-shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-              {/* Live SVG Preview */}
+              {/* Live SVG Preview + Full Canvas Ultimate VFX Stage */}
               <div className="lg:col-span-6 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -329,7 +400,17 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                       {drawerSkin.name}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 flex-wrap justify-end">
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    <span
+                      className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px]"
+                      style={{
+                        backgroundColor: activeDeskmatRarity.pillBg,
+                        color: activeDeskmatRarity.pillText,
+                      }}
+                    >
+                      {activeDeskmatRarity.hasSparkle ? '✦ ' : ''}
+                      {lang === 'id' ? activeDeskmatRarity.label : activeDeskmatRarity.labelEn}
+                    </span>
                     <span
                       className="rounded border px-2 py-0.5 font-pixel text-[9px]"
                       style={{
@@ -340,14 +421,11 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                     >
                       {activeDeskmat.name[lang]} · {activeDeskmat.materialLabel[lang]}
                     </span>
-                    <span className="font-mono-keeb text-[10px] text-[#F4EBDD]/60">
-                      {lang === 'id' ? 'Klik tombol untuk tes bunyi' : 'Click keys to audition'}
-                    </span>
                   </div>
                 </div>
 
                 <div
-                  className={`relative rounded-2xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-4 flex items-center justify-center overflow-hidden`}
+                  className={`relative min-h-[195px] sm:min-h-[225px] rounded-2xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-4 flex items-center justify-center overflow-hidden`}
                   style={{ boxShadow: `inset 0 0 0 2px ${activeDeskmat.stitchColor}` }}
                 >
                   <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
@@ -359,40 +437,60 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                       skin={drawerSkin}
                       pressedKeys={pressedTestKeys}
                       wpm={profile.bestWpm || 78}
-                      combo={vfxPreviewActive ? 12 : 1}
-                      flowIntensity={vfxPreviewActive ? 1.55 : 1.25}
+                      combo={previewUltBeam ? 12 : 1}
+                      flowIntensity={previewUltBeam ? 1.65 : 1.25}
+                      isUltSweeping={Boolean(previewUltBeam)}
                       onVirtualKeyClick={triggerPreviewKey}
                     />
                   </div>
-                  {vfxPreviewActive && (
-                    <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center gap-2 z-20 animate-ult-sweep">
-                      <span
-                        className="rounded-lg border-2 border-[#181822] px-2 py-1 font-pixel text-[9px] text-[#181822] shadow-lg"
-                        style={{ backgroundColor: drawerSkin.vfx.accentColor }}
-                      >
-                        VFX: {drawerSkin.vfx.trailStyle.toUpperCase()}
-                      </span>
-                      <ProjectilePixelArt
-                        shape={inspectedChar.shape}
-                        color={drawerSkin.vfx.accentColor}
-                      />
+                  <UltimateVfxOverlay beam={previewUltBeam} lang={lang} />
+                  {ultBannerTitle && (
+                    <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-40 rounded-lg border-2 border-[#181822] bg-[#141622]/92 px-3 py-1 font-pixel text-[9px] sm:text-[10px] text-[#F5C84C] shadow-lg whitespace-nowrap">
+                      ⚡ {ultBannerTitle}
                     </div>
                   )}
                 </div>
+
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-keeb">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#181822] bg-[#161620] px-2.5 py-1 text-[#F4EBDD]/85">
-                    <Sparkles className="w-3.5 h-3.5" style={{ color: drawerSkin.vfx.accentColor }} />
-                    <span>
-                      VFX: <strong style={{ color: drawerSkin.vfx.accentColor }}>{drawerSkin.vfx.trailStyle.toUpperCase()}</strong>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#181822] bg-[#161620] px-2.5 py-1 text-[#F4EBDD]/85">
+                      <Sparkles className="w-3.5 h-3.5" style={{ color: drawerSkin.vfx.accentColor }} />
+                      <span>
+                        VFX:{' '}
+                        <strong style={{ color: drawerSkin.vfx.accentColor }}>
+                          {drawerSkin.vfx.trailStyle.toUpperCase()}
+                        </strong>
+                      </span>
                     </span>
-                  </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playKeystroke(1);
+                        setAutoUltPreview((prev) => !prev);
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-lg border border-[#181822] px-2.5 py-1 font-pixel text-[9px] cursor-pointer transition-colors ${
+                        autoUltPreview
+                          ? 'bg-[#8CCF8A] text-[#181822]'
+                          : 'bg-[#161620] text-[#F4EBDD]/70 hover:text-white'
+                      }`}
+                      title={
+                        lang === 'id'
+                          ? 'Otomatis putar animasi Ulti saat memilih board/skin'
+                          : 'Auto-trigger Ulti animation when picking board/skin'
+                      }
+                    >
+                      <Zap className="w-3 h-3" />
+                      <span>{lang === 'id' ? 'Auto-Ulti' : 'Auto-Ult'}: {autoUltPreview ? 'ON' : 'OFF'}</span>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
-                    onClick={triggerVfxShowcase}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#181822] bg-[#2F2F40] hover:bg-[#3A3A50] px-3 py-1 font-bold text-[#57DCE0] cursor-pointer"
+                    onClick={() => triggerUltPreview()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#F5C84C] hover:brightness-105 px-3 py-1 font-pixel text-[10px] text-[#181822] cursor-pointer whitespace-nowrap"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>{lang === 'id' ? 'Tes VFX & Suara' : 'Test VFX & Sound'}</span>
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>{lang === 'id' ? 'Preview Ulti [U]' : 'Preview Ult [U]'}</span>
                   </button>
                 </div>
               </div>
@@ -451,7 +549,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                   </div>
                 </div>
 
-                {/* Exclusive Character Skin Swatches */}
+                {/* Exclusive Character Skin Swatches (with non-nested ⚡ Preview button) */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-pixel text-[10px] text-[#A98BEF]">
@@ -481,40 +579,59 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                       const isPreviewed = drawerSkin.id === sk.id;
                       const isEquippedForChar = charSavedSkinId === sk.id;
                       return (
-                        <button
+                        <div
                           key={sk.id}
-                          type="button"
-                          onClick={() => {
-                            soundEngine.unlock();
-                            soundEngine.playKeystroke(2, inspectedChar.switchProfile);
-                            setPreviewSkinId(sk.id);
-                            if (skUnlocked && inspectedCharEquipped) {
-                              onEquipSkin(sk.id);
-                            }
-                          }}
-                          title={`${sk.name} · VFX ${sk.vfx.trailStyle.toUpperCase()}${!skUnlocked ? (sk.cost < 0 ? ' (Promo Code)' : ` (🪙 ${sk.cost})`) : ''}`}
-                          className={`flex items-center justify-between gap-1.5 rounded-xl border-2 px-2.5 py-2 font-mono-keeb text-[10px] font-bold cursor-pointer transition-transform ${
+                          className={`flex items-center justify-between gap-1 rounded-xl border-2 px-2 py-1.5 transition-transform ${
                             isPreviewed
                               ? 'border-[#57DCE0] bg-[#181822] text-white -translate-y-0.5'
                               : 'border-[#F5C84C]/45 bg-[#2B2B3C] text-white hover:bg-[#34344A]'
                           }`}
                         >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span
-                              className="inline-block w-3 h-3 rounded-sm border border-[#181822] shrink-0"
-                              style={{ backgroundColor: sk.caseBg }}
-                            />
-                            <span
-                              className="inline-block w-2.5 h-2.5 rounded-sm border border-[#181822] shrink-0"
-                              style={{ backgroundColor: sk.vfx.accentColor }}
-                            />
-                            <span className="truncate">{sk.name}</span>
-                          </div>
-                          {!skUnlocked && <Lock className="w-3 h-3 text-[#F5C84C] shrink-0" />}
-                          {isEquippedForChar && skUnlocked && (
-                            <Check className="w-3.5 h-3.5 text-[#8CCF8A] shrink-0" />
-                          )}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundEngine.unlock();
+                              soundEngine.playKeystroke(2, inspectedChar.switchProfile);
+                              setPreviewSkinId(sk.id);
+                              if (skUnlocked && inspectedCharEquipped) {
+                                onEquipSkin(sk.id);
+                              }
+                              if (autoUltPreview) {
+                                triggerUltPreview(inspectedChar, sk);
+                              }
+                            }}
+                            title={`${sk.name} · VFX ${sk.vfx.trailStyle.toUpperCase()}${!skUnlocked ? (sk.cost < 0 ? ' (Promo Code)' : ` (🪙 ${sk.cost})`) : ''}`}
+                            className="flex-1 min-w-0 flex items-center justify-between gap-1.5 font-mono-keeb text-[10px] font-bold cursor-pointer text-left"
+                          >
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className="inline-block w-3 h-3 rounded-sm border border-[#181822] shrink-0"
+                                style={{ backgroundColor: sk.caseBg }}
+                              />
+                              <span
+                                className="inline-block w-2.5 h-2.5 rounded-sm border border-[#181822] shrink-0"
+                                style={{ backgroundColor: sk.vfx.accentColor }}
+                              />
+                              <span className="truncate">{sk.name}</span>
+                            </div>
+                            {!skUnlocked && <Lock className="w-3 h-3 text-[#F5C84C] shrink-0" />}
+                            {isEquippedForChar && skUnlocked && (
+                              <Check className="w-3.5 h-3.5 text-[#8CCF8A] shrink-0" />
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPreviewSkinId(sk.id);
+                              triggerUltPreview(inspectedChar, sk);
+                            }}
+                            title={lang === 'id' ? `Preview Ulti ${sk.name}` : `Preview Ult for ${sk.name}`}
+                            className="shrink-0 rounded-md border border-[#181822] bg-[#141622] hover:bg-[#F5C84C] hover:text-[#181822] text-[#F5C84C] p-1 cursor-pointer transition-colors"
+                          >
+                            <Zap className="w-3 h-3" />
+                          </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -610,7 +727,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
               </div>
             </section>
 
-            {/* Step 1: 7 Keyboard Character Cards */}
+            {/* Step 1: 10 Keyboard Character Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {KEYBOARD_CHARACTERS.map((char) => {
                 const unlocked = profile.unlockedCharacters.includes(char.id);
@@ -635,6 +752,9 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                       setSelectedCharId(char.id);
                       if (unlocked) {
                         onEquipCharacter(char.id);
+                      }
+                      if (autoUltPreview) {
+                        triggerUltPreview(char, cardPalette);
                       }
                     }}
                     className={`rounded-2xl border-[3px] border-[#181822] p-4 keeb-shadow flex flex-col justify-between gap-3 cursor-pointer transition-transform hover:-translate-y-0.5 ${
@@ -778,67 +898,139 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
           </div>
         )}
 
-        {/* Tab 2: 16 Arena Deskmats + Fair Material Archetypes */}
+        {/* Tab 2: 32 Arena Deskmats + 4-Tier Rarity + Fair Material Archetypes */}
         {tab === 'backgrounds' && (
           <div className="space-y-4">
-            <div className="rounded-2xl border-2 border-[#181822] bg-[#20202C]/95 p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs font-mono-keeb text-[#F4EBDD]/85">
-                {lang === 'id'
-                  ? 'Sidegrade Material Fair (0% Pay-to-Win · Mat pemula/murah tersedia di tiap tipe)'
-                  : 'Fair Material Sidegrades (0% Pay-to-Win · Affordable mats cover every archetype)'}
+            <div className="rounded-2xl border-2 border-[#181822] bg-[#20202C]/95 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-mono-keeb text-[#F4EBDD]/85">
+                  {lang === 'id'
+                    ? '0% Pay-to-Win · 4 Tipe Material sudah tersedia di Tier BIASA/JARANG, Rarity mencerminkan detail seni.'
+                    : '0% Pay-to-Win · All 4 Material Archetypes exist at BIASA/JARANG; Rarity signifies artistic craftsmanship.'}
+                </div>
+                <span className="font-mono-keeb text-[11px] font-bold text-[#57DCE0] tabular-nums">
+                  {filteredDeskmats.length}/{ARENA_BACKGROUNDS.length}{' '}
+                  {lang === 'id' ? 'ditampilkan' : 'shown'}
+                </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(['all', 'balanced', 'speed', 'control', 'heavy'] as const).map((arch) => {
-                  const active = matFilter === arch;
-                  return (
-                    <button
-                      key={arch}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playKeystroke(1);
-                        setMatFilter(arch);
-                      }}
-                      className={`rounded-lg border border-[#181822] px-2.5 py-1 font-pixel text-[9px] cursor-pointer transition-colors ${
-                        active
-                          ? 'bg-[#F5C84C] text-[#181822]'
-                          : 'bg-[#2B2B3C] text-[#F4EBDD]/80 hover:bg-[#35354B]'
-                      }`}
-                    >
-                      {arch === 'all' ? (lang === 'id' ? 'SEMUA (16)' : 'ALL (16)') : arch.toUpperCase()}
-                    </button>
-                  );
-                })}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#32364A]">
+                {/* Rarity Filter Pills */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {DESKMAT_RARITY_FILTERS.map((rar) => {
+                    const active = rarityFilter === rar;
+                    const rStyle = rar === 'all' ? null : DESKMAT_RARITY_STYLES[rar];
+                    return (
+                      <button
+                        key={rar}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playKeystroke(1);
+                          setRarityFilter(rar);
+                        }}
+                        style={
+                          active && rStyle
+                            ? {
+                                backgroundColor: rStyle.pillBg,
+                                color: rStyle.pillText,
+                                borderColor: rStyle.borderColor,
+                              }
+                            : undefined
+                        }
+                        className={`rounded-lg border px-2.5 py-1 font-pixel text-[9px] cursor-pointer transition-colors ${
+                          active
+                            ? rStyle
+                              ? ''
+                              : 'border-[#181822] bg-[#57DCE0] text-[#181822]'
+                            : 'border-[#181822] bg-[#2B2B3C] text-[#F4EBDD]/80 hover:bg-[#35354B]'
+                        }`}
+                      >
+                        {rar === 'all'
+                          ? lang === 'id'
+                            ? `SEMUA RARITY (${ARENA_BACKGROUNDS.length})`
+                            : `ALL RARITY (${ARENA_BACKGROUNDS.length})`
+                          : `${rStyle?.hasSparkle ? '✦ ' : ''}${lang === 'id' ? rStyle?.label : rStyle?.labelEn}`}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Archetype Filter Pills */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['all', 'balanced', 'speed', 'control', 'heavy'] as const).map((arch) => {
+                    const active = matFilter === arch;
+                    return (
+                      <button
+                        key={arch}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playKeystroke(1);
+                          setMatFilter(arch);
+                        }}
+                        className={`rounded-lg border border-[#181822] px-2.5 py-1 font-pixel text-[9px] cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#F5C84C] text-[#181822]'
+                            : 'bg-[#2B2B3C] text-[#F4EBDD]/80 hover:bg-[#35354B]'
+                        }`}
+                      >
+                        {arch === 'all' ? (lang === 'id' ? 'SEMUA TIPE' : 'ALL TYPES') : arch.toUpperCase()}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {ARENA_BACKGROUNDS.filter((bg) => matFilter === 'all' || bg.material === matFilter).map(
-                (bg) => {
-                  const unlocked = profile.unlockedBackgrounds.includes(bg.id);
-                  const equipped = equippedBgId === bg.id;
-                  const canBuy = !unlocked && profile.keebCoins >= bg.cost;
-                  const matBadge = getDeskmatMaterialBadgeStyle(bg.material);
+              {filteredDeskmats.map((bg) => {
+                const unlocked = profile.unlockedBackgrounds.includes(bg.id);
+                const equipped = equippedBgId === bg.id;
+                const canBuy = !unlocked && profile.keebCoins >= bg.cost;
+                const matBadge = getDeskmatMaterialBadgeStyle(bg.material);
+                const rStyle = DESKMAT_RARITY_STYLES[bg.rarity];
 
-                  return (
-                    <div
-                      key={bg.id}
-                      className={`rounded-2xl border-[3px] border-[#181822] p-3.5 keeb-shadow flex flex-col justify-between gap-3 ${
-                        equipped ? 'bg-[#1F2D36] ring-2 ring-[#57DCE0]' : 'bg-[#2F2F40]'
-                      }`}
-                    >
-                      <div>
-                        <div
-                          className={`relative overflow-hidden h-24 rounded-xl border-2 border-[#181822] mb-2.5 flex items-end justify-between gap-1.5 p-2 ${bg.cssClass}`}
-                        >
-                          <DeskmatArtOverlay deskmatId={bg.id} variant="preview" />
+                return (
+                  <div
+                    key={bg.id}
+                    style={{
+                      borderColor: equipped ? '#57DCE0' : rStyle.borderColor,
+                    }}
+                    className={`relative overflow-hidden rounded-2xl border-[3px] p-3.5 keeb-shadow flex flex-col justify-between gap-3 ${
+                      equipped ? 'bg-[#1F2D36] ring-2 ring-[#57DCE0]' : 'bg-[#2F2F40]'
+                    }`}
+                  >
+                    {rStyle.hasSheen && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-6 -right-6 w-20 h-20 rotate-45 bg-white/10"
+                      />
+                    )}
+                    <div className="relative z-10">
+                      <div
+                        className={`relative overflow-hidden h-24 rounded-xl border-2 border-[#181822] mb-2.5 flex flex-col justify-between p-2 ${bg.cssClass}`}
+                      >
+                        <DeskmatArtOverlay deskmatId={bg.id} variant="preview" />
+                        <div className="relative z-10 flex items-center justify-between gap-1">
                           <span
-                            className="relative z-10 rounded border border-[#181822] px-2 py-0.5 font-pixel text-[9px] text-[#181822]"
+                            className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px]"
+                            style={{
+                              backgroundColor: rStyle.pillBg,
+                              color: rStyle.pillText,
+                            }}
+                          >
+                            {rStyle.hasSparkle ? '✦ ' : ''}
+                            {lang === 'id' ? rStyle.label : rStyle.labelEn}
+                          </span>
+                        </div>
+                        <div className="relative z-10 flex items-end justify-between gap-1.5">
+                          <span
+                            className="rounded border border-[#181822] px-2 py-0.5 font-pixel text-[9px] text-[#181822]"
                             style={{ backgroundColor: bg.accentColor }}
                           >
                             {bg.materialLabel[lang]}
                           </span>
                           <span
-                            className="relative z-10 rounded border px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold"
+                            className="rounded border px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold"
                             style={{
                               backgroundColor: matBadge.bg,
                               color: matBadge.text,
@@ -848,67 +1040,72 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                             {bg.cost === 0 ? (lang === 'id' ? 'STARTER' : 'FREE') : `🪙 ${bg.cost}`}
                           </span>
                         </div>
-                        <div className="font-display text-base font-extrabold text-white">
-                          {bg.name[lang]}
-                        </div>
-                        <p className="text-[11px] text-[#F4EBDD]/75 mt-0.5 leading-snug">
-                          {bg.tagline[lang]}
-                        </p>
-                        <div
-                          className="mt-2 rounded-lg border px-2 py-1 font-mono-keeb text-[10px] font-bold leading-snug"
-                          style={{
-                            backgroundColor: matBadge.bg,
-                            color: matBadge.text,
-                            borderColor: matBadge.border,
-                          }}
-                        >
-                          {bg.materialEffect[lang]}
-                        </div>
                       </div>
-
-                      {unlocked ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundEngine.playKeystroke(4);
-                            onEquipBackground(bg.id);
-                          }}
-                          className={`w-full rounded-xl border-2 border-[#181822] py-2 font-pixel text-xs cursor-pointer ${
-                            equipped
-                              ? 'bg-[#8CCF8A] text-[#181822]'
-                              : 'bg-[#F4EBDD] text-[#181822]'
-                          }`}
-                        >
-                          {equipped
-                            ? lang === 'id'
-                              ? 'DIPAKAI'
-                              : 'EQUIPPED'
-                            : lang === 'id'
-                            ? 'PAKAI DESKMAT'
-                            : 'EQUIP MAT'}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={!canBuy}
-                          onClick={() => {
-                            soundEngine.playCashChime();
-                            onPurchaseBackground(bg.id, bg.cost);
-                          }}
-                          className="w-full rounded-xl border-2 border-[#181822] bg-[#F5C84C] py-2 font-pixel text-xs text-[#181822] disabled:bg-[#20202C] disabled:text-[#F4EBDD]/40 cursor-pointer"
-                        >
-                          {lang === 'id' ? `BELI · 🪙 ${bg.cost}` : `BUY · 🪙 ${bg.cost}`}
-                        </button>
-                      )}
+                      <div className="font-display text-base font-extrabold text-white flex items-center justify-between gap-1.5">
+                        <span className="truncate">{bg.name[lang]}</span>
+                        {rStyle.hasSparkle && (
+                          <span className="font-pixel text-[10px] text-[#F5C84C] animate-pulse shrink-0">
+                            ✦
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#F4EBDD]/75 mt-0.5 leading-snug">
+                        {bg.tagline[lang]}
+                      </p>
+                      <div
+                        className="mt-2 rounded-lg border px-2 py-1 font-mono-keeb text-[10px] font-bold leading-snug"
+                        style={{
+                          backgroundColor: matBadge.bg,
+                          color: matBadge.text,
+                          borderColor: matBadge.border,
+                        }}
+                      >
+                        {bg.materialEffect[lang]}
+                      </div>
                     </div>
-                  );
-                }
-              )}
+
+                    {unlocked ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playKeystroke(4);
+                          onEquipBackground(bg.id);
+                        }}
+                        className={`relative z-10 w-full rounded-xl border-2 border-[#181822] py-2 font-pixel text-xs cursor-pointer ${
+                          equipped
+                            ? 'bg-[#8CCF8A] text-[#181822]'
+                            : 'bg-[#F4EBDD] text-[#181822]'
+                        }`}
+                      >
+                        {equipped
+                          ? lang === 'id'
+                            ? 'DIPAKAI'
+                            : 'EQUIPPED'
+                          : lang === 'id'
+                          ? 'PAKAI DESKMAT'
+                          : 'EQUIP MAT'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!canBuy}
+                        onClick={() => {
+                          soundEngine.playCashChime();
+                          onPurchaseBackground(bg.id, bg.cost);
+                        }}
+                        className="relative z-10 w-full rounded-xl border-2 border-[#181822] bg-[#F5C84C] py-2 font-pixel text-xs text-[#181822] disabled:bg-[#20202C] disabled:text-[#F4EBDD]/40 cursor-pointer"
+                      >
+                        {lang === 'id' ? `BELI · 🪙 ${bg.cost}` : `BUY · 🪙 ${bg.cost}`}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* Tab 4: Redeem Codes */}
+        {/* Tab 3: Redeem Codes */}
         {tab === 'promo' && (
           <div className="rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-6 keeb-shadow max-w-[640px] space-y-4">
             <div className="flex items-center gap-2">

@@ -51,6 +51,8 @@ export interface ScoreComputationInput {
   blockLane?: 'left' | 'main' | 'right';
   isSerangCard?: boolean;
   allowCharPassives?: boolean;
+  shieldAmount?: number;
+  parryDmgBonus?: number;
   lang?: Language;
 }
 
@@ -90,11 +92,13 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     hasOtherGoldClip = false,
     defenseReady,
     sideSetupMultBonus,
-    characterId = 'gaming_65_oled',
+    characterId = 'classic_office_tkl',
     deskmatId,
     blockLane = 'main',
     isSerangCard = false,
     allowCharPassives = true,
+    shieldAmount = 0,
+    parryDmgBonus = 0,
     lang = 'id',
   } = input;
   const isId = lang === 'id';
@@ -156,6 +160,9 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     } else if (characterId === 'antique_typewriter_1910' && word.length >= 7) {
       xMultProduct *= charBal.longWordMult;
       notes.push(isId ? 'Tuas Besi 7+ ×1.40' : 'Iron Typebar 7+ ×1.40');
+    } else if (charBal.shortWordDmgMult !== 1.0 && word.length <= 4) {
+      xMultProduct *= charBal.shortWordDmgMult;
+      notes.push(isId ? 'Chiclet Pendek ×1.12' : 'Scissor Short ×1.12');
     }
     if (charBal.jurusGainMult !== 1.0) {
       jurusChargeMult *= charBal.jurusGainMult;
@@ -203,6 +210,16 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
       bonusChips += otherActiveWordsCount * 6;
       notes.push(isId ? `Basah +${otherActiveWordsCount * 6}` : `Soaked +${otherActiveWordsCount * 6}`);
     }
+  } else if (card.enhancement === 'obsidian') {
+    if (word.length >= 6) {
+      xMultProduct *= 1.5;
+      notes.push(isId ? 'Obsidian 6+ ×1.5' : 'Obsidian 6+ ×1.5');
+    }
+  } else if (card.enhancement === 'vampire') {
+    if (allPerfect) {
+      healHp += 6;
+      notes.push(isId ? 'Vampir +6 HP' : 'Vampire +6 HP');
+    }
   }
 
   // Switch O-Ring Clips
@@ -212,6 +229,9 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
   } else if (card.clip === 'black' && defenseReady) {
     retriggerCount += 1;
     notes.push(isId ? 'Klip Hitam 2x' : 'Black Clip 2x');
+  } else if (card.clip === 'emerald') {
+    guardGain += 12;
+    notes.push(isId ? 'Klip Zamrud +12 Tameng' : 'Emerald +12 Shield');
   }
 
   if (card.clip && (card.clip === 'gold' || hasOtherGoldClip)) {
@@ -282,13 +302,17 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
       case 'holy_panda': {
         bonusMult += 2.5;
         jurusChargeMult *= 1.15;
-        notes.push('Holy Panda +2.5x');
+        if (parryDmgBonus > 0) {
+          bonusChips += parryDmgBonus;
+        }
+        notes.push(parryDmgBonus > 0 ? `Holy Panda +${parryDmgBonus}` : 'Holy Panda +2.5x');
         break;
       }
       case 'black_cherry_pie': {
-        xMultProduct *= 1.55;
+        const bcpMult = word.length >= 6 ? 1.65 : 1.55;
+        xMultProduct *= bcpMult;
         guardBreakMultiplier = Math.max(guardBreakMultiplier, 1.35);
-        notes.push('BCP ×1.55');
+        notes.push(`BCP ×${bcpMult}`);
         break;
       }
       case 'linear_red_card': {
@@ -369,6 +393,64 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
         }
         break;
       }
+      case 'gateron_speed_silver': {
+        if (safeSeconds <= 1.2) {
+          xMultProduct *= 1.3;
+          notes.push('Speed Silver ×1.30');
+        }
+        break;
+      }
+      case 'gasket_mount_poron': {
+        if (shieldAmount > 0) {
+          xMultProduct *= 1.1;
+          notes.push(isId ? 'Gasket Tameng ×1.10' : 'Gasket Shield ×1.10');
+        }
+        break;
+      }
+      case 'tactile_panda_raw': {
+        if (parryDmgBonus > 0) {
+          bonusChips += parryDmgBonus;
+          notes.push(`Panda +${parryDmgBonus}`);
+        }
+        break;
+      }
+      case 'spring_67g': {
+        if (word.length >= 6) {
+          bonusChips += 12;
+          guardBreakMultiplier = Math.max(guardBreakMultiplier, 1.1);
+          notes.push('Per 67g +12');
+        }
+        break;
+      }
+      case 'cherry_mx_black': {
+        if (allPerfect) {
+          bonusMult += 1.2;
+          notes.push('Cherry Black +1.2x');
+        }
+        guardBreakMultiplier = Math.max(guardBreakMultiplier, 1.2);
+        break;
+      }
+      case 'macro_pad_usb': {
+        jurusChargeMult *= 1.2;
+        notes.push(isId ? 'Macropad +20% Jurus' : 'Macropad +20% Ult');
+        break;
+      }
+      case 'command_deck_overdrive': {
+        jurusChargeMult *= 1.4;
+        notes.push(isId ? 'Command +40% Jurus' : 'Command +40% Ult');
+        break;
+      }
+      case 'artisan_koi': {
+        if ((blockLane === 'right' || card.enhancement === 'gold') && lane !== 'DEFENSE') {
+          cashGain += 2;
+          healHp += 6;
+          notes.push('Koi +$2/+6HP');
+        }
+        break;
+      }
+      case 'stabilizer_krytox': {
+        break;
+      }
       default:
         break;
     }
@@ -379,6 +461,10 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
   if (card.clip === 'blue' && allPerfect) {
     overdriveGain += 15;
     notes.push(isId ? 'Klip Biru +15% Jurus' : 'Blue Clip +15% Ult');
+  } else if (card.clip === 'violet' && allPerfect) {
+    overdriveGain += 15;
+    retriggerSideEffect = true;
+    notes.push(isId ? 'Klip Ungu +15% JRS · Tinta!' : 'Violet +15% Ult · Ink!');
   }
   if (blockLane === 'main' && artisans.some((a) => a.id === 'tempest_tape')) {
     overdriveGain += 5;

@@ -3,6 +3,7 @@ import {
   ALL_CATALOG_SKILLS,
   ARTISANS,
   BOSS_BLINDS,
+  BUILD_ARCHETYPES,
   CATEGORY_LABELS,
   KEYCAP_ENHANCEMENTS,
   MERGE_RECIPES,
@@ -24,6 +25,7 @@ import {
   GitMerge,
   HelpCircle,
   Info,
+  Layers,
   Lock,
   Sparkles,
   Zap,
@@ -36,7 +38,7 @@ interface CompendiumModalProps {
   onClose: () => void;
 }
 
-type CompendiumTab = 'faq' | 'bosses' | 'items' | 'merges';
+type CompendiumTab = 'faq' | 'builds' | 'bosses' | 'items' | 'merges';
 type ItemFilter = 'ALL' | SkillCategory;
 
 interface CatalogDisplayItem {
@@ -300,6 +302,11 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
               label: lang === 'id' ? 'Cara Kata & FAQ' : 'Word Rules & FAQ',
             },
             {
+              id: 'builds' as CompendiumTab,
+              icon: Layers,
+              label: lang === 'id' ? 'Panduan Build & Kombo' : 'Build & Combo Guide',
+            },
+            {
               id: 'bosses' as CompendiumTab,
               icon: Zap,
               label: lang === 'id' ? `Boss Glitch (${BOSS_BLINDS.length})` : `Boss Glitches (${BOSS_BLINDS.length})`,
@@ -362,6 +369,189 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                   </p>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* TAB: PANDUAN BUILD & KOMBO */}
+          {tab === 'builds' && (
+            <div className="space-y-5">
+              <div className="rounded-xl border-2 border-[#57DCE0] bg-[#142530] px-4 py-2.5 text-xs text-[#F4EBDD]">
+                {lang === 'id'
+                  ? 'Rakit 2+ atau 4+ kartu dari arketipe yang sama di Bengkel untuk mengaktifkan bonus Sinergi Build! Klik ikon item mana pun untuk melihat detail dan resep Merge-nya.'
+                  : 'Equip 2+ or 4+ cards from the same archetype in the Shop to activate Build Synergy bonuses! Click any item art to inspect its Merge recipe.'}
+              </div>
+
+              {/* 4 Build Archetypes */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {BUILD_ARCHETYPES.map((arch) => (
+                  <div
+                    key={arch.id}
+                    className="rounded-2xl border-2 border-[#181822] bg-[#2B2B3B] p-4 space-y-3 keeb-shadow-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="rounded-md border border-[#181822] px-2.5 py-0.5 font-pixel text-[10px]"
+                        style={{ backgroundColor: arch.color, color: '#181822' }}
+                      >
+                        {arch.name[lang]}
+                      </span>
+                      <span className="font-mono-keeb text-[10px] font-bold text-[#F5C84C]">
+                        2+ / 4+ {lang === 'id' ? 'Sinergi' : 'Synergy'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#F4EBDD]/85 leading-relaxed">
+                      {arch.summary[lang]}
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {arch.cardIds.map((cardId) => {
+                        const meta = findSkillMeta(cardId);
+                        if (!meta) return null;
+                        return (
+                          <button
+                            key={cardId}
+                            type="button"
+                            onClick={() => {
+                              soundEngine.playKeystroke(2);
+                              setInspectedSkill({
+                                id: meta.id,
+                                artId: meta.id,
+                                name: meta.name,
+                                category: meta.category,
+                                rarity: meta.rarity,
+                                cost: meta.cost,
+                                description: meta.description,
+                              });
+                            }}
+                            title={meta.name}
+                            className="group rounded-xl border border-[#181822] bg-[#1C1E2B] p-1.5 flex items-center gap-2 hover:border-[#F5C84C] cursor-pointer text-left"
+                          >
+                            <SkillCardArt id={meta.id} size={36} />
+                            <span className="font-mono-keeb text-[10px] font-bold text-white group-hover:text-[#F5C84C] pr-1 max-w-[115px] truncate">
+                              {meta.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Mod Keycap & Klip O-Ring Quick Reference */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                <div className="rounded-2xl border-2 border-[#181822] bg-[#252636] p-4 space-y-2.5">
+                  <div className="font-pixel text-xs text-[#F5C84C]">
+                    {lang === 'id' ? 'MOD KEYCAP (8 TIPE)' : 'KEYCAP MODS (8 TYPES)'}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {KEYCAP_ENHANCEMENTS.map((mod) => (
+                      <div
+                        key={mod.id}
+                        className="rounded-xl border border-[#181822] bg-[#1A1C28] p-2 flex items-center gap-2.5"
+                      >
+                        <SkillCardArt id={mod.id} size={38} />
+                        <div className="min-w-0">
+                          <div className="font-display text-xs font-extrabold text-white truncate">
+                            {mod.name}{' '}
+                            <span className="font-mono-keeb text-[10px] text-[#F5C84C]">${mod.cost}</span>
+                          </div>
+                          <div className="text-[10px] text-[#F4EBDD]/75 leading-snug">
+                            {mod.description[lang]}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border-2 border-[#181822] bg-[#252636] p-4 space-y-2.5">
+                  <div className="font-pixel text-xs text-[#57DCE0]">
+                    {lang === 'id' ? 'KLIP O-RING (6 WARNA)' : 'O-RING CLIPS (6 COLORS)'}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {ORING_CLIPS.map((clip) => (
+                      <div
+                        key={clip.id}
+                        className="rounded-xl border border-[#181822] bg-[#1A1C28] p-2 flex items-center gap-2.5"
+                      >
+                        <SkillCardArt id={`clip_${clip.id}`} size={38} />
+                        <div className="min-w-0">
+                          <div className="font-display text-xs font-extrabold text-white truncate">
+                            {clip.name}{' '}
+                            <span className="font-mono-keeb text-[10px] text-[#F5C84C]">${clip.cost}</span>
+                          </div>
+                          <div className="text-[10px] text-[#F4EBDD]/75 leading-snug">
+                            {clip.description[lang]}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Boss Glitch Counter Tips */}
+              <div className="rounded-2xl border-2 border-[#FF5559]/60 bg-[#281922] p-4 space-y-2.5">
+                <div className="font-pixel text-xs text-[#FF8C8F]">
+                  {lang === 'id' ? 'TRIK COUNTER BOSS GLITCH' : 'BOSS GLITCH COUNTER TIPS'}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px]">
+                  {[
+                    {
+                      badge: 'SPASI',
+                      tip: {
+                        id: 'Simpan $ Dana sebelum Boss atau gunakan Build Kilat agar tidak perlu sering Acak Kata.',
+                        en: 'Keep spare $ Cash or run Speed Rush so you rarely need SPACE word rerolls.',
+                      },
+                    },
+                    {
+                      badge: 'MEONG',
+                      tip: {
+                        id: 'Ketik kata terpendek di lintasan dahulu untuk mengusir cakar kucing secepatnya.',
+                        en: 'Clear the shortest enemy packet immediately to shoo the cat paw off your card.',
+                      },
+                    },
+                    {
+                      badge: 'KUNCI',
+                      tip: {
+                        id: 'Andalkan target-lock huruf awal otomatis; langsung ketik kata lain untuk pindah jalur.',
+                        en: 'Rely on automatic first-letter target locking rather than manual card switching.',
+                      },
+                    },
+                    {
+                      badge: 'KEDIP',
+                      tip: {
+                        id: 'Saat layar meredup, perhatikan huruf target yang tetap menyala terang di lintasan.',
+                        en: 'During workshop dimming, follow the illuminated target letters on each lane.',
+                      },
+                    },
+                    {
+                      badge: 'KOPI',
+                      tip: {
+                        id: 'Prioritaskan paket berhuruf vokal banyak sebelum masuk ke 25% Zona Kritis.',
+                        en: 'Intercept vowel-heavy packets early or save TANGKIS for their Critical Zone arrival.',
+                      },
+                    },
+                    {
+                      badge: 'PANAS+',
+                      tip: {
+                        id: 'Pasang Build Benteng (Holee Mod / Poron Foam) agar Tameng & maaf typo menyerap panas.',
+                        en: 'Stack Fortress shields & Holee Mod typo forgiveness so typos cannot burn PCB HP.',
+                      },
+                    },
+                  ].map((c) => (
+                    <div
+                      key={c.badge}
+                      className="rounded-xl border border-[#181822] bg-[#1A141A] px-3 py-2 space-y-1"
+                    >
+                      <span className="inline-block rounded bg-[#FF5559] px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold text-white">
+                        {c.badge}
+                      </span>
+                      <p className="text-[#F4EBDD]/85 leading-snug">{c.tip[lang]}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 

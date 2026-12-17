@@ -1080,12 +1080,12 @@ async function startServer() {
           const safeLeague =
             msg.league === 'beginner' || msg.league === 'pro' ? msg.league : 'standard';
           const safeLang = msg.lang === 'en' ? 'en' : 'id';
-          const charId = String(msg.characterId || msg.keyboardShape || 'gaming_65_oled').slice(
+          const charId = String(msg.characterId || msg.keyboardShape || 'classic_office_tkl').slice(
             0,
             32
           );
-          const skinId = String(msg.skinId || 'classic_ivory').slice(0, 32);
-          const bgId = String(msg.backgroundId || msg.deskmat || 'bengkel_klasik').slice(0, 32);
+          const skinId = String(msg.skinId || 'office_matte_black').slice(0, 32);
+          const bgId = String(msg.backgroundId || msg.deskmat || 'polos_hitam').slice(0, 32);
           const hostPlayerId = msgPlayerId || `host_${Date.now().toString(36)}`;
 
           const hostName = String(msg.username || msg.name || 'Montir').slice(0, 18);
@@ -1278,12 +1278,12 @@ async function startServer() {
 
           removePlayerImmediately(true, 'SWITCH_ROOM');
 
-          const charId = String(msg.characterId || msg.keyboardShape || 'gaming_65_oled').slice(
+          const charId = String(msg.characterId || msg.keyboardShape || 'classic_office_tkl').slice(
             0,
             32
           );
-          const skinId = String(msg.skinId || 'classic_ivory').slice(0, 32);
-          const bgId = String(msg.backgroundId || msg.deskmat || 'bengkel_klasik').slice(0, 32);
+          const skinId = String(msg.skinId || 'office_matte_black').slice(0, 32);
+          const bgId = String(msg.backgroundId || msg.deskmat || 'polos_hitam').slice(0, 32);
 
           let slotIndex = 1;
           let team: 'aqua' | 'coral' = 'coral';

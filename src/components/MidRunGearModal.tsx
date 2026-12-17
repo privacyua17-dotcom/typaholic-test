@@ -1,23 +1,33 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ARENA_BACKGROUNDS,
   KEYBOARD_CHARACTERS,
   KEYBOARD_SKINS,
 } from '../data/catalog';
-import { getDeskmatById, getDeskmatMaterialBadgeStyle } from '../data/deskmats';
+import { SIGNATURE_JURUS_NAMES } from '../data/balance';
+import {
+  DESKMAT_RARITY_STYLES,
+  getDeskmatById,
+  getDeskmatMaterialBadgeStyle,
+} from '../data/deskmats';
 import { soundEngine } from '../engine/audio';
 import {
   ArenaBackgroundId,
   DeskmatMaterialArchetype,
+  DeskmatRarity,
+  KeyboardCharacter,
   KeyboardCharacterId,
+  KeyboardSkin,
   Language,
   PlayerProfile,
   SkinId,
 } from '../types/game';
 import { isTextInputElement, isTopModal, popModal, pushModal } from '../utils/inputGuard';
+import { ActiveUltSweepBeam } from './arena/arenaTypes';
+import { UltimateVfxOverlay } from './arena/UltimateVfxOverlay';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
-import { Check, Gift, Lock, Palette, Sparkles, Volume2, X } from 'lucide-react';
+import { Check, Gift, Lock, Palette, Sparkles, Volume2, X, Zap } from 'lucide-react';
 
 interface MidRunGearModalProps {
   lang: Language;
@@ -34,6 +44,14 @@ interface MidRunGearModalProps {
 
 type GearTab = 'characters' | 'skins' | 'deskmats';
 
+const DESKMAT_RARITY_FILTERS: Array<'all' | DeskmatRarity> = [
+  'all',
+  'BIASA',
+  'JARANG',
+  'LANGKA',
+  'LEGENDARIS',
+];
+
 export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
   lang,
   profile,
@@ -48,7 +66,22 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
 }) => {
   const [tab, setTab] = useState<GearTab>('characters');
   const [matFilter, setMatFilter] = useState<'all' | DeskmatMaterialArchetype>('all');
+  const [rarityFilter, setRarityFilter] = useState<'all' | DeskmatRarity>('all');
   const [pressedTestKeys, setPressedTestKeys] = useState<Set<string>>(new Set());
+  const [previewUltBeam, setPreviewUltBeam] = useState<ActiveUltSweepBeam | null>(null);
+  const [ultBannerTitle, setUltBannerTitle] = useState<string | null>(null);
+
+  const ultBeamTimerRef = useRef<number | null>(null);
+  const ultBannerTimerRef = useRef<number | null>(null);
+  const ultKeysTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (ultBeamTimerRef.current) window.clearTimeout(ultBeamTimerRef.current);
+      if (ultBannerTimerRef.current) window.clearTimeout(ultBannerTimerRef.current);
+      if (ultKeysTimerRef.current) window.clearTimeout(ultKeysTimerRef.current);
+    };
+  }, []);
 
   const activeChar = useMemo(
     () =>
@@ -74,6 +107,34 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
   const activeDeskmat = useMemo(
     () => getDeskmatById(profile.equippedBackgroundId),
     [profile.equippedBackgroundId]
+  );
+
+  const triggerUltPreview = useCallback(
+    (targetChar: KeyboardCharacter = activeChar, targetSkin: KeyboardSkin = activeSkin) => {
+      if (ultBeamTimerRef.current) window.clearTimeout(ultBeamTimerRef.current);
+      if (ultBannerTimerRef.current) window.clearTimeout(ultBannerTimerRef.current);
+      if (ultKeysTimerRef.current) window.clearTimeout(ultKeysTimerRef.current);
+
+      soundEngine.unlock();
+      soundEngine.playUltimateSfx(targetChar.shape);
+      setPressedTestKeys(new Set(['A', 'S', 'D']));
+      setPreviewUltBeam({
+        id: `midrun-ult-${Date.now()}`,
+        shape: targetChar.shape,
+        skinId: targetSkin.id,
+        color: targetSkin.vfx.accentColor,
+        isDuo: false,
+        team: 'player',
+      });
+      const sigName =
+        SIGNATURE_JURUS_NAMES[targetChar.id]?.[lang] || targetChar.traitTitle[lang];
+      setUltBannerTitle(sigName);
+
+      ultKeysTimerRef.current = window.setTimeout(() => setPressedTestKeys(new Set()), 150);
+      ultBeamTimerRef.current = window.setTimeout(() => setPreviewUltBeam(null), 720);
+      ultBannerTimerRef.current = window.setTimeout(() => setUltBannerTitle(null), 1100);
+    },
+    [activeChar, activeSkin, lang]
   );
 
   useEffect(() => {
@@ -109,11 +170,15 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
         e.stopPropagation();
         soundEngine.playKeystroke(3);
         setTab('deskmats');
+      } else if (e.key === 'u' || e.key === 'U') {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerUltPreview();
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose]);
+  }, [onClose, triggerUltPreview]);
 
   const triggerTestSwitch = (keyChar?: string) => {
     soundEngine.unlock();
@@ -124,10 +189,16 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
     }
     const keys = keyChar ? [keyChar.toUpperCase()] : ['A', 'S', 'D'];
     setPressedTestKeys(new Set(keys));
-    setTimeout(() => setPressedTestKeys(new Set()), 140);
+    window.setTimeout(() => setPressedTestKeys(new Set()), 140);
   };
 
   const matBadge = getDeskmatMaterialBadgeStyle(activeDeskmat.material);
+  const activeRarity = DESKMAT_RARITY_STYLES[activeDeskmat.rarity];
+  const filteredDeskmats = ARENA_BACKGROUNDS.filter(
+    (bg) =>
+      (matFilter === 'all' || bg.material === matFilter) &&
+      (rarityFilter === 'all' || bg.rarity === rarityFilter)
+  );
 
   return (
     <div
@@ -176,10 +247,10 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
           </div>
         </div>
 
-        {/* Live Preview Banner */}
+        {/* Live Preview Banner + Ultimate VFX Overlay */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 rounded-2xl border-2 border-[#181822] bg-[#1B1D29] p-3 sm:p-4 items-center">
           <div
-            className={`md:col-span-6 relative rounded-xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-3 flex items-center justify-center overflow-hidden`}
+            className={`md:col-span-6 relative min-h-[168px] sm:min-h-[185px] rounded-xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-3 flex items-center justify-center overflow-hidden`}
             style={{ boxShadow: `inset 0 0 0 2px ${activeDeskmat.stitchColor}` }}
           >
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
@@ -191,14 +262,22 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
                 skin={activeSkin}
                 pressedKeys={pressedTestKeys}
                 wpm={profile.bestWpm || 78}
-                flowIntensity={1.25}
+                combo={previewUltBeam ? 12 : 1}
+                flowIntensity={previewUltBeam ? 1.65 : 1.25}
+                isUltSweeping={Boolean(previewUltBeam)}
                 onVirtualKeyClick={(k) => triggerTestSwitch(k)}
               />
             </div>
+            <UltimateVfxOverlay beam={previewUltBeam} lang={lang} />
+            {ultBannerTitle && (
+              <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-40 rounded-lg border border-[#181822] bg-[#141622]/92 px-2.5 py-0.5 font-pixel text-[8px] sm:text-[9px] text-[#F5C84C] shadow-lg whitespace-nowrap">
+                ⚡ {ultBannerTitle}
+              </div>
+            )}
           </div>
 
           <div className="md:col-span-6 space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-display text-lg font-extrabold text-[#F5C84C] truncate">
                   {activeChar.name}
@@ -207,14 +286,24 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
                   {activeSkin.name} · {activeChar.switchName}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => triggerTestSwitch()}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#2F2F40] hover:bg-[#3A3A50] px-3 py-1.5 font-mono-keeb text-xs font-bold text-[#F5C84C] cursor-pointer shrink-0 whitespace-nowrap"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>{lang === 'id' ? 'Tes Switch' : 'Test Switch'}</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => triggerTestSwitch()}
+                  className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#2F2F40] hover:bg-[#3A3A50] px-2.5 py-1.5 font-mono-keeb text-xs font-bold text-[#F5C84C] cursor-pointer whitespace-nowrap"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>{lang === 'id' ? 'Switch' : 'Switch'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerUltPreview()}
+                  className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#F5C84C] hover:brightness-105 px-2.5 py-1.5 font-pixel text-[9px] text-[#181822] cursor-pointer whitespace-nowrap"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>{lang === 'id' ? 'Ulti [U]' : 'Ult [U]'}</span>
+                </button>
+              </div>
             </div>
 
             <div className="rounded-xl border border-[#343B52] bg-[#141620] p-2.5 space-y-1.5 text-[11px] font-mono-keeb">
@@ -231,9 +320,21 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
                 borderColor: matBadge.border,
               }}
             >
-              <span className="font-extrabold">
-                {activeDeskmat.name[lang]} ({activeDeskmat.materialLabel[lang]})
-              </span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                  style={{
+                    backgroundColor: activeRarity.pillBg,
+                    color: activeRarity.pillText,
+                  }}
+                >
+                  {activeRarity.hasSparkle ? '✦ ' : ''}
+                  {lang === 'id' ? activeRarity.label : activeRarity.labelEn}
+                </span>
+                <span className="font-extrabold truncate">
+                  {activeDeskmat.name[lang]} ({activeDeskmat.materialLabel[lang]})
+                </span>
+              </div>
               <span className="opacity-90">{activeDeskmat.materialEffect[lang]}</span>
             </div>
           </div>
@@ -252,7 +353,7 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
             },
             {
               id: 'deskmats' as const,
-              label: lang === 'id' ? '[3] Deskmat' : '[3] Deskmats',
+              label: lang === 'id' ? `[3] Deskmat (${ARENA_BACKGROUNDS.length})` : `[3] Deskmats (${ARENA_BACKGROUNDS.length})`,
             },
           ].map((t) => (
             <button
@@ -379,8 +480,8 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
               </span>
               <span className="text-[11px] text-[#F4EBDD]/60">
                 {lang === 'id'
-                  ? 'Ganti karakter di Tab [1] untuk skin lain'
-                  : 'Switch character in Tab [1] for other skins'}
+                  ? 'Klik ⚡ pada kartu untuk preview Ulti'
+                  : 'Click ⚡ on any skin card to preview Ult'}
               </span>
             </div>
 
@@ -409,13 +510,23 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
                         <span className="font-display text-sm font-extrabold text-white truncate">
                           {sk.name}
                         </span>
-                        <span
-                          className="inline-flex items-center gap-1 rounded border border-[#181822] bg-[#161620] px-1.5 py-0.5 font-mono-keeb text-[9px] font-bold shrink-0"
-                          style={{ color: sk.vfx.accentColor }}
-                        >
-                          <Sparkles className="w-2.5 h-2.5" />
-                          {sk.vfx.trailStyle.toUpperCase()}
-                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span
+                            className="inline-flex items-center gap-1 rounded border border-[#181822] bg-[#161620] px-1.5 py-0.5 font-mono-keeb text-[9px] font-bold"
+                            style={{ color: sk.vfx.accentColor }}
+                          >
+                            <Sparkles className="w-2.5 h-2.5" />
+                            {sk.vfx.trailStyle.toUpperCase()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => triggerUltPreview(activeChar, sk)}
+                            title={lang === 'id' ? `Preview Ulti ${sk.name}` : `Preview Ult ${sk.name}`}
+                            className="rounded border border-[#181822] bg-[#141622] hover:bg-[#F5C84C] hover:text-[#181822] text-[#F5C84C] p-1 cursor-pointer"
+                          >
+                            <Zap className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
                       </div>
                       <div className="flex items-center gap-1.5">
                         {[sk.caseBg, sk.alphaKeyBg, sk.accentKeyBg, sk.underglowColor].map(
@@ -480,15 +591,48 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
           </div>
         )}
 
-        {/* Tab 3: Deskmats */}
+        {/* Tab 3: Deskmats (with 4-Tier Rarity + Material Filters) */}
         {tab === 'deskmats' && (
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono-keeb text-xs text-[#F4EBDD]/80">
-                {lang === 'id'
-                  ? 'Efek material deskmat langsung aktif pada tahap berikutnya.'
-                  : 'Deskmat material effects apply immediately on the next stage.'}
-              </span>
+              <div className="flex flex-wrap items-center gap-1">
+                {DESKMAT_RARITY_FILTERS.map((rar) => {
+                  const active = rarityFilter === rar;
+                  const rStyle = rar === 'all' ? null : DESKMAT_RARITY_STYLES[rar];
+                  return (
+                    <button
+                      key={rar}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playKeystroke(1);
+                        setRarityFilter(rar);
+                      }}
+                      style={
+                        active && rStyle
+                          ? {
+                              backgroundColor: rStyle.pillBg,
+                              color: rStyle.pillText,
+                              borderColor: rStyle.borderColor,
+                            }
+                          : undefined
+                      }
+                      className={`rounded-lg border px-2 py-1 font-pixel text-[8px] cursor-pointer whitespace-nowrap ${
+                        active
+                          ? rStyle
+                            ? ''
+                            : 'border-[#181822] bg-[#57DCE0] text-[#181822]'
+                          : 'border-[#181822] bg-[#2B2B3C] text-[#F4EBDD]/80 hover:bg-[#35354B]'
+                      }`}
+                    >
+                      {rar === 'all'
+                        ? lang === 'id'
+                          ? 'SEMUA RARITY'
+                          : 'ALL RARITY'
+                        : `${rStyle?.hasSparkle ? '✦ ' : ''}${lang === 'id' ? rStyle?.label : rStyle?.labelEn}`}
+                    </button>
+                  );
+                })}
+              </div>
               <div className="flex flex-wrap items-center gap-1">
                 {(['all', 'balanced', 'speed', 'control', 'heavy'] as const).map((arch) => (
                   <button
@@ -504,42 +648,69 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
                         : 'bg-[#2B2B3C] text-[#F4EBDD]/80 hover:bg-[#35354B]'
                     }`}
                   >
-                    {arch === 'all' ? (lang === 'id' ? 'SEMUA' : 'ALL') : arch.toUpperCase()}
+                    {arch === 'all' ? (lang === 'id' ? 'SEMUA TIPE' : 'ALL TYPES') : arch.toUpperCase()}
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
-              {ARENA_BACKGROUNDS.filter(
-                (bg) => matFilter === 'all' || bg.material === matFilter
-              ).map((bg) => {
+              {filteredDeskmats.map((bg) => {
                 const unlocked = profile.unlockedBackgrounds.includes(bg.id);
                 const equipped = profile.equippedBackgroundId === bg.id;
                 const canBuy = !unlocked && profile.keebCoins >= bg.cost;
                 const badge = getDeskmatMaterialBadgeStyle(bg.material);
+                const rStyle = DESKMAT_RARITY_STYLES[bg.rarity];
 
                 return (
                   <div
                     key={bg.id}
-                    className={`rounded-xl border-2 border-[#181822] p-2.5 flex flex-col justify-between gap-2 ${
+                    style={{
+                      borderColor: equipped ? '#57DCE0' : rStyle.borderColor,
+                    }}
+                    className={`relative overflow-hidden rounded-xl border-2 p-2.5 flex flex-col justify-between gap-2 ${
                       equipped ? 'bg-[#1F2D36] ring-2 ring-[#57DCE0]' : 'bg-[#2C2C3E]'
                     }`}
                   >
-                    <div>
+                    {rStyle.hasSheen && (
                       <div
-                        className={`relative overflow-hidden h-16 rounded-lg border border-[#181822] mb-2 flex items-end justify-between gap-1 p-1.5 ${bg.cssClass}`}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-5 -right-5 w-16 h-16 rotate-45 bg-white/10"
+                      />
+                    )}
+                    <div className="relative z-10">
+                      <div
+                        className={`relative overflow-hidden h-16 rounded-lg border border-[#181822] mb-2 flex flex-col justify-between p-1.5 ${bg.cssClass}`}
                       >
                         <DeskmatArtOverlay deskmatId={bg.id} variant="preview" />
-                        <span
-                          className="relative z-10 rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[7.5px] text-[#181822]"
-                          style={{ backgroundColor: bg.accentColor }}
-                        >
-                          {bg.materialLabel[lang]}
-                        </span>
+                        <div className="relative z-10 flex items-center justify-between gap-1">
+                          <span
+                            className="rounded border border-[#181822] px-1 py-0.5 font-pixel text-[7px]"
+                            style={{
+                              backgroundColor: rStyle.pillBg,
+                              color: rStyle.pillText,
+                            }}
+                          >
+                            {rStyle.hasSparkle ? '✦ ' : ''}
+                            {lang === 'id' ? rStyle.label : rStyle.labelEn}
+                          </span>
+                        </div>
+                        <div className="relative z-10 flex items-end justify-between gap-1">
+                          <span
+                            className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[7.5px] text-[#181822]"
+                            style={{ backgroundColor: bg.accentColor }}
+                          >
+                            {bg.materialLabel[lang]}
+                          </span>
+                        </div>
                       </div>
-                      <div className="font-display text-xs font-extrabold text-white truncate">
-                        {bg.name[lang]}
+                      <div className="font-display text-xs font-extrabold text-white flex items-center justify-between gap-1">
+                        <span className="truncate">{bg.name[lang]}</span>
+                        {rStyle.hasSparkle && (
+                          <span className="font-pixel text-[9px] text-[#F5C84C] animate-pulse shrink-0">
+                            ✦
+                          </span>
+                        )}
                       </div>
                       <div
                         className="mt-1 rounded border px-1.5 py-0.5 font-mono-keeb text-[9px] font-bold leading-snug"
@@ -560,7 +731,7 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
                           soundEngine.playKeystroke(4);
                           onEquipBackground(bg.id);
                         }}
-                        className={`w-full inline-flex items-center justify-center gap-1 rounded-lg border-2 border-[#181822] py-1.5 font-pixel text-[9px] cursor-pointer whitespace-nowrap ${
+                        className={`relative z-10 w-full inline-flex items-center justify-center gap-1 rounded-lg border-2 border-[#181822] py-1.5 font-pixel text-[9px] cursor-pointer whitespace-nowrap ${
                           equipped
                             ? 'bg-[#8CCF8A] text-[#181822]'
                             : 'bg-[#F4EBDD] text-[#181822] hover:bg-white'
@@ -583,7 +754,7 @@ export const MidRunGearModal: React.FC<MidRunGearModalProps> = ({
                           soundEngine.playCashChime();
                           onPurchaseBackground(bg.id, bg.cost);
                         }}
-                        className="w-full inline-flex items-center justify-center gap-1 rounded-lg border-2 border-[#181822] bg-[#F5C84C] py-1.5 font-pixel text-[9px] text-[#181822] disabled:bg-[#20202C] disabled:text-[#F4EBDD]/40 cursor-pointer whitespace-nowrap"
+                        className="relative z-10 w-full inline-flex items-center justify-center gap-1 rounded-lg border-2 border-[#181822] bg-[#F5C84C] py-1.5 font-pixel text-[9px] text-[#181822] disabled:bg-[#20202C] disabled:text-[#F4EBDD]/40 cursor-pointer whitespace-nowrap"
                       >
                         <Lock className="w-3 h-3" />
                         <span>

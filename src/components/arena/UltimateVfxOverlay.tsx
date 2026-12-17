@@ -19,6 +19,84 @@ interface Palette {
 
 function getSkinPalette(skinId: SkinId, fallbackColor: string): Palette {
   switch (skinId) {
+    // OFFICE TKL
+    case 'office_matte_black':
+      return {
+        primary: '#57DCE0',
+        secondary: '#CBD5E1',
+        core: '#FFFFFF',
+        dark: '#14161B',
+        glow: 'rgba(87, 220, 224, 0.5)',
+      };
+    case 'office_classic_white':
+      return {
+        primary: '#E2E8F0',
+        secondary: '#8CCF8A',
+        core: '#FFFFFF',
+        dark: '#1D2129',
+        glow: 'rgba(226, 232, 240, 0.55)',
+      };
+    case 'office_slate_cream':
+      return {
+        primary: '#CBD5E1',
+        secondary: '#57DCE0',
+        core: '#F4F0E6',
+        dark: '#22242B',
+        glow: 'rgba(203, 213, 225, 0.55)',
+      };
+
+    // LAPTOP CHICLET 75%
+    case 'chiclet_silver_white':
+      return {
+        primary: '#E2E8F0',
+        secondary: '#57DCE0',
+        core: '#FFFFFF',
+        dark: '#1F2229',
+        glow: 'rgba(226, 232, 240, 0.6)',
+      };
+    case 'chiclet_space_gray':
+      return {
+        primary: '#94A3B8',
+        secondary: '#57DCE0',
+        core: '#FFFFFF',
+        dark: '#1B1E24',
+        glow: 'rgba(87, 220, 224, 0.55)',
+      };
+    case 'chiclet_milk_white':
+      return {
+        primary: '#F8FAFC',
+        secondary: '#94A3B8',
+        core: '#FFFFFF',
+        dark: '#232730',
+        glow: 'rgba(248, 250, 252, 0.6)',
+      };
+
+    // FULL 104
+    case 'full_104_cream':
+      return {
+        primary: '#8CCF8A',
+        secondary: '#E3DDD0',
+        core: '#FFFFFF',
+        dark: '#202229',
+        glow: 'rgba(140, 207, 138, 0.6)',
+      };
+    case 'full_104_black':
+      return {
+        primary: '#8CCF8A',
+        secondary: '#94A3B8',
+        core: '#F1F5F9',
+        dark: '#15171C',
+        glow: 'rgba(140, 207, 138, 0.55)',
+      };
+    case 'full_104_white':
+      return {
+        primary: '#57DCE0',
+        secondary: '#E2E8F0',
+        core: '#FFFFFF',
+        dark: '#1C2026',
+        glow: 'rgba(87, 220, 224, 0.55)',
+      };
+
     // 65% OLED
     case 'cyberpunk_neon':
       return {
@@ -507,6 +585,102 @@ function renderShapeChoreography(
   seeds: ParticleSeed[]
 ) {
   const lanes = [h * 0.22, h * 0.5, h * 0.78];
+
+  // =========================================================================
+  // 0A. OFFICE TKL: Tactical Keycap Volley & 3 Status LED Shock Grid
+  // =========================================================================
+  if (shape === 'office_tkl') {
+    const reach = easeOutCubic(Math.min(1, t / 0.68)) * (w + 60);
+    lanes.forEach((ly, laneIdx) => {
+      ctx.save();
+      ctx.strokeStyle = pal.primary;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, ly);
+      ctx.lineTo(reach, ly);
+      ctx.stroke();
+
+      // Tactile square keycap projectiles flying cleanly down each lane
+      for (let k = 0; k < 4; k++) {
+        const kx = reach - k * 54;
+        if (kx < -20 || kx > w + 20) continue;
+        const size = 14 - k * 1.5;
+        ctx.fillStyle = k === 0 ? pal.core : pal.secondary;
+        ctx.strokeStyle = pal.dark;
+        ctx.lineWidth = 2;
+        ctx.fillRect(kx - size / 2, ly - size / 2, size, size);
+        ctx.strokeRect(kx - size / 2, ly - size / 2, size, size);
+      }
+      if (laneIdx === 1) {
+        // 3 status LED indicator pulses near source edge
+        ['#8CCF8A', '#57DCE0', '#F5C84C'].forEach((c, idx) => {
+          ctx.fillStyle = c;
+          ctx.beginPath();
+          ctx.arc(24 + idx * 14, h * 0.1, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      ctx.restore();
+    });
+    return;
+  }
+
+  // =========================================================================
+  // 0B. LAPTOP CHICLET 75%: High-Speed Triple Scissor Blade Streaks
+  // =========================================================================
+  if (shape === 'laptop_chiclet') {
+    const headX = easeOutCubic(Math.min(1, t / 0.55)) * (w + 160);
+    lanes.forEach((ly, laneIdx) => {
+      ctx.save();
+      const stagger = laneIdx * 42;
+      const tip = headX - stagger;
+      const tail = Math.max(0, tip - 240);
+      const grad = ctx.createLinearGradient(tail, ly, tip, ly);
+      grad.addColorStop(0, 'transparent');
+      grad.addColorStop(0.55, pal.secondary);
+      grad.addColorStop(1, pal.core);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(tail, ly);
+      ctx.lineTo(tip - 24, ly - 9);
+      ctx.lineTo(tip, ly);
+      ctx.lineTo(tip - 24, ly + 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
+    return;
+  }
+
+  // =========================================================================
+  // 0C. FULL-SIZE 104: Cascading Numpad Grid Surge + Green LED Beam
+  // =========================================================================
+  if (shape === 'full_104') {
+    const sweep = easeOutCubic(Math.min(1, t / 0.72)) * w;
+    lanes.forEach((ly) => {
+      ctx.save();
+      ctx.fillStyle = pal.primary;
+      ctx.globalAlpha *= 0.25;
+      ctx.fillRect(0, ly - 16, sweep, 32);
+      ctx.restore();
+    });
+    // 3x4 Numpad block formations marching across the arena
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 4; col++) {
+        const bx = sweep - col * 34 - row * 12;
+        const by = lanes[row] - 12;
+        if (bx < -24 || bx > w + 24) continue;
+        ctx.save();
+        ctx.fillStyle = col === 0 ? '#4ADE80' : pal.secondary;
+        ctx.strokeStyle = pal.dark;
+        ctx.lineWidth = 2;
+        ctx.fillRect(bx - 11, by, 22, 22);
+        ctx.strokeRect(bx - 11, by, 22, 22);
+        ctx.restore();
+      }
+    }
+    return;
+  }
 
   // =========================================================================
   // 1. OLED 65%: 3-Lane Laser Barrage
@@ -1103,92 +1277,95 @@ function renderShapeChoreography(
   // =========================================================================
   // 7. CALCULATOR: Receipt Streamers & Coin Jackpot
   // =========================================================================
-  const receiptReach = easeOutCubic(Math.min(1, t / 0.72)) * (w * 0.92);
+  if (shape === 'calculator') {
+    const receiptReach = easeOutCubic(Math.min(1, t / 0.72)) * (w * 0.92);
 
-  // 3 undulating thermal paper receipt ribbons across Rows 1-3
-  lanes.forEach((ly, laneIdx) => {
-    ctx.save();
-    ctx.fillStyle = skinId === 'calc_clear_90s' ? 'rgba(255, 250, 224, 0.92)' : '#F4EBDD';
-    ctx.strokeStyle = pal.dark;
-    ctx.lineWidth = 2;
-    const ribbonH = 22;
-    ctx.beginPath();
-    ctx.moveTo(0, ly - ribbonH * 0.5);
-    for (let x = 0; x <= receiptReach; x += 24) {
-      const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
-      ctx.lineTo(x, ly - ribbonH * 0.5 + wy);
-    }
-    for (let x = receiptReach; x >= 0; x -= 24) {
-      const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
-      ctx.lineTo(x, ly + ribbonH * 0.5 + wy);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Printed geometric dot-bars on receipt (NO text!)
-    ctx.fillStyle = pal.primary;
-    for (let x = 22; x < receiptReach - 18; x += 34) {
-      const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
-      const barW = 12 + ((x + laneIdx * 7) % 10);
-      ctx.fillRect(x, ly + wy - 3, barW, 6);
-    }
-    ctx.restore();
-  });
-
-  // Glowing LED equalizer / solar prism bars along the bottom/top
-  for (let b = 0; b < 14; b++) {
-    const bx = (w / 14) * b + 6;
-    const bh = (18 + Math.abs(Math.sin(t * 16 + b * 0.7)) * 42) * (1 - t * 0.35);
-    ctx.save();
-    ctx.fillStyle = b % 2 === 0 ? pal.primary : pal.secondary;
-    ctx.globalAlpha *= 0.65;
-    ctx.fillRect(bx, h - bh, w / 14 - 12, bh);
-    ctx.restore();
-  }
-
-  // 34+ spinning pixel coins & gold bullion bursting outward from t = 0.25
-  if (t >= 0.22) {
-    const ct = (t - 0.22) / 0.78;
-    for (let i = 0; i < 34; i++) {
-      const s = seeds[i];
-      const dist = easeOutCubic(ct) * Math.max(w, h) * 0.52 * s.speed;
-      const px = w * 0.34 + ct * w * 0.24 + Math.cos(s.angle) * dist;
-      const py = h * 0.5 + Math.sin(s.angle) * dist + ct * ct * 38;
-      const spinScale = Math.max(0.25, Math.abs(Math.cos(t * 14 + s.phase)));
-      const r = 7 + s.size * 6;
-
+    // 3 undulating thermal paper receipt ribbons across Rows 1-3
+    lanes.forEach((ly, laneIdx) => {
       ctx.save();
-      ctx.translate(px, py);
-      if (skinId === 'calc_clear_90s' && s.alt) {
-        // Gold bullion ingot
-        ctx.rotate(t * s.rotSpeed);
-        ctx.fillStyle = '#F5C84C';
-        ctx.strokeStyle = '#181822';
-        ctx.lineWidth = 1.8;
-        ctx.fillRect(-r * 1.2, -r * 0.65, r * 2.4, r * 1.3);
-        ctx.strokeRect(-r * 1.2, -r * 0.65, r * 2.4, r * 1.3);
-      } else {
-        // Spinning coin
-        ctx.scale(spinScale, 1);
-        ctx.fillStyle =
-          skinId === 'kalkulator_raksasa'
-            ? i % 2 === 0
-              ? '#D98A4E'
-              : '#F5C84C'
-            : skinId === 'calc_solar_mint'
-            ? '#5CE0A4'
-            : '#F5C84C';
-        ctx.strokeStyle = '#181822';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(-2, -r * 0.45, 4, r * 0.9);
+      ctx.fillStyle = skinId === 'calc_clear_90s' ? 'rgba(255, 250, 224, 0.92)' : '#F4EBDD';
+      ctx.strokeStyle = pal.dark;
+      ctx.lineWidth = 2;
+      const ribbonH = 22;
+      ctx.beginPath();
+      ctx.moveTo(0, ly - ribbonH * 0.5);
+      for (let x = 0; x <= receiptReach; x += 24) {
+        const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
+        ctx.lineTo(x, ly - ribbonH * 0.5 + wy);
+      }
+      for (let x = receiptReach; x >= 0; x -= 24) {
+        const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
+        ctx.lineTo(x, ly + ribbonH * 0.5 + wy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Printed geometric dot-bars on receipt (NO text!)
+      ctx.fillStyle = pal.primary;
+      for (let x = 22; x < receiptReach - 18; x += 34) {
+        const wy = Math.sin(x * 0.035 - t * 14 + laneIdx * 1.4) * 7;
+        const barW = 12 + ((x + laneIdx * 7) % 10);
+        ctx.fillRect(x, ly + wy - 3, barW, 6);
       }
       ctx.restore();
+    });
+
+    // Glowing LED equalizer / solar prism bars along the bottom/top
+    for (let b = 0; b < 14; b++) {
+      const bx = (w / 14) * b + 6;
+      const bh = (18 + Math.abs(Math.sin(t * 16 + b * 0.7)) * 42) * (1 - t * 0.35);
+      ctx.save();
+      ctx.fillStyle = b % 2 === 0 ? pal.primary : pal.secondary;
+      ctx.globalAlpha *= 0.65;
+      ctx.fillRect(bx, h - bh, w / 14 - 12, bh);
+      ctx.restore();
     }
+
+    // 34+ spinning pixel coins & gold bullion bursting outward from t = 0.22
+    if (t >= 0.22) {
+      const ct = (t - 0.22) / 0.78;
+      for (let i = 0; i < 34; i++) {
+        const s = seeds[i];
+        const dist = easeOutCubic(ct) * Math.max(w, h) * 0.52 * s.speed;
+        const px = w * 0.34 + ct * w * 0.24 + Math.cos(s.angle) * dist;
+        const py = h * 0.5 + Math.sin(s.angle) * dist + ct * ct * 38;
+        const spinScale = Math.max(0.25, Math.abs(Math.cos(t * 14 + s.phase)));
+        const r = 7 + s.size * 6;
+
+        ctx.save();
+        ctx.translate(px, py);
+        if (skinId === 'calc_clear_90s' && s.alt) {
+          // Gold bullion ingot
+          ctx.rotate(t * s.rotSpeed);
+          ctx.fillStyle = '#F5C84C';
+          ctx.strokeStyle = '#181822';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(-r * 1.2, -r * 0.65, r * 2.4, r * 1.3);
+          ctx.strokeRect(-r * 1.2, -r * 0.65, r * 2.4, r * 1.3);
+        } else {
+          // Spinning coin
+          ctx.scale(spinScale, 1);
+          ctx.fillStyle =
+            skinId === 'kalkulator_raksasa'
+              ? i % 2 === 0
+                ? '#D98A4E'
+                : '#F5C84C'
+              : skinId === 'calc_solar_mint'
+              ? '#5CE0A4'
+              : '#F5C84C';
+          ctx.strokeStyle = '#181822';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(-2, -r * 0.45, 4, r * 0.9);
+        }
+        ctx.restore();
+      }
+    }
+    return;
   }
 }

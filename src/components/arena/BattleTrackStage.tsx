@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Coins, Flame, Shield, Sparkles, Swords, Zap } from 'lucide-react';
+import { Coins, Flame, Shield, Swords, Zap } from 'lucide-react';
 import { SiegeLaneId } from '../../engine/rivalAI';
 import { ARENA_I18N } from '../../data/i18n';
 import {
@@ -14,9 +14,7 @@ import { KeyboardBlocksHp } from '../KeyboardVisual';
 import {
   ActiveEmoteBubble,
   ActiveUltSweepBeam,
-  ComboShatterEvent,
   CounterSiegeProjectile,
-  DamageBreakdownToast,
   EnemySiegePacket,
   KeyLaserBeam,
   LANE_LABEL,
@@ -46,16 +44,13 @@ interface BattleTrackStageProps {
   streakBanner: { text: string; tier: number } | null;
   streakPulseActive: boolean;
   stageHitFlash: boolean;
-  damageBreakdown: DamageBreakdownToast | null;
   keyLasers: KeyLaserBeam[];
   cleanStreak: number;
-  comboShatter?: ComboShatterEvent | null;
   comboColdShatter?: boolean;
   catPawLane?: SiegeLaneId | null;
   activeEmotes?: ActiveEmoteBubble[];
   superFlashBanner?: SuperFlashBannerData | null;
   activeUltSweep?: ActiveUltSweepBeam | null;
-  cleanSweepCallout?: string | null;
   timeLeft?: number;
   readyCountdownText?: string | null;
   shopTransitionBanner?: string | null;
@@ -74,6 +69,7 @@ interface BattleTrackStageProps {
       jamMaskIdx?: number;
       showPrefixLen?: number;
       spawnedAt?: number;
+      size?: 'packet' | 'card';
     }
   ) => React.ReactNode;
 }
@@ -124,16 +120,13 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
   streakBanner,
   streakPulseActive,
   stageHitFlash,
-  damageBreakdown,
   keyLasers,
   cleanStreak,
-  comboShatter = null,
   comboColdShatter = false,
   catPawLane = null,
   activeEmotes = [],
   superFlashBanner = null,
   activeUltSweep = null,
-  cleanSweepCallout = null,
   timeLeft,
   readyCountdownText = null,
   shopTransitionBanner = null,
@@ -198,20 +191,6 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
     : '';
 
   const arenaText = ARENA_I18N[lang];
-  const comboTierLabel =
-    cleanStreak >= 10
-      ? lang === 'id'
-        ? 'DEWA KETIK!'
-        : 'TYPING GOD!'
-      : cleanStreak >= 6
-      ? lang === 'id'
-        ? 'MEMBARA! +20% JRS'
-        : 'BLAZING! +20% ULT'
-      : cleanStreak >= 3
-      ? lang === 'id'
-        ? 'HANGAT!'
-        : 'WARMING UP!'
-      : arenaText.comboWord;
 
   return (
     <div
@@ -220,79 +199,6 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
         streakPulseActive ? 'animate-streak-pulse ring-2 ring-[#F5C84C]' : ''
       } ${stageHitFlash ? 'brightness-125' : ''}`}
     >
-      {/* Escalating Combo Stage Corner Widget + 450ms Corner-Only Combo Shatter */}
-      {(cleanStreak >= 1 || comboShatter) && (
-        <div className="pointer-events-none absolute top-2 right-2.5 z-40 flex items-center gap-1.5">
-          {comboShatter ? (
-            <div key={comboShatter.id} className="relative flex items-center justify-center">
-              <div className="animate-combo-shatter-left rounded-l-lg border-2 border-r-0 border-[#181822] bg-[#2B1822]/95 px-2 py-0.5 font-pixel text-[10px] text-[#FF5559] shadow-lg">
-                {comboShatter.count}x
-              </div>
-              <div className="animate-combo-shatter-right rounded-r-lg border-2 border-l-0 border-[#181822] bg-[#1E2333]/95 px-2 py-0.5 font-pixel text-[10px] text-[#94A3B8] shadow-lg">
-                {arenaText.comboBroken}
-              </div>
-              {[
-                { x: '-14px', y: '18px', r: '-85deg', c: '#FF5559' },
-                { x: '14px', y: '20px', r: '95deg', c: '#94A3B8' },
-                { x: '-6px', y: '24px', r: '-130deg', c: '#F5C84C' },
-                { x: '8px', y: '22px', r: '75deg', c: '#FF5559' },
-              ].map((sh, i) => (
-                <span
-                  key={i}
-                  style={
-                    {
-                      backgroundColor: sh.c,
-                      '--shard-x': sh.x,
-                      '--shard-y': sh.y,
-                      '--shard-r': sh.r,
-                    } as React.CSSProperties
-                  }
-                  className="animate-combo-shard absolute top-1/2 left-1/2 w-1.5 h-1.5 rotate-45 border border-[#181822]"
-                />
-              ))}
-            </div>
-          ) : cleanStreak >= 10 ? (
-            <div className="relative -rotate-2 rounded-xl border-[3px] border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FF91B5] to-[#57DCE0] px-3 py-1 shadow-[0_0_22px_rgba(245,200,76,0.65),3px_3px_0_#181822]">
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-[#181822] shrink-0" />
-                <span className="font-pixel text-sm text-[#181822] tabular-nums">
-                  ×{cleanStreak} {arenaText.comboWord}
-                </span>
-              </div>
-              <div className="font-pixel text-[8px] text-[#181822] text-right tracking-wider">
-                {comboTierLabel}
-              </div>
-            </div>
-          ) : cleanStreak >= 6 ? (
-            <div className="relative -rotate-3 rounded-xl border-[3px] border-[#181822] bg-gradient-to-r from-[#FF7A33] to-[#F5C84C] px-3 py-1 shadow-[0_0_18px_rgba(255,122,51,0.55),3px_3px_0_#181822]">
-              <div className="flex items-center gap-1.5">
-                <Flame className="w-4 h-4 text-[#181822] shrink-0" />
-                <span className="font-pixel text-sm text-[#181822] tabular-nums">
-                  ×{cleanStreak} {arenaText.comboWord}
-                </span>
-              </div>
-              <div className="font-pixel text-[8px] text-[#181822] text-right">
-                {comboTierLabel}
-              </div>
-            </div>
-          ) : cleanStreak >= 3 ? (
-            <div className="relative rounded-xl border-2 border-[#181822] bg-[#3B2E12]/95 px-2.5 py-1 shadow-[0_0_12px_rgba(245,200,76,0.4)] flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#F5C84C] animate-ping" />
-              <span className="font-pixel text-xs text-[#F5C84C] tabular-nums">
-                ×{cleanStreak}
-              </span>
-              <span className="font-pixel text-[8px] text-[#FF9159]">{comboTierLabel}</span>
-            </div>
-          ) : (
-            <div className="rounded-lg border-2 border-[#181822] bg-[#132930]/95 px-2 py-0.5 flex items-center gap-1">
-              <span className="font-pixel text-[11px] text-[#57DCE0] tabular-nums">
-                ×{cleanStreak}
-              </span>
-              <span className="font-pixel text-[8px] text-[#57DCE0]/80">{comboTierLabel}</span>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* 120ms Keycap-to-Packet Pixel Laser Beam Overlay */}
       {keyLasers.length > 0 && (
@@ -505,13 +411,6 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
       {/* 720ms 60fps Canvas Character x Skin Ultimate VFX Overlay */}
       <UltimateVfxOverlay beam={activeUltSweep} lang={lang} />
 
-      {/* SAPU BERSIH! Callout after 380ms sweep */}
-      {cleanSweepCallout && (
-        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 rounded-2xl border-[3px] border-[#181822] bg-[#F5C84C] px-5 py-2 font-pixel text-sm sm:text-base text-[#181822] keeb-shadow-lg animate-bounce">
-          ⚡ {cleanSweepCallout}
-        </div>
-      )}
-
       {/* Quick Cat Emote Bubbles (LAN F1-F4) */}
       {activeEmotes.length > 0 && (
         <div className="pointer-events-none absolute top-2 inset-x-3 z-40 flex items-start justify-between gap-2">
@@ -559,30 +458,6 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                 );
               })}
           </div>
-        </div>
-      )}
-
-      {/* 1s Damage Breakdown Tag */}
-      {damageBreakdown && (
-        <div
-          key={damageBreakdown.id}
-          className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-40 rounded-xl border-2 border-[#181822] bg-[#121622]/95 px-3 py-1 font-mono-keeb text-[11px] font-extrabold shadow-lg flex items-center gap-1.5 whitespace-nowrap"
-          style={{ borderColor: damageBreakdown.color }}
-        >
-          <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: damageBreakdown.color }} />
-          <span className="text-white">{damageBreakdown.word}:</span>
-          <span className="text-[#57DCE0]">{damageBreakdown.baseChips}</span>
-          <span className="text-[#F4EBDD]/60">×</span>
-          <span className="text-[#F5C84C]">{damageBreakdown.mult.toFixed(1)}×</span>
-          {damageBreakdown.speedBonus > 0 && (
-            <span className="text-[#8CCF8A]">+{damageBreakdown.speedBonus}</span>
-          )}
-          <span className="text-[#F4EBDD]/60">=</span>
-          <span style={{ color: damageBreakdown.color }}>{damageBreakdown.finalDamage} DMG</span>
-          {damageBreakdown.sourceTag && (
-            <span className="text-[#F5C84C]">· {damageBreakdown.sourceTag}</span>
-          )}
-          <span className="text-[10px] text-[#F4EBDD]/60">({damageBreakdown.wpm} WPM)</span>
         </div>
       )}
 
@@ -853,7 +728,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                           />
                         )}
                         <div
-                          className={`min-h-[40px] sm:min-h-[54px] px-2 sm:px-3 py-1 sm:py-1.5 gap-1.5 sm:gap-2 rounded-lg sm:rounded-xl border-2 sm:border-[3px] flex items-center shadow-lg transition-all duration-100 ${
+                          className={`min-h-[38px] sm:min-h-[44px] px-2 sm:px-2.5 py-1 gap-1.5 rounded-lg sm:rounded-xl border-2 flex items-center shadow-lg transition-all duration-100 ${
                             isGold
                               ? 'bg-[#4B3910] border-[#F5C84C] shadow-[0_0_16px_rgba(245,200,76,0.45)]'
                               : isDoubleshot
@@ -894,7 +769,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                           ) : null}
 
                           <span
-                            className={`w-6 h-6 sm:w-7 sm:h-7 rounded-md sm:rounded-lg border sm:border-2 border-[#181822] flex items-center justify-center shrink-0 ${
+                            className={`w-5 h-5 rounded-md border border-[#181822] flex items-center justify-center shrink-0 ${
                               isGold
                                 ? 'bg-[#F5C84C] text-[#181822]'
                                 : isDoubleshot
@@ -903,11 +778,11 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                             }`}
                           >
                             {isGold ? (
-                              <Coins className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              <Coins className="w-3 h-3" />
                             ) : isDoubleshot ? (
-                              <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              <Shield className="w-3 h-3" />
                             ) : (
-                              <Swords className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              <Swords className="w-3 h-3" />
                             )}
                           </span>
 
@@ -916,6 +791,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                               blindIndices: pkt.blindIndices,
                               jamMaskIdx,
                               spawnedAt: pkt.spawnedAt,
+                              size: 'packet',
                             })}
                             {isDoubleshot && pkt.layer === 1 && (
                               <div className="mt-0.5 flex items-center gap-1 rounded border border-[#A98BEF]/45 bg-[#181526]/90 px-1 sm:px-1.5 py-0.5 leading-none">
@@ -938,13 +814,13 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
 
                           <div className="flex flex-col items-end gap-0.5 shrink-0">
                             <span
-                              className={`rounded-md sm:rounded-lg border border-[#181822] px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-mono-keeb font-extrabold whitespace-nowrap ${
+                              className={`rounded-md border border-[#181822] px-1.5 py-0.5 text-[10px] font-mono-keeb font-extrabold whitespace-nowrap leading-none ${
                                 isGold
                                   ? 'bg-[#F5C84C] text-[#181822]'
                                   : 'bg-[#181822] text-[#FF5559]'
                               }`}
                             >
-                              {isGold ? '+$3 · +15 HP' : `-${pkt.damage} HP`}
+                              {isGold ? '+$3 · +15' : `-${pkt.damage}`}
                             </span>
                             {pkt.kind === 'jammer' && (
                               <span className="rounded border border-[#181822] bg-[#3C1C30] px-1 py-0.5 font-pixel text-[6.5px] text-[#FF91B5] leading-none">

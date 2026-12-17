@@ -51,7 +51,7 @@ type WelcomeStep = 1 | 2 | 3 | 4;
 export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
   lang,
   profile,
-  backgroundId = 'cutting_mat_senja',
+  backgroundId = 'polos_hitam',
   cloudSession,
   pendingRoomCode = null,
   onChangeLang,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { KEYBOARD_CHARACTERS, KEYBOARD_SKINS } from '../data/catalog';
-import { getDeskmatById } from '../data/deskmats';
+import { DESKMAT_RARITY_STYLES, getDeskmatById } from '../data/deskmats';
 import {
   DEFAULT_RANK_POINTS,
   getNextRankedTier,
@@ -40,6 +40,7 @@ import {
   ChevronRight,
   HelpCircle,
   History,
+  Keyboard,
   Play,
   RefreshCw,
   Settings,
@@ -65,6 +66,8 @@ interface MainMenuProps {
   onOpenLanLobby: () => void;
   onOpenCollection: (tab: 'characters' | 'backgrounds' | 'promo') => void;
   onOpenTutorial: () => void;
+  onOpenHistory: () => void;
+  onOpenTypingPractice: () => void;
   onOpenCompendium: () => void;
   onOpenSettings: () => void;
   onOpenWelcome?: () => void;
@@ -85,6 +88,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenLanLobby,
   onOpenCollection,
   onOpenTutorial,
+  onOpenHistory,
+  onOpenTypingPractice,
   onOpenCompendium,
   onOpenSettings,
   onOpenWelcome,
@@ -252,6 +257,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         soundEngine.unlock();
         soundEngine.playKeystroke(2);
         setMissionsDrawerOpen(true);
+        return;
+      }
+      if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        soundEngine.unlock();
+        soundEngine.playKeystroke(2);
+        onOpenHistory();
         return;
       }
 
@@ -526,6 +538,18 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 </div>
 
                 <div className="flex items-center justify-end gap-1.5">
+                  <span
+                    className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                    style={{
+                      backgroundColor: DESKMAT_RARITY_STYLES[activeDeskmat.rarity].pillBg,
+                      color: DESKMAT_RARITY_STYLES[activeDeskmat.rarity].pillText,
+                    }}
+                  >
+                    {DESKMAT_RARITY_STYLES[activeDeskmat.rarity].hasSparkle ? '✦ ' : ''}
+                    {lang === 'id'
+                      ? DESKMAT_RARITY_STYLES[activeDeskmat.rarity].label
+                      : DESKMAT_RARITY_STYLES[activeDeskmat.rarity].labelEn}
+                  </span>
                   <span className="text-[#8CCF8A] font-bold truncate max-w-[145px]">
                     {activeDeskmat.name[lang]}
                   </span>
@@ -624,14 +648,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <span className="truncate">{activeChar.traitDesc[lang]}</span>
                 <span className="shrink-0 text-[#57DCE0]">
                   {lang === 'id'
-                    ? 'Ketik A–Z uji switch · [1–7] · [M] Riwayat'
-                    : 'Type A–Z sound test · [1–7] · [M] History'}
+                    ? 'Ketik A–Z uji switch · [1–7] · [M] Misi · [H] Riwayat'
+                    : 'Type A–Z sound test · [1–7] · [M] Missions · [H] History'}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Right (5 cols): Tight 2x2 Utility Grid + Compact Daily Missions & WPM Sparkline */}
+          {/* Right (5 cols): Tight 2x2 Utility Grid + Practice Strip + Daily Missions */}
           <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:gap-3">
             {/* Tight 2x2 Utility Grid [4..7] */}
             <div className="order-1 lg:order-none grid grid-cols-2 gap-2.5">
@@ -641,8 +665,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   label: lang === 'id' ? 'Toko & Koleksi' : 'Shop & Gear',
                   sub:
                     lang === 'id'
-                      ? `${ownedCharacters.length}/7 Board · ${ownedBackgrounds.length} Mat`
-                      : `${ownedCharacters.length}/7 Boards · ${ownedBackgrounds.length} Mats`,
+                      ? `${ownedCharacters.length}/${KEYBOARD_CHARACTERS.length} Board · ${ownedBackgrounds.length} Mat`
+                      : `${ownedCharacters.length}/${KEYBOARD_CHARACTERS.length} Boards · ${ownedBackgrounds.length} Mats`,
                   bg: '#A98BEF',
                   text: '#181822',
                   icon: ShoppingBag,
@@ -727,6 +751,51 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               })}
             </div>
 
+            {/* Dedicated Typing Practice & Evaluation Strip */}
+            <div className="order-2 lg:order-none grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playKeystroke(3);
+                  onOpenTypingPractice();
+                }}
+                className="rounded-xl border-[3px] border-[#181822] bg-[#162C24] px-3 py-2 text-left text-[#8CCF8A] hover:border-[#8CCF8A] keeb-shadow-sm cursor-pointer flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="font-display text-xs font-extrabold text-white truncate">
+                    {lang === 'id' ? 'Latihan 10 Jari' : '10-Finger Drill'}
+                  </div>
+                  <div className="font-mono-keeb text-[9px] text-[#8CCF8A] truncate">
+                    {lang === 'id' ? '+10 Koin Harian · Wave' : '+10 Daily Coins · Wave'}
+                  </div>
+                </div>
+                <Keyboard className="w-4 h-4 shrink-0 text-[#8CCF8A]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playKeystroke(2);
+                  onOpenHistory();
+                }}
+                className="rounded-xl border-[3px] border-[#181822] bg-[#182332] px-3 py-2 text-left text-[#57DCE0] hover:border-[#57DCE0] keeb-shadow-sm cursor-pointer flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="font-display text-xs font-extrabold text-white truncate">
+                    {lang === 'id' ? '[H] Riwayat & Evaluasi' : '[H] History & Errors'}
+                  </div>
+                  <div className="font-mono-keeb text-[9px] text-[#57DCE0] truncate">
+                    {lang === 'id'
+                      ? `${matchHistory.length} Duel · Peta Typo`
+                      : `${matchHistory.length} Matches · Heatmap`}
+                  </div>
+                </div>
+                <History className="w-4 h-4 shrink-0 text-[#57DCE0]" />
+              </button>
+            </div>
+
             {/* Compact Daily Missions & WPM Sparkline Summary Card */}
             <div className="order-3 lg:order-none flex-1 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3.5 keeb-shadow-lg flex flex-col justify-between gap-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -749,7 +818,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 >
                   <History className="w-3 h-3" />
                   <span>
-                    [M] {lang === 'id' ? `Riwayat (${matchHistory.length})` : `Log (${matchHistory.length})`}
+                    [M] {lang === 'id' ? `Misi & Log` : `Missions`}
                   </span>
                 </button>
               </div>

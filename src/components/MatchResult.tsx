@@ -23,6 +23,7 @@ import {
   Check,
   Copy,
   Flame,
+  History,
   Home,
   RotateCcw,
   Shield,
@@ -38,16 +39,18 @@ interface MatchResultProps {
   stats: MatchStats;
   profile: PlayerProfile;
   onOpenCollection: () => void;
+  onOpenHistory?: () => void;
   onPlayAgain: () => void;
   onReturnMenu: () => void;
 }
 
 export const MatchResult: React.FC<MatchResultProps> = ({
   lang,
-  backgroundId = 'cutting_mat_senja',
+  backgroundId = 'polos_hitam',
   stats,
   profile,
   onOpenCollection,
+  onOpenHistory,
   onPlayAgain,
   onReturnMenu,
 }) => {
@@ -564,7 +567,22 @@ export const MatchResult: React.FC<MatchResultProps> = ({
             </div>
           )}
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {onOpenHistory && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playKeystroke(2);
+                  onOpenHistory();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#162732] px-3 py-1.5 font-pixel text-[10px] text-[#57DCE0] hover:bg-[#1E3544] cursor-pointer"
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'id' ? 'Evaluasi Ketikan & Riwayat' : 'Error Reflection & History'}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleCopySummary}

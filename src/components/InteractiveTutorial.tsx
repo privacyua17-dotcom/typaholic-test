@@ -479,8 +479,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           en: 'Characters, Skins, 2 Currencies, & Rest',
         },
         desc: {
-          id: 'Pilih 7 Karakter Keyboard (suara & pasif seimbang) + Skin kosmetik bebas pay-to-win. Kumpulkan $ Dana (dalam duel), 🪙 Koin Bengkel (permanen), & manfaatkan Rehat Ngopi 15s di Solo.',
-          en: 'Pick from 7 balanced Keyboard Characters + cosmetic Skins. Earn $ Cash (in-match), 🪙 Workshop Coins (permanent), & 15s Coffee Stretch Breaks in Solo.',
+          id: 'Pilih 10 Karakter Keyboard (suara & pasif seimbang) + Skin kosmetik bebas pay-to-win. Kumpulkan $ Dana (dalam duel), 🪙 Koin Bengkel (permanen), & manfaatkan Rehat Ngopi 15s di Solo.',
+          en: 'Pick from 10 balanced Keyboard Characters + cosmetic Skins. Earn $ Cash (in-match), 🪙 Workshop Coins (permanent), & 15s Coffee Stretch Breaks in Solo.',
         },
         hint: {
           id: 'Siap bertanding! Tekan [ENTER] untuk mulai duel.',
@@ -529,12 +529,12 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="rounded-xl border-2 border-[#181822] bg-[#2B2B3B] p-3 space-y-1">
                 <div className="font-bold text-[#F5C84C]">
-                  7 {lang === 'id' ? 'Karakter + Skin Kosmetik' : 'Characters + Cosmetic Skins'}
+                  10 {lang === 'id' ? 'Karakter + Skin Kosmetik' : 'Characters + Cosmetic Skins'}
                 </div>
                 <p className="text-[#F4EBDD]/80 leading-snug">
                   {lang === 'id'
-                    ? 'Tiap bentuk keyboard punya suara switch & 1 pasif seimbang. Ganti Tema Warna bebas tanpa pay-to-win!'
-                    : 'Each shape brings unique switch sound & 1 balanced trait. Swap palettes freely with zero pay-to-win!'}
+                    ? 'Tiap bentuk keyboard punya suara switch & 1 pasif seimbang. Ganti Tema Warna & Deskmat tanpa pay-to-win!'
+                    : 'Each shape brings unique switch sound & 1 balanced trait. Swap Skins & Deskmats freely with zero pay-to-win!'}
                 </p>
               </div>
               <div className="rounded-xl border-2 border-[#181822] bg-[#2B2B3B] p-3 space-y-1">
@@ -550,12 +550,12 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
               <div className="rounded-xl border-2 border-[#181822] bg-[#2B2B3B] p-3 space-y-1">
                 <div className="font-bold text-[#57DCE0] flex items-center gap-1.5">
                   <Coffee className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'Rehat Ngopi 15s (Solo)' : '15s Coffee Stretch'}</span>
+                  <span>{lang === 'id' ? 'Rehat Ngopi 15s & Latihan 10 Jari' : '15s Break & 10-Finger Practice'}</span>
                 </div>
                 <p className="text-[#F4EBDD]/80 leading-snug">
                   {lang === 'id'
-                    ? 'Butuh istirahat jari? Klik Rehat 15s di Bengkel Solo untuk peregangan tanpa henti run.'
-                    : 'Need a finger stretch? Trigger a 15s break in the Solo Shop anytime.'}
+                    ? 'Nikmati Rehat Ngopi 15s di Bengkel Solo, plus Mode Latihan 10 Jari & Evaluasi Typo di Menu Utama.'
+                    : 'Take 15s Coffee Breaks in Solo Shop, plus 10-Finger Practice & Error Reflection from the Main Menu.'}
                 </p>
               </div>
               <div className="rounded-xl border-2 border-[#181822] bg-[#2B2B3B] p-3 space-y-1">
@@ -768,11 +768,27 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
             <div className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-[#F5C84C]/65 to-transparent animate-ult-sweep z-30" />
           )}
 
-          {/* Stage Header + Mobile Keyboard Pill + Live Typed Pill */}
+          {/* Stage Header + Centered Live Typing Spotlight + Mobile Trigger */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-pixel text-[10px] text-[#F4EBDD]/75">
               {lang === 'id' ? 'LINTASAN 3 BARIS TERPADU' : 'UNIFIED 3-ROW STAGE'}
             </span>
+
+            <div className="flex items-center gap-2 rounded-xl border-2 border-[#57DCE0] bg-[#121521] px-3.5 py-1 shadow-[0_0_12px_rgba(87,220,224,0.2)]">
+              <span className="font-mono-keeb text-xs sm:text-sm font-extrabold text-[#57DCE0]">
+                &gt;
+              </span>
+              <span className="font-mono-keeb text-sm sm:text-base font-extrabold tracking-widest text-[#F5C84C]">
+                {typedWord || '_'}
+              </span>
+              {step === 3 && !stepCompleted && (
+                <span className="rounded border border-[#8CCF8A] bg-[#163B28] px-1.5 py-0.5 font-pixel text-[8px] text-[#8CCF8A] animate-pulse">
+                  {lang === 'id' ? '⚡ TANGKIS BALIK SIAP!' : '⚡ PARRY READY!'}
+                </span>
+              )}
+              <span className="font-mono-keeb text-[10px] text-[#F4EBDD]/45">[⌫]</span>
+            </div>
+
             <div className="flex items-center gap-2">
               {mobileTyping.isTouchDevice && step <= 4 && !stepCompleted && (
                 <button
@@ -796,10 +812,6 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   </span>
                 </button>
               )}
-              <div className="rounded-lg border-2 border-[#57DCE0] bg-[#121521] px-3 py-1 font-mono-keeb text-xs font-extrabold text-white">
-                {lang === 'id' ? 'KETIK:' : 'TYPED:'}{' '}
-                <span className="text-[#F5C84C]">{typedWord || '—'}</span>
-              </div>
             </div>
           </div>
 
@@ -956,9 +968,15 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                 : 'border-[#181822] bg-[#173324]'
             }`}
           >
-            <div className="flex items-center justify-between text-[10px] font-pixel text-[#8CCF8A]">
+            <div className="flex items-center justify-between gap-1 text-[10px] font-pixel text-[#8CCF8A]">
               <span>{lang === 'id' ? 'TANGKIS' : 'PARRY'}</span>
-              <Shield className="w-3.5 h-3.5" />
+              {step === 3 && !stepCompleted ? (
+                <span className="rounded bg-[#8CCF8A] px-1 py-0.5 text-[7px] text-[#181822] animate-pulse">
+                  {lang === 'id' ? 'BALIK SIAP' : 'PARRY'}
+                </span>
+              ) : (
+                <Shield className="w-3.5 h-3.5" />
+              )}
             </div>
             <div className="font-mono-keeb text-lg font-extrabold">
               <span className="text-[#F5C84C]">

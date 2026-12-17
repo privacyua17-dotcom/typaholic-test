@@ -342,14 +342,132 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
             <rect x="10" y="9" width="2" height="4" fill="#9EEEF2" />
           </>
         );
+      case 'gateron_speed_silver':
+        return (
+          <>
+            <rect x="6" y="2" width="4" height="3" fill="#E2E8F0" />
+            <rect x="4" y="5" width="8" height="7" fill="#1E293B" />
+            <rect x="5" y="6" width="6" height="5" fill="#57DCE0" />
+            <rect x="7" y="7" width="2" height="3" fill="#FFFFFF" />
+            <rect x="5" y="12" width="1" height="2" fill="#57DCE0" />
+            <rect x="10" y="12" width="1" height="2" fill="#57DCE0" />
+          </>
+        );
+      case 'gasket_mount_poron':
+        return (
+          <>
+            <rect x="2" y="3" width="12" height="10" fill="#181822" />
+            <rect x="3" y="4" width="10" height="2" fill="#8CCF8A" />
+            <rect x="3" y="7" width="10" height="2" fill="#57DCE0" />
+            <rect x="3" y="10" width="10" height="2" fill="#8CCF8A" />
+            <rect x="2" y="6" width="1" height="4" fill="#F5C84C" />
+            <rect x="13" y="6" width="1" height="4" fill="#F5C84C" />
+          </>
+        );
+      case 'tactile_panda_raw':
+        return (
+          <>
+            <rect x="4" y="2" width="2" height="2" fill="#181822" />
+            <rect x="10" y="2" width="2" height="2" fill="#181822" />
+            <rect x="4" y="4" width="8" height="8" fill="#F4EBDD" />
+            <rect x="5" y="6" width="2" height="2" fill="#181822" />
+            <rect x="9" y="6" width="2" height="2" fill="#181822" />
+            <rect x="7" y="9" width="2" height="2" fill="#FF9159" />
+          </>
+        );
+      case 'spring_67g':
+        return (
+          <>
+            <rect x="5" y="2" width="6" height="2" fill="#F5C84C" />
+            <rect x="4" y="4" width="8" height="1" fill="#FFF3C4" />
+            <rect x="5" y="6" width="6" height="1" fill="#D4A838" />
+            <rect x="4" y="8" width="8" height="1" fill="#FFF3C4" />
+            <rect x="5" y="10" width="6" height="1" fill="#D4A838" />
+            <rect x="4" y="12" width="8" height="2" fill="#F5C84C" />
+          </>
+        );
+      case 'cherry_mx_black':
+        return (
+          <>
+            <rect x="6" y="2" width="4" height="3" fill="#475569" />
+            <rect x="4" y="5" width="8" height="7" fill="#0F1118" />
+            <rect x="5" y="6" width="6" height="5" fill="#1E293B" />
+            <rect x="7" y="7" width="2" height="3" fill="#FF5559" />
+            <rect x="5" y="12" width="1" height="2" fill="#F5C84C" />
+            <rect x="10" y="12" width="1" height="2" fill="#F5C84C" />
+          </>
+        );
+      case 'macro_pad_usb':
+        return (
+          <>
+            <rect x="2" y="3" width="12" height="10" fill="#181822" />
+            <rect x="3" y="4" width="4" height="4" fill="#57DCE0" />
+            <rect x="9" y="4" width="4" height="4" fill="#F5C84C" />
+            <rect x="3" y="9" width="4" height="3" fill="#A98BEF" />
+            <rect x="9" y="9" width="4" height="3" fill="#8CCF8A" />
+          </>
+        );
+      case 'command_deck_overdrive':
+        return (
+          <>
+            <rect x="1" y="3" width="14" height="10" fill="#0F172A" />
+            <rect x="2" y="4" width="4" height="4" fill="#57DCE0" />
+            <rect x="7" y="4" width="4" height="4" fill="#F5C84C" />
+            <rect x="12" y="4" width="2" height="8" fill="#FF5559" />
+            <rect x="2" y="9" width="9" height="3" fill="#8CCF8A" />
+          </>
+        );
+      case 'artisan_koi':
+        return (
+          <>
+            <rect x="3" y="4" width="10" height="8" fill="#143A42" />
+            <rect x="4" y="5" width="8" height="6" fill="#57DCE0" />
+            <rect x="5" y="6" width="5" height="3" fill="#FF9159" />
+            <rect x="9" y="7" width="2" height="2" fill="#FFFFFF" />
+            <rect x="5" y="9" width="2" height="1" fill="#F5C84C" />
+          </>
+        );
+      case 'stabilizer_krytox':
+        return (
+          <>
+            <rect x="2" y="6" width="12" height="3" fill="#CBD5E1" />
+            <rect x="3" y="4" width="3" height="8" fill="#8CCF8A" />
+            <rect x="10" y="4" width="3" height="8" fill="#8CCF8A" />
+            <rect x="4" y="5" width="1" height="5" fill="#FFFFFF" />
+            <rect x="11" y="5" width="1" height="5" fill="#FFFFFF" />
+          </>
+        );
+      case 'obsidian':
+        return (
+          <>
+            <rect x="2" y="4" width="12" height="8" fill="#1A1229" />
+            <rect x="3" y="3" width="10" height="7" fill="#3B2561" />
+            <rect x="5" y="4" width="3" height="4" fill="#A98BEF" />
+            <rect x="9" y="5" width="2" height="3" fill="#57DCE0" />
+          </>
+        );
+      case 'vampire':
+        return (
+          <>
+            <rect x="2" y="4" width="12" height="8" fill="#3A0F1A" />
+            <rect x="3" y="3" width="10" height="7" fill="#7F1D1D" />
+            <rect x="5" y="6" width="1" height="3" fill="#FFFFFF" />
+            <rect x="10" y="6" width="1" height="3" fill="#FFFFFF" />
+            <rect x="10" y="9" width="1" height="2" fill="#FF5559" />
+          </>
+        );
       case 'red':
       case 'blue':
       case 'black':
       case 'gold_clip':
+      case 'violet':
+      case 'emerald':
       case 'clip_red':
       case 'clip_blue':
       case 'clip_black':
-      case 'clip_gold': {
+      case 'clip_gold':
+      case 'clip_violet':
+      case 'clip_emerald': {
         const ringColor =
           resolvedId === 'red' || resolvedId === 'clip_red'
             ? '#FF5559'
@@ -357,6 +475,10 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
             ? '#57DCE0'
             : resolvedId === 'black' || resolvedId === 'clip_black'
             ? '#525866'
+            : resolvedId === 'violet' || resolvedId === 'clip_violet'
+            ? '#A98BEF'
+            : resolvedId === 'emerald' || resolvedId === 'clip_emerald'
+            ? '#8CCF8A'
             : '#F5C84C';
         return (
           <>

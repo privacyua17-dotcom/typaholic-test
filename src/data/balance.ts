@@ -69,6 +69,9 @@ export const TANGKIS_COOLDOWN_MS = 5000;
 export const TANGKIS_PARRY_COOLDOWN_MS = 3500;
 
 export const SIGNATURE_JURUS_NAMES: Record<KeyboardCharacterId, Record<Language, string>> = {
+  classic_office_tkl: { id: 'BARISAN TOMBOL KANTOR', en: 'TKL OFFICE VOLLEY' },
+  laptop_chiclet_75: { id: 'SAYATAN CHICLET KILAT', en: 'CHICLET HYPER SLASH' },
+  vintage_full_104: { id: 'GELOMBANG NUMPAD 104', en: '104 NUMPAD SURGE' },
   gaming_65_oled: { id: 'LASER NEON TRIPLE', en: 'NEON TRIPLE LASER' },
   true_split_rgb: { id: 'TEMBAKAN SILANG SPLIT', en: 'CROSSFIRE SPLIT BEAM' },
   ergo_wave: { id: 'GELOMBANG SONIK ERGO', en: 'ERGO WAVE ARC' },
@@ -125,11 +128,13 @@ export const BOSS_CYCLE: BossBlindId[] = [
 export interface CharacterBalanceSpec {
   id: KeyboardCharacterId;
   hpMult: number;
+  sideHpMult: number;
   maxFlushes: number;
   shieldCapRatio: number;
   parryReflectRatio: number;
   jurusGainMult: number;
   serangDmgMult: number;
+  shortWordDmgMult: number;
   longWordMult: number;
   sideLaneMult: number;
   streak5Mult: number;
@@ -145,14 +150,91 @@ export const DEFAULT_SHIELD_CAP_RATIO = 0.5;
 export const DEFAULT_MAX_FLUSHES = 2;
 
 export const CHARACTER_BALANCE: Record<KeyboardCharacterId, CharacterBalanceSpec> = {
-  gaming_65_oled: {
-    id: 'gaming_65_oled',
-    hpMult: 0.9,
+  classic_office_tkl: {
+    id: 'classic_office_tkl',
+    hpMult: 1.0,
+    sideHpMult: 1.0,
     maxFlushes: 2,
     shieldCapRatio: 0.5,
     parryReflectRatio: 0.4,
     jurusGainMult: 1.0,
     serangDmgMult: 1.0,
+    shortWordDmgMult: 1.0,
+    longWordMult: 1.0,
+    sideLaneMult: 1.0,
+    streak5Mult: 1.0,
+    packetKillCash: 0,
+    startingCash: 6,
+    interestCap: 5,
+    pros: {
+      id: 'Standar Turnamen 100% · Tanpa penalti HP, Jurus, maupun Tameng',
+      en: '100% Pure Baseline · Zero tradeoffs on HP, Ultimate, or Shield cap',
+    },
+    cons: {
+      id: 'Tidak ada bonus pasif khusus — murni adu kecepatan & akurasi',
+      en: 'No special passive gimmick — pure typing speed & accuracy',
+    },
+  },
+  laptop_chiclet_75: {
+    id: 'laptop_chiclet_75',
+    hpMult: 0.92,
+    sideHpMult: 1.0,
+    maxFlushes: 2,
+    shieldCapRatio: 0.5,
+    parryReflectRatio: 0.4,
+    jurusGainMult: 1.0,
+    serangDmgMult: 1.0,
+    shortWordDmgMult: 1.12,
+    longWordMult: 1.0,
+    sideLaneMult: 1.0,
+    streak5Mult: 1.0,
+    packetKillCash: 0,
+    startingCash: 6,
+    interestCap: 5,
+    pros: {
+      id: 'Tombol Scissor Datar: +12% DMG untuk kata pendek 3–4 huruf',
+      en: 'Flat Scissor Keys: +12% DMG on snappy 3–4 letter short words',
+    },
+    cons: {
+      id: 'Bodi aluminium ultra-tipis: Max HP seluruh blok -8%',
+      en: 'Ultra-thin aluminum chassis: -8% Max HP across all blocks',
+    },
+  },
+  vintage_full_104: {
+    id: 'vintage_full_104',
+    hpMult: 1.0,
+    sideHpMult: 1.1,
+    maxFlushes: 2,
+    shieldCapRatio: 0.5,
+    parryReflectRatio: 0.4,
+    jurusGainMult: 0.9,
+    serangDmgMult: 1.0,
+    shortWordDmgMult: 1.0,
+    longWordMult: 1.0,
+    sideLaneMult: 1.0,
+    streak5Mult: 1.0,
+    packetKillCash: 0,
+    startingCash: 6,
+    interestCap: 5,
+    pros: {
+      id: 'Rangka Baja 104-Tombol + Numpad: +10% Max HP Blok Kiri & Kanan',
+      en: 'Full-Size 104 Steel Frame: +10% Max HP on Left & Right Blocks',
+    },
+    cons: {
+      id: 'Tata letak kantor berat: Pengisian Bar Jurus -10% lebih pelan',
+      en: 'Heavy full-size chassis: -10% slower Ultimate Bar charge rate',
+    },
+  },
+  gaming_65_oled: {
+    id: 'gaming_65_oled',
+    hpMult: 0.9,
+    sideHpMult: 1.0,
+    maxFlushes: 2,
+    shieldCapRatio: 0.5,
+    parryReflectRatio: 0.4,
+    jurusGainMult: 1.0,
+    serangDmgMult: 1.0,
+    shortWordDmgMult: 1.0,
     longWordMult: 1.0,
     sideLaneMult: 1.0,
     streak5Mult: 1.25,
@@ -171,11 +253,13 @@ export const CHARACTER_BALANCE: Record<KeyboardCharacterId, CharacterBalanceSpec
   true_split_rgb: {
     id: 'true_split_rgb',
     hpMult: 1.0,
+    sideHpMult: 1.0,
     maxFlushes: 2,
     shieldCapRatio: 0.35,
     parryReflectRatio: 0.4,
     jurusGainMult: 1.0,
     serangDmgMult: 1.0,
+    shortWordDmgMult: 1.0,
     longWordMult: 1.0,
     sideLaneMult: 1.18,
     streak5Mult: 1.0,
@@ -194,11 +278,13 @@ export const CHARACTER_BALANCE: Record<KeyboardCharacterId, CharacterBalanceSpec
   ergo_wave: {
     id: 'ergo_wave',
     hpMult: 1.0,
+    sideHpMult: 1.0,
     maxFlushes: 2,
     shieldCapRatio: 0.6,
     parryReflectRatio: 0.5,
     jurusGainMult: 1.0,
     serangDmgMult: 0.9,
+    shortWordDmgMult: 1.0,
     longWordMult: 1.0,
     sideLaneMult: 1.0,
     streak5Mult: 1.0,
@@ -217,11 +303,13 @@ export const CHARACTER_BALANCE: Record<KeyboardCharacterId, CharacterBalanceSpec
   maltron_3d: {
     id: 'maltron_3d',
     hpMult: 1.0,
+    sideHpMult: 1.0,
     maxFlushes: 1,
     shieldCapRatio: 0.5,
     parryReflectRatio: 0.4,
     jurusGainMult: JURUS_GAUGE.maltronMult,
     serangDmgMult: 1.0,
+    shortWordDmgMult: 1.0,
     longWordMult: 1.0,
     sideLaneMult: 1.0,
     streak5Mult: 1.0,
@@ -240,11 +328,13 @@ export const CHARACTER_BALANCE: Record<KeyboardCharacterId, CharacterBalanceSpec
   retro_typewriter_1985: {
     id: 'retro_typewriter_1985',
     hpMult: 1.0,
+    sideHpMult: 1.0,
     maxFlushes: 2,
     shieldCapRatio: 0.5,
     parryReflectRatio: 0.4,
     jurusGainMult: 0.9,
     serangDmgMult: 1.0,
+    shortWordDmgMult: 1.0,
     longWordMult: 1.0,
     sideLaneMult: 1.0,
     streak5Mult: 1.0,
@@ -263,11 +353,13 @@ export const CHARACTER_BALANCE: Record<KeyboardCharacterId, CharacterBalanceSpec
   antique_typewriter_1910: {
     id: 'antique_typewriter_1910',
     hpMult: 0.85,
+    sideHpMult: 1.0,
     maxFlushes: 2,
     shieldCapRatio: 0.5,
     parryReflectRatio: 0.4,
     jurusGainMult: 1.0,
     serangDmgMult: 1.0,
+    shortWordDmgMult: 1.0,
     longWordMult: 1.4,
     sideLaneMult: 1.0,
     streak5Mult: 1.0,
@@ -286,11 +378,13 @@ export const CHARACTER_BALANCE: Record<KeyboardCharacterId, CharacterBalanceSpec
   calc_2005: {
     id: 'calc_2005',
     hpMult: 1.0,
+    sideHpMult: 1.0,
     maxFlushes: 2,
     shieldCapRatio: 0.5,
     parryReflectRatio: 0.3,
     jurusGainMult: 1.0,
     serangDmgMult: 1.0,
+    shortWordDmgMult: 1.0,
     longWordMult: 1.0,
     sideLaneMult: 1.0,
     streak5Mult: 1.0,
@@ -310,5 +404,5 @@ export const CHARACTER_BALANCE: Record<KeyboardCharacterId, CharacterBalanceSpec
 
 export function getCharacterBalance(id?: KeyboardCharacterId): CharacterBalanceSpec {
   if (id && CHARACTER_BALANCE[id]) return CHARACTER_BALANCE[id];
-  return CHARACTER_BALANCE.gaming_65_oled;
+  return CHARACTER_BALANCE.classic_office_tkl;
 }

@@ -30,16 +30,17 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   level: 1,
   keebCoins: 50,
   rankPoints: DEFAULT_RANK_POINTS,
-  unlockedCharacters: ['gaming_65_oled'],
-  equippedCharacter: 'gaming_65_oled',
-  equippedSkinId: 'cyberpunk_neon',
+  unlockedCharacters: ['classic_office_tkl'],
+  equippedCharacter: 'classic_office_tkl',
+  equippedSkinId: 'office_matte_black',
   equippedSkinByCharacter: {
+    classic_office_tkl: 'office_matte_black',
     gaming_65_oled: 'cyberpunk_neon',
     retro_typewriter_1985: 'retro_beige',
   },
-  equippedBackgroundId: 'cutting_mat_senja',
-  unlockedSkins: ['cyberpunk_neon', 'retro_beige'],
-  unlockedBackgrounds: ['cutting_mat_senja'],
+  equippedBackgroundId: 'polos_hitam',
+  unlockedSkins: ['office_matte_black', 'office_classic_white'],
+  unlockedBackgrounds: ['polos_hitam', 'polos_putih_mint'],
   claimedCodes: [],
   discoveredItems: [],
   discoveredMerges: [],
@@ -69,6 +70,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   matchesPlayed: 0,
   ownerUserId: null,
   hasCompletedOnboarding: false,
+  dailyPracticeBonusDate: '',
   updatedAt: 0,
 };
 
@@ -105,6 +107,14 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
   const today = getTodayDateKey();
   const parsed = rawObj || {};
 
+  const hasLegacyProgress = Boolean(
+    (parsed.xp ?? 0) > 0 ||
+      (parsed.matchesPlayed ?? 0) > 0 ||
+      (parsed.level ?? 1) > 1 ||
+      parsed.hasCompletedOnboarding ||
+      parsed.equippedCharacter === 'gaming_65_oled'
+  );
+
   const filteredChars = uniqueStringArray(parsed.unlockedCharacters).filter((id) =>
     VALID_CHAR_IDS.has(id)
   ) as KeyboardCharacterId[];
@@ -112,8 +122,11 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     filteredChars.length > 0
       ? filteredChars
       : [...DEFAULT_PROFILE.unlockedCharacters];
-  if (!unlockedCharacters.includes('gaming_65_oled')) {
-    unlockedCharacters.unshift('gaming_65_oled');
+  if (!unlockedCharacters.includes('classic_office_tkl')) {
+    unlockedCharacters.unshift('classic_office_tkl');
+  }
+  if (hasLegacyProgress && !unlockedCharacters.includes('gaming_65_oled')) {
+    unlockedCharacters.push('gaming_65_oled');
   }
 
   const equippedCharacter: KeyboardCharacterId =
@@ -125,15 +138,21 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
   const filteredSkins = uniqueStringArray(parsed.unlockedSkins).filter((id) =>
     VALID_SKIN_IDS.has(id)
   ) as SkinId[];
+  const legacyStarterSkins: SkinId[] = hasLegacyProgress
+    ? ['cyberpunk_neon', 'retro_beige']
+    : [];
   const unlockedSkins: SkinId[] = Array.from(
-    new Set([...DEFAULT_PROFILE.unlockedSkins, ...filteredSkins])
+    new Set([...DEFAULT_PROFILE.unlockedSkins, ...legacyStarterSkins, ...filteredSkins])
   );
 
   const rawBackgrounds = uniqueStringArray(parsed.unlockedBackgrounds).map((bg) =>
     normalizeDeskmatId(bg)
   );
+  const legacyStarterBgs: ArenaBackgroundId[] = hasLegacyProgress
+    ? ['cutting_mat_senja']
+    : [];
   const unlockedBackgrounds: ArenaBackgroundId[] = Array.from(
-    new Set([...DEFAULT_PROFILE.unlockedBackgrounds, ...rawBackgrounds])
+    new Set([...DEFAULT_PROFILE.unlockedBackgrounds, ...legacyStarterBgs, ...rawBackgrounds])
   );
 
   const equippedCharObj =
@@ -215,6 +234,38 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
             typeof entry.id === 'string' &&
             typeof entry.playedAt === 'number'
         )
+        .map((entry) => ({
+          ...entry,
+          missedWords: Array.isArray(entry.missedWords)
+            ? entry.missedWords
+                .filter(
+                  (m) =>
+                    Boolean(m) &&
+                    typeof m.word === 'string' &&
+                    typeof m.typos === 'number' &&
+                    Number.isFinite(m.typos)
+                )
+                .slice(0, 12)
+            : undefined,
+          missedTargetChars:
+            entry.missedTargetChars && typeof entry.missedTargetChars === 'object'
+              ? entry.missedTargetChars
+              : undefined,
+          missedKeyPairs: Array.isArray(entry.missedKeyPairs)
+            ? entry.missedKeyPairs
+                .filter(
+                  (p) =>
+                    Boolean(p) &&
+                    typeof p.expected === 'string' &&
+                    typeof p.typed === 'string' &&
+                    typeof p.count === 'number'
+                )
+                .slice(0, 20)
+            : undefined,
+          buildSkillIds: Array.isArray(entry.buildSkillIds)
+            ? entry.buildSkillIds.filter((s): s is string => typeof s === 'string')
+            : undefined,
+        }))
         .slice(0, 20)
     : [];
 
@@ -272,6 +323,8 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     lang: parsed.lang === 'en' ? 'en' : 'id',
     layoutMode: 'horizontal',
     hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding),
+    dailyPracticeBonusDate:
+      typeof parsed.dailyPracticeBonusDate === 'string' ? parsed.dailyPracticeBonusDate : '',
     updatedAt: clampInt(parsed.updatedAt, 0),
   });
 }
@@ -582,6 +635,10 @@ export function mergePlayerProfiles(
     dailyBestDate: dailyBestStage > 0 || dailyBestWpm > 0 ? today : '',
     dailyBestStage,
     dailyBestWpm,
+    dailyPracticeBonusDate:
+      guest.dailyPracticeBonusDate === today || cloud.dailyPracticeBonusDate === today
+        ? today
+        : primary.dailyPracticeBonusDate || '',
     hasCompletedOnboarding: Boolean(
       guest.hasCompletedOnboarding || cloud.hasCompletedOnboarding
     ),

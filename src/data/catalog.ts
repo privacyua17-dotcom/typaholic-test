@@ -329,6 +329,110 @@ export const ARTISANS: ArtisanItem[] = [
       en: 'All attacks ×1.6 DMG, but Max HP -20%; if sold, rival gains +30 Shield next stage.',
     },
   },
+  {
+    id: 'gateron_speed_silver',
+    name: 'Switch Speed Silver',
+    category: 'SWITCH',
+    rarity: 'JARANG',
+    cost: 5,
+    badgeCode: 'SILV',
+    accentColor: '#57DCE0',
+    description: {
+      id: 'Kata selesai <= 1.2 detik mendapat ×1.30 DMG.',
+      en: 'Words finished <= 1.2s gain ×1.30 DMG.',
+    },
+  },
+  {
+    id: 'gasket_mount_poron',
+    name: 'Gasket Mount Poron',
+    category: 'MOD_PCB',
+    rarity: 'JARANG',
+    cost: 6,
+    badgeCode: 'GSKT',
+    accentColor: '#8CCF8A',
+    description: {
+      id: 'Saat Tameng > 0: +10% DMG semua tembakan & Tangkis Balik pantul +10% lebih kuat.',
+      en: 'While Shield > 0: +10% DMG on all shots & Counter-Parry reflects +10% harder.',
+    },
+  },
+  {
+    id: 'tactile_panda_raw',
+    name: 'Switch Panda Tactile',
+    category: 'SWITCH',
+    rarity: 'JARANG',
+    cost: 5,
+    badgeCode: 'PAND',
+    accentColor: '#FF9159',
+    description: {
+      id: 'Tiap Tangkis Balik sukses memberi +8 DMG permanen sepanjang match (bahan Holy Panda).',
+      en: 'Each Counter-Parry grants +8 permanent DMG for the match (Holy Panda ingredient).',
+    },
+  },
+  {
+    id: 'spring_67g',
+    name: 'Per Emas 67g',
+    category: 'AKSESORI',
+    rarity: 'BIASA',
+    cost: 4,
+    badgeCode: '67G',
+    accentColor: '#F5C84C',
+    description: {
+      id: 'Kata 6+ huruf mendapat +12 DMG dasar & 1.10x tembus Tameng.',
+      en: '6+ letter words gain +12 base DMG & 1.10x Shield break.',
+    },
+  },
+  {
+    id: 'cherry_mx_black',
+    name: 'Switch Cherry Hitam',
+    category: 'SWITCH',
+    rarity: 'JARANG',
+    cost: 5,
+    badgeCode: 'BLCK',
+    accentColor: '#94A3B8',
+    description: {
+      id: 'Kata tanpa typo +1.2 pengali DMG & 1.20x tembus Tameng (bahan Black Cherry Pie).',
+      en: 'Clean words gain +1.2 DMG mult & 1.20x Shield break (Black Cherry Pie ingredient).',
+    },
+  },
+  {
+    id: 'macro_pad_usb',
+    name: 'Macropad Tambahan',
+    category: 'AKSESORI',
+    rarity: 'LANGKA',
+    cost: 7,
+    badgeCode: 'MCRO',
+    accentColor: '#57DCE0',
+    description: {
+      id: 'Cooldown SERANG -0.5 detik & Bar Jurus terisi +20% lebih cepat.',
+      en: 'ATTACK cooldown -0.5s & Ultimate Bar charges +20% faster.',
+    },
+  },
+  {
+    id: 'artisan_koi',
+    name: 'Keycap Artisan Koi',
+    category: 'MOD_KEYCAP',
+    rarity: 'LANGKA',
+    cost: 8,
+    badgeCode: 'KOI',
+    accentColor: '#FF9159',
+    description: {
+      id: 'Keycap Emas atau kata Jalur Kanan memberi +$2 Dana & pulihkan +6 HP PCB Utama.',
+      en: 'Gold Keycaps or Right-lane words grant +$2 Cash & heal +6 Main PCB HP.',
+    },
+  },
+  {
+    id: 'stabilizer_krytox',
+    name: 'Stabilizer Krytox Tune',
+    category: 'MOD_PCB',
+    rarity: 'JARANG',
+    cost: 5,
+    badgeCode: 'STAB',
+    accentColor: '#8CCF8A',
+    description: {
+      id: 'Acak Kata [SPASI] memberi +15 Tameng instan & +1 jatah Acak Kata tiap fase.',
+      en: 'Word Shuffle [SPACE] grants +15 Shield instantly & +1 Shuffle charge per phase.',
+    },
+  },
 ];
 
 export const MERGE_RECIPES: MergeRecipe[] = [
@@ -427,6 +531,63 @@ export const MERGE_RECIPES: MergeRecipe[] = [
       },
     },
   },
+  {
+    id: 'holy_panda',
+    ingredientA: 'tactile_panda_raw',
+    ingredientB: 'poron_foam',
+    resultId: 'holy_panda',
+    result: {
+      id: 'holy_panda',
+      name: 'Holy Panda',
+      category: 'HYBRID',
+      rarity: 'HYBRID',
+      cost: 12,
+      badgeCode: 'HPND',
+      accentColor: '#FF9159',
+      description: {
+        id: '+2.5 pengali DMG, +15% Jurus, & tiap Tangkis Balik memberi +12 DMG permanen sepanjang match.',
+        en: '+2.5 DMG mult, +15% Ult charge, & each Counter-Parry grants +12 permanent DMG for the match.',
+      },
+    },
+  },
+  {
+    id: 'black_cherry_pie',
+    ingredientA: 'cherry_mx_black',
+    ingredientB: 'linear_red_card',
+    resultId: 'black_cherry_pie',
+    result: {
+      id: 'black_cherry_pie',
+      name: 'Black Cherry Pie',
+      category: 'HYBRID',
+      rarity: 'HYBRID',
+      cost: 13,
+      badgeCode: 'BCP',
+      accentColor: '#FF5559',
+      description: {
+        id: 'Kata 6+ huruf ×1.65 DMG (lainnya ×1.55) & semua serangan 1.35x tembus Tameng.',
+        en: '6+ letter words ×1.65 DMG (others ×1.55) & all attacks gain 1.35x Shield break.',
+      },
+    },
+  },
+  {
+    id: 'command_deck_overdrive',
+    ingredientA: 'macro_pad_usb',
+    ingredientB: 'pe_foam',
+    resultId: 'command_deck_overdrive',
+    result: {
+      id: 'command_deck_overdrive',
+      name: 'Command Deck Overdrive',
+      category: 'HYBRID',
+      rarity: 'HYBRID',
+      cost: 14,
+      badgeCode: 'CMD',
+      accentColor: '#57DCE0',
+      description: {
+        id: 'Cooldown SERANG -0.7 detik & Bar Jurus terisi +40% lebih cepat.',
+        en: 'ATTACK cooldown -0.7s & Ultimate Bar charges +40% faster.',
+      },
+    },
+  },
 ];
 
 export const FRANKEN_SWITCHES: ArtisanItem[] = MERGE_RECIPES.map((r) => r.result);
@@ -500,6 +661,28 @@ export const KEYCAP_ENHANCEMENTS: KeycapEnhancement[] = [
       en: '+6 base DMG per other active word on screen (packets + action cards).',
     },
   },
+  {
+    id: 'obsidian',
+    name: 'Keycap Obsidian',
+    cost: 4,
+    color: '#A98BEF',
+    shortTag: 'OBSD',
+    description: {
+      id: 'Kata 6+ huruf mendapat pengali ×1.5 DMG.',
+      en: '6+ letter words gain ×1.5 DMG multiplier.',
+    },
+  },
+  {
+    id: 'vampire',
+    name: 'Keycap Vampir',
+    cost: 4,
+    color: '#FF5559',
+    shortTag: 'VMPR',
+    description: {
+      id: 'Pulihkan +6 HP PCB Utama saat kata selesai tanpa typo.',
+      en: 'Heal +6 Main PCB HP when completed cleanly without typos.',
+    },
+  },
 ];
 
 export const ORING_CLIPS: ORingClip[] = [
@@ -547,7 +730,128 @@ export const ORING_CLIPS: ORingClip[] = [
       en: '+$1 Cash whenever this or another active clipped card completes.',
     },
   },
+  {
+    id: 'violet',
+    name: 'Klip O-Ring Ungu',
+    cost: 3,
+    color: '#A98BEF',
+    shortTag: 'UNGU',
+    description: {
+      id: 'Kata tanpa typo: +15% Jurus & kirim Tinta Buta ke lawan.',
+      en: 'Clean word: +15% Ultimate charge & sends Blind Spot ink to rival.',
+    },
+  },
+  {
+    id: 'emerald',
+    name: 'Klip O-Ring Zamrud',
+    cost: 4,
+    color: '#8CCF8A',
+    shortTag: 'ZMRD',
+    description: {
+      id: '+12 Tameng instan setiap kali kata selesai.',
+      en: '+12 Shield instantly whenever word completes.',
+    },
+  },
 ];
+
+export interface BuildArchetypeDef {
+  id: 'kilat' | 'benteng' | 'meriam' | 'ekonomi';
+  name: Record<Language, string>;
+  color: string;
+  summary: Record<Language, string>;
+  cardIds: string[];
+}
+
+export const BUILD_ARCHETYPES: BuildArchetypeDef[] = [
+  {
+    id: 'kilat',
+    name: { id: 'Build Kilat (Speed)', en: 'Speed Rush Build' },
+    color: '#57DCE0',
+    summary: {
+      id: 'Ledakkan DPS lewat kecepatan ketik, pengisian Jurus cepat, & cooldown SERANG singkat.',
+      en: 'Burst DPS with high WPM scaling, fast Ultimate charge, & rapid ATTACK cooldown.',
+    },
+    cardIds: [
+      'gateron_speed_silver',
+      'kopi_susu',
+      'gateron_oil_king',
+      'pe_foam',
+      'macro_pad_usb',
+      'command_deck_overdrive',
+      'creamy_butter_linear',
+      'krytox_205g0',
+    ],
+  },
+  {
+    id: 'benteng',
+    name: { id: 'Build Benteng & Pantul', en: 'Fortress & Parry Build' },
+    color: '#8CCF8A',
+    summary: {
+      id: 'Tumpuk Tameng tebal, maaf typo, & hukum serangan kritis dengan Tangkis Balik.',
+      en: 'Stack deep Shield, typo forgiveness, & punish incoming packets with Counter-Parries.',
+    },
+    cardIds: [
+      'poron_foam',
+      'gasket_mount_poron',
+      'holee_mod',
+      'stabilizer_krytox',
+      'tactile_panda_raw',
+      'holy_panda',
+      'tanker_brass_build',
+      'silent_clicky_hybrid',
+    ],
+  },
+  {
+    id: 'meriam',
+    name: { id: 'Build Meriam Panjang', en: 'Heavy Cannon Build' },
+    color: '#FF5559',
+    summary: {
+      id: 'Hancurkan Tameng lawan memakai kata 6–7+ huruf & daya tembus tinggi.',
+      en: 'Shatter rival Shield with 6–7+ letter power words & armor-piercing strikes.',
+    },
+    cardIds: [
+      'thock_master',
+      'spring_67g',
+      'cherry_mx_black',
+      'black_cherry_pie',
+      'double_shot_pbt',
+      'kabel_konslet',
+      'brass_plate',
+      'tempest_tape',
+    ],
+  },
+  {
+    id: 'ekonomi',
+    name: { id: 'Build Ekonomi & Kombo', en: 'Economy & Streak Build' },
+    color: '#F5C84C',
+    summary: {
+      id: 'Cetak Dana $ di tengah duel, jaga streak tanpa typo, & mendominasi lewat belanja Bengkel.',
+      en: 'Print mid-match Cash $, guard clean streaks, & snowball through Workshop upgrades.',
+    },
+    cardIds: [
+      'artisan_koi',
+      'lucky_cat',
+      'kucing_begadang',
+      'coiled_aviator',
+      'outemu_blue',
+      'linear_red_card',
+      'poppy_acoustic_board',
+      'solderan_konslet',
+    ],
+  },
+];
+
+export function getActiveBuildSynergies(
+  artisans: ArtisanItem[]
+): Array<BuildArchetypeDef & { count: number }> {
+  const owned = new Set(artisans.map((a) => a.id));
+  return BUILD_ARCHETYPES.map((arch) => ({
+    ...arch,
+    count: arch.cardIds.filter((id) => owned.has(id)).length,
+  }))
+    .filter((entry) => entry.count >= 2)
+    .sort((a, b) => b.count - a.count);
+}
 
 export const DISRUPTION_INFO: Record<
   DisruptionType,
@@ -637,6 +941,210 @@ export const BOSS_BLINDS: BossBlind[] = [
 ];
 
 export const KEYBOARD_SKINS: KeyboardSkin[] = [
+  // 0a. Classic Office TKL (3 plain no-RGB skins)
+  {
+    id: 'office_matte_black',
+    ownerCharacterId: 'classic_office_tkl',
+    characterId: 'classic_office_tkl',
+    name: 'Kantor Hitam Polos',
+    tagline: 'Office TKL Matte Black · Zero RGB',
+    cost: 0,
+    recommendedSwitch: 'tactile_brown',
+    caseBg: '#1C1E24',
+    caseBorder: '#121318',
+    plateBg: '#14161B',
+    alphaKeyBg: '#2B2E36',
+    alphaKeyText: '#F2F4F8',
+    modKeyBg: '#23262E',
+    modKeyText: '#C2C8D4',
+    accentKeyBg: '#3A3F4B',
+    accentKeyText: '#FFFFFF',
+    underglowColor: 'transparent',
+    deskmatAccent: '#57DCE0',
+    finisherColor: '#57DCE0',
+    vfx: { accentColor: '#57DCE0', trailStyle: 'spark' },
+  },
+  {
+    id: 'office_classic_white',
+    ownerCharacterId: 'classic_office_tkl',
+    characterId: 'classic_office_tkl',
+    name: 'Kantor Putih Klasik',
+    tagline: 'Office TKL Clean White · Zero RGB',
+    cost: 0,
+    recommendedSwitch: 'tactile_brown',
+    caseBg: '#ECEEEB',
+    caseBorder: '#181822',
+    plateBg: '#D4D7D2',
+    alphaKeyBg: '#FFFFFF',
+    alphaKeyText: '#1D2129',
+    modKeyBg: '#DFE2DD',
+    modKeyText: '#333945',
+    accentKeyBg: '#4A5262',
+    accentKeyText: '#FFFFFF',
+    underglowColor: 'transparent',
+    deskmatAccent: '#8CCF8A',
+    finisherColor: '#E2E8F0',
+    vfx: { accentColor: '#E2E8F0', trailStyle: 'spark' },
+  },
+  {
+    id: 'office_slate_cream',
+    ownerCharacterId: 'classic_office_tkl',
+    characterId: 'classic_office_tkl',
+    name: 'Abu Kantoran 90an',
+    tagline: 'Office TKL Warm 90s Gray · Zero RGB',
+    cost: 20,
+    recommendedSwitch: 'tactile_brown',
+    caseBg: '#D8D3C8',
+    caseBorder: '#181822',
+    plateBg: '#B8B2A6',
+    alphaKeyBg: '#F4F0E6',
+    alphaKeyText: '#22242B',
+    modKeyBg: '#A6A196',
+    modKeyText: '#1D2026',
+    accentKeyBg: '#3A537A',
+    accentKeyText: '#FFFFFF',
+    underglowColor: 'transparent',
+    deskmatAccent: '#F4EBDD',
+    finisherColor: '#57DCE0',
+    vfx: { accentColor: '#CBD5E1', trailStyle: 'spark' },
+  },
+
+  // 0b. Laptop Chiclet 75% (3 clean minimal skins)
+  {
+    id: 'chiclet_silver_white',
+    ownerCharacterId: 'laptop_chiclet_75',
+    characterId: 'laptop_chiclet_75',
+    name: 'Perak Putih Studio',
+    tagline: 'Laptop 75% Brushed Silver & Black Keys',
+    cost: 0,
+    recommendedSwitch: 'linear_red',
+    caseBg: '#D9DDE3',
+    caseBorder: '#69707D',
+    plateBg: '#BFC5CE',
+    alphaKeyBg: '#1F2229',
+    alphaKeyText: '#F8FAFC',
+    modKeyBg: '#2A2E38',
+    modKeyText: '#D5DCE6',
+    accentKeyBg: '#3D4452',
+    accentKeyText: '#FFFFFF',
+    underglowColor: '#CBD5E1',
+    deskmatAccent: '#E2E8F0',
+    finisherColor: '#E2E8F0',
+    vfx: { accentColor: '#E2E8F0', trailStyle: 'bolt' },
+  },
+  {
+    id: 'chiclet_space_gray',
+    ownerCharacterId: 'laptop_chiclet_75',
+    characterId: 'laptop_chiclet_75',
+    name: 'Space Gray Hitam',
+    tagline: 'Laptop 75% Matte Graphite Unibody',
+    cost: 20,
+    recommendedSwitch: 'linear_red',
+    caseBg: '#464B55',
+    caseBorder: '#181822',
+    plateBg: '#32363F',
+    alphaKeyBg: '#1B1E24',
+    alphaKeyText: '#EEF2F6',
+    modKeyBg: '#252830',
+    modKeyText: '#AEB8C7',
+    accentKeyBg: '#57DCE0',
+    accentKeyText: '#181822',
+    underglowColor: '#94A3B8',
+    deskmatAccent: '#94A3B8',
+    finisherColor: '#57DCE0',
+    vfx: { accentColor: '#94A3B8', trailStyle: 'bolt' },
+  },
+  {
+    id: 'chiclet_milk_white',
+    ownerCharacterId: 'laptop_chiclet_75',
+    characterId: 'laptop_chiclet_75',
+    name: 'Putih Susu Minimalis',
+    tagline: 'Laptop 75% Pure Milk White',
+    cost: 25,
+    recommendedSwitch: 'linear_red',
+    caseBg: '#F4F6F8',
+    caseBorder: '#8D96A5',
+    plateBg: '#E1E5EA',
+    alphaKeyBg: '#FFFFFF',
+    alphaKeyText: '#232730',
+    modKeyBg: '#EAEEF2',
+    modKeyText: '#434A57',
+    accentKeyBg: '#232730',
+    accentKeyText: '#FFFFFF',
+    underglowColor: '#E2E8F0',
+    deskmatAccent: '#F8FAFC',
+    finisherColor: '#F8FAFC',
+    vfx: { accentColor: '#F8FAFC', trailStyle: 'spark' },
+  },
+
+  // 0c. Vintage Full-Size 104 (3 classic full-size skins)
+  {
+    id: 'full_104_cream',
+    ownerCharacterId: 'vintage_full_104',
+    characterId: 'vintage_full_104',
+    name: 'Krem Klasik 1998',
+    tagline: 'Full 104-Key Classic Cream & Pebble',
+    cost: 0,
+    recommendedSwitch: 'clicky_blue',
+    caseBg: '#E3DDD0',
+    caseBorder: '#181822',
+    plateBg: '#C4BDB0',
+    alphaKeyBg: '#F7F3E9',
+    alphaKeyText: '#202229',
+    modKeyBg: '#B9B2A5',
+    modKeyText: '#181822',
+    accentKeyBg: '#3D7A5A',
+    accentKeyText: '#FFFFFF',
+    underglowColor: '#8CCF8A',
+    deskmatAccent: '#8CCF8A',
+    finisherColor: '#8CCF8A',
+    vfx: { accentColor: '#8CCF8A', trailStyle: 'spark' },
+  },
+  {
+    id: 'full_104_black',
+    ownerCharacterId: 'vintage_full_104',
+    characterId: 'vintage_full_104',
+    name: 'Hitam Polos 104',
+    tagline: 'Full 104-Key Plain Matte Black',
+    cost: 20,
+    recommendedSwitch: 'clicky_blue',
+    caseBg: '#1D1F26',
+    caseBorder: '#111217',
+    plateBg: '#15171C',
+    alphaKeyBg: '#2C3039',
+    alphaKeyText: '#F1F5F9',
+    modKeyBg: '#22252D',
+    modKeyText: '#BAC3D0',
+    accentKeyBg: '#475569',
+    accentKeyText: '#FFFFFF',
+    underglowColor: '#8CCF8A',
+    deskmatAccent: '#94A3B8',
+    finisherColor: '#8CCF8A',
+    vfx: { accentColor: '#8CCF8A', trailStyle: 'bolt' },
+  },
+  {
+    id: 'full_104_white',
+    ownerCharacterId: 'vintage_full_104',
+    characterId: 'vintage_full_104',
+    name: 'Putih Kantor 104',
+    tagline: 'Full 104-Key Crisp Office White',
+    cost: 25,
+    recommendedSwitch: 'clicky_blue',
+    caseBg: '#F1F3F5',
+    caseBorder: '#181822',
+    plateBg: '#D8DCE2',
+    alphaKeyBg: '#FFFFFF',
+    alphaKeyText: '#1C2026',
+    modKeyBg: '#E1E5EB',
+    modKeyText: '#323842',
+    accentKeyBg: '#1E293B',
+    accentKeyText: '#FFFFFF',
+    underglowColor: '#57DCE0',
+    deskmatAccent: '#E2E8F0',
+    finisherColor: '#57DCE0',
+    vfx: { accentColor: '#57DCE0', trailStyle: 'spark' },
+  },
+
   // 1. Gaming 65% OLED (3 exclusive skins)
   {
     id: 'cyberpunk_neon',
@@ -1106,10 +1614,94 @@ export const ARENA_BACKGROUNDS: ArenaBackground[] = DESKMATS;
 
 export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
-    id: 'gaming_65_oled',
-    name: 'Gaming 65% OLED',
+    id: 'classic_office_tkl',
+    name: 'Keyboard Kantor TKL Klasik',
     isStarter: true,
     cost: 0,
+    skinId: 'office_matte_black',
+    shape: 'office_tkl',
+    switchName: 'Standard Tactile',
+    switchFreqLabel: '100Hz',
+    switchProfile: 'tactile_brown',
+    traitTitle: {
+      id: 'Standar Turnamen 100%',
+      en: '100% Tournament Baseline',
+    },
+    traitDesc: {
+      id: 'Keyboard TKL polos tanpa lampu RGB; 100% stat standar tanpa penalti HP, Jurus, maupun Tameng.',
+      en: 'Clean RGB-free TKL office board; 100% baseline stats with zero HP, Ult, or Shield penalties.',
+    },
+    pros: CHARACTER_BALANCE.classic_office_tkl.pros,
+    cons: CHARACTER_BALANCE.classic_office_tkl.cons,
+    shotStyle: {
+      id: 'Proyektil keycap presisi',
+      en: 'Crisp keycap projectiles',
+    },
+    shieldName: {
+      id: 'Standard ABS Cover',
+      en: 'Standard ABS Cover',
+    },
+  },
+  {
+    id: 'laptop_chiclet_75',
+    name: 'Keyboard Laptop Tipis 75%',
+    cost: 25,
+    skinId: 'chiclet_silver_white',
+    shape: 'laptop_chiclet',
+    switchName: 'Scissor Chiclet',
+    switchFreqLabel: '85Hz',
+    switchProfile: 'linear_red',
+    traitTitle: {
+      id: 'Ketik Cepat Scissor',
+      en: 'Snappy Scissor Travel',
+    },
+    traitDesc: {
+      id: 'Tombol datar ultra-responsif: +12% DMG untuk kata pendek 3–4 huruf. (-8% Max HP)',
+      en: 'Low-travel flat keys: +12% DMG on 3–4 letter short words. (-8% Max HP)',
+    },
+    pros: CHARACTER_BALANCE.laptop_chiclet_75.pros,
+    cons: CHARACTER_BALANCE.laptop_chiclet_75.cons,
+    shotStyle: {
+      id: 'Bilah chiclet tipis cepat',
+      en: 'Sleek chiclet blades',
+    },
+    shieldName: {
+      id: 'Aluminum Unibody Shield',
+      en: 'Aluminum Unibody Shield',
+    },
+  },
+  {
+    id: 'vintage_full_104',
+    name: 'Keyboard Jadul Full-Size 104',
+    cost: 35,
+    skinId: 'full_104_cream',
+    shape: 'full_104',
+    switchName: 'Classic Clicky 104',
+    switchFreqLabel: '165Hz',
+    switchProfile: 'clicky_blue',
+    traitTitle: {
+      id: 'Rangka Baja 104-Tombol',
+      en: '104-Key Steel Frame',
+    },
+    traitDesc: {
+      id: 'Bodi kantor penuh dengan Numpad: +10% Max HP Blok Kiri & Kanan. (-10% kecepatan isi Jurus)',
+      en: 'Full-size chassis with Numpad: +10% Max HP on Left & Right Blocks. (-10% Ult fill rate)',
+    },
+    pros: CHARACTER_BALANCE.vintage_full_104.pros,
+    cons: CHARACTER_BALANCE.vintage_full_104.cons,
+    shotStyle: {
+      id: 'Blok Numpad solid',
+      en: 'Solid Numpad blocks',
+    },
+    shieldName: {
+      id: 'Steel Backplate Shield',
+      en: 'Steel Backplate Shield',
+    },
+  },
+  {
+    id: 'gaming_65_oled',
+    name: 'Gaming 65% OLED',
+    cost: 35,
     skinId: 'cyberpunk_neon',
     shape: 'oled_65',
     switchName: 'Creamy Linear',
@@ -1393,7 +1985,8 @@ export function playerBlockHps(
   baseHpMod: number,
   hasKonslet: boolean,
   maxHpBonusPct = 0,
-  is2v2 = false
+  is2v2 = false,
+  sideHpMod = 1.0
 ): { leftMax: number; mainMax: number; rightMax: number } {
   const s = Math.max(1, stage);
   const mult =
@@ -1403,7 +1996,7 @@ export function playerBlockHps(
     (1 + maxHpBonusPct);
   const baseSide = is2v2 ? PLAYER_HP_BASE.side2v2 : PLAYER_HP_BASE.side1v1;
   const baseMain = is2v2 ? PLAYER_HP_BASE.main2v2 : PLAYER_HP_BASE.main1v1;
-  const side = Math.max(40, Math.round(baseSide * mult));
+  const side = Math.max(40, Math.round(baseSide * mult * sideHpMod));
   const main = Math.max(80, Math.round(baseMain * mult));
   return { leftMax: side, mainMax: main, rightMax: side };
 }

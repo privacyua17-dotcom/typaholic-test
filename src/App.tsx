@@ -35,11 +35,13 @@ import { FaceOffLoading } from './components/FaceOffLoading';
 import { InteractiveTutorial } from './components/InteractiveTutorial';
 import { LanLobby } from './components/LanLobby';
 import { MainMenu } from './components/MainMenu';
+import { MatchHistoryPage } from './components/MatchHistoryPage';
 import { MatchResult } from './components/MatchResult';
 import { MatchmakingLoading } from './components/MatchmakingLoading';
 import { PlaySetup } from './components/PlaySetup';
 import { ProfileScreen } from './components/ProfileScreen';
 import { SettingsScreen } from './components/SettingsScreen';
+import { PracticeSeed, TypingPracticeScreen } from './components/TypingPracticeScreen';
 import { WelcomeOnboarding } from './components/WelcomeOnboarding';
 import {
   applyMatchToDailyMissions,
@@ -96,7 +98,7 @@ export default function App() {
   const [lang, setLang] = useState<Language>(() => profile.lang ?? 'id');
   const [skinId, setSkinId] = useState<SkinId>(profile.equippedSkinId || initialChar.skinId);
   const [backgroundId, setBackgroundId] = useState<ArenaBackgroundId>(
-    profile.equippedBackgroundId || 'cutting_mat_senja'
+    profile.equippedBackgroundId || 'polos_hitam'
   );
   const [switchProfile, setSwitchProfile] = useState<SwitchSoundProfile>(
     initialChar.switchProfile
@@ -130,6 +132,7 @@ export default function App() {
   const [dailyRunActive, setDailyRunActive] = useState(false);
   const [activeDailySeed, setActiveDailySeed] = useState<string | null>(null);
   const [matchStats, setMatchStats] = useState<MatchStats | null>(null);
+  const [practiceSeed, setPracticeSeed] = useState<PracticeSeed | null>(null);
   const [rankedReturnState, setRankedReturnState] = useState<
     'STATE_MENU' | 'STATE_SOLO_SETUP'
   >('STATE_MENU');
@@ -193,7 +196,7 @@ export default function App() {
       KEYBOARD_CHARACTERS[0];
     setLang(normalized.lang ?? 'id');
     setSkinId(normalized.equippedSkinId || nextChar.skinId);
-    setBackgroundId(normalized.equippedBackgroundId || 'cutting_mat_senja');
+    setBackgroundId(normalized.equippedBackgroundId || 'polos_hitam');
     setSwitchProfile(nextChar.switchProfile);
   }, []);
 
@@ -591,7 +594,25 @@ export default function App() {
       history: RoundSummary[],
       wonMatch: boolean,
       contractsTaken?: SoloContractId[],
-      opts?: { abandonedEarly?: boolean }
+      opts?: {
+        abandonedEarly?: boolean;
+        opponentName?: string;
+        opponentCharacterId?: KeyboardCharacterId;
+        opponentSkinId?: SkinId;
+        opponentRp?: number;
+        partnerName?: string;
+        playerCharacterId?: KeyboardCharacterId;
+        playerSkinId?: SkinId;
+        buildSkillIds?: string[];
+        jurusUsed?: number;
+        wordsCompleted?: number;
+        cleanWordsCompleted?: number;
+        durationSec?: number;
+        endReason?: string;
+        missedWords?: Array<{ word: string; typos: number }>;
+        missedTargetChars?: Record<string, number>;
+        missedKeyPairs?: Array<{ expected: string; typed: string; count: number }>;
+      }
     ) => {
       const abandonedEarly = Boolean(opts?.abandonedEarly) && !wonMatch;
       const roundsWon = history.filter((r) => r.won).length;
@@ -607,10 +628,13 @@ export default function App() {
           : 100;
       const biggestHit = Math.max(0, ...history.map((r) => r.biggestHit));
       const totalParries = history.reduce((sum, r) => sum + r.parries, 0);
-      const cleanWordsCompleted = history.reduce(
-        (sum, r) => sum + (r.cleanWordsCompleted || 0),
-        0
-      );
+      const wordsCompleted =
+        opts?.wordsCompleted ?? history.reduce((sum, r) => sum + r.wordsCompleted, 0);
+      const cleanWordsCompleted =
+        opts?.cleanWordsCompleted ??
+        history.reduce((sum, r) => sum + (r.cleanWordsCompleted || 0), 0);
+      const jurusUsed =
+        opts?.jurusUsed ?? history.reduce((sum, r) => sum + (r.jurusUsed || 0), 0);
       const mergesDone = history.reduce((sum, r) => sum + (r.mergesDone || 0), 0);
 
       // Permanent progression rewards gated on minimum effort (no rewards on <20s/<5w/<150 DMG instant quit)
@@ -659,6 +683,14 @@ export default function App() {
         rankBonusReason: rankedOutcome ? rankedOutcome.bonusReason : undefined,
         rankedOpponentName: mode === 'ranked_1v1' ? rankedOpponent?.name : undefined,
         rankedOpponentRp: mode === 'ranked_1v1' ? rankedOpponent?.rp : undefined,
+        opponentName: opts?.opponentName,
+        opponentCharacterId: opts?.opponentCharacterId,
+        opponentSkinId: opts?.opponentSkinId,
+        buildSkillIds: opts?.buildSkillIds,
+        durationSec: opts?.durationSec,
+        missedWords: opts?.missedWords,
+        missedTargetChars: opts?.missedTargetChars,
+        missedKeyPairs: opts?.missedKeyPairs,
         roundHistory: history,
       };
 
@@ -689,6 +721,28 @@ export default function App() {
         roundsWon,
         isDailyRun: Boolean(activeDailySeed),
         dailySeed: activeDailySeed || undefined,
+        opponentName: opts?.opponentName ?? (mode === 'ranked_1v1' ? rankedOpponent?.name : undefined),
+        opponentCharacterId: opts?.opponentCharacterId,
+        opponentSkinId: opts?.opponentSkinId,
+        opponentRp: opts?.opponentRp ?? (mode === 'ranked_1v1' ? rankedOpponent?.rp : undefined),
+        partnerName: opts?.partnerName,
+        playerCharacterId: opts?.playerCharacterId ?? profile.equippedCharacter,
+        playerSkinId: opts?.playerSkinId ?? skinId,
+        buildSkillIds: opts?.buildSkillIds,
+        biggestHit,
+        totalParries,
+        jurusUsed,
+        wordsCompleted,
+        cleanWordsCompleted,
+        durationSec: opts?.durationSec,
+        endReason: opts?.endReason,
+        rankBefore: rankedOutcome ? prevRp : undefined,
+        rankAfter: rankedOutcome ? rankedOutcome.nextRp : undefined,
+        rankDelta: rankedOutcome ? rankedOutcome.delta : undefined,
+        roundDetails: history,
+        missedWords: opts?.missedWords,
+        missedTargetChars: opts?.missedTargetChars,
+        missedKeyPairs: opts?.missedKeyPairs,
       };
 
       updateProfile((prev) => {
@@ -757,6 +811,7 @@ export default function App() {
       profile,
       rankedOpponent,
       runDiscoveredItems,
+      skinId,
       totalRounds,
       updateProfile,
     ]
@@ -964,7 +1019,59 @@ export default function App() {
             if (!cloudSession) return false;
             return upsertCloudProfile(cloudSession.userId, profileRef.current);
           }}
+          onOpenHistory={() => setGameState('STATE_MATCH_HISTORY')}
           onBack={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_MATCH_HISTORY') {
+    return (
+      <>
+        <MatchHistoryPage
+          lang={lang}
+          profile={profile}
+          backgroundId={backgroundId}
+          onPracticeWeakness={(seed) => {
+            setPracticeSeed(seed);
+            setGameState('STATE_TYPING_PRACTICE');
+          }}
+          onBack={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_TYPING_PRACTICE') {
+    return (
+      <>
+        <TypingPracticeScreen
+          lang={lang}
+          profile={profile}
+          skin={activeSkin}
+          backgroundId={backgroundId}
+          initialSeed={practiceSeed}
+          onCompleteSession={(rewardDailyCoins) => {
+            if (rewardDailyCoins) {
+              const today = getTodayDateKey();
+              updateProfile((prev) => {
+                if (prev.dailyPracticeBonusDate === today) return prev;
+                return {
+                  ...prev,
+                  keebCoins: prev.keebCoins + 10,
+                  dailyPracticeBonusDate: today,
+                };
+              });
+              setCloudSyncTick((t) => t + 1);
+            }
+          }}
+          onBack={() => {
+            setPracticeSeed(null);
+            setGameState('STATE_MENU');
+          }}
         />
         {renderGlobalOverlays()}
       </>
@@ -1270,6 +1377,7 @@ export default function App() {
             setCollectionTab('characters');
             setGameState('STATE_COLLECTION');
           }}
+          onOpenHistory={() => setGameState('STATE_MATCH_HISTORY')}
           onPlayAgain={() =>
             mode === 'lan_duel' || mode === 'lan_2v2'
               ? setGameState('STATE_LAN_LOBBY')
@@ -1322,6 +1430,15 @@ export default function App() {
         onOpenTutorial={() => {
           soundEngine.unlock();
           setGameState('STATE_TUTORIAL');
+        }}
+        onOpenHistory={() => {
+          soundEngine.unlock();
+          setGameState('STATE_MATCH_HISTORY');
+        }}
+        onOpenTypingPractice={() => {
+          soundEngine.unlock();
+          setPracticeSeed(null);
+          setGameState('STATE_TYPING_PRACTICE');
         }}
         onOpenCompendium={() => {
           soundEngine.unlock();

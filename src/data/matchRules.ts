@@ -105,8 +105,18 @@ export function getCharacterHpMult(
   allowCharPassives = true
 ): number {
   if (!allowCharPassives) return 1.0;
+  if (characterId === 'laptop_chiclet_75') return 0.92;
   if (characterId === 'gaming_65_oled') return 0.9;
   if (characterId === 'antique_typewriter_1910') return 0.85;
+  return 1.0;
+}
+
+export function getCharacterSideHpMult(
+  characterId?: string,
+  allowCharPassives = true
+): number {
+  if (!allowCharPassives) return 1.0;
+  if (characterId === 'vintage_full_104') return 1.1;
   return 1.0;
 }
 
@@ -121,9 +131,14 @@ export function computeLanTeamBlocks(
     charIds.length > 0
       ? charIds.map((id) => getCharacterHpMult(id, settings.allowCharPassives))
       : [1.0];
+  const sideMults =
+    charIds.length > 0
+      ? charIds.map((id) => getCharacterSideHpMult(id, settings.allowCharPassives))
+      : [1.0];
   const avgCharMult = mults.reduce((sum, m) => sum + m, 0) / mults.length;
+  const avgSideMult = sideMults.reduce((sum, m) => sum + m, 0) / sideMults.length;
   const totalScale = avgCharMult * (settings.hpScalePct / 100);
-  const side = Math.max(25, Math.round(baseSide * totalScale));
+  const side = Math.max(25, Math.round(baseSide * totalScale * avgSideMult));
   const main = Math.max(40, Math.round(baseMain * totalScale));
   return {
     left: side,

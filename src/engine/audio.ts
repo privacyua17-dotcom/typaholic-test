@@ -1086,6 +1086,62 @@ class SoundEngine {
     const sfx = this.sfxVolume;
     const now = ctx.currentTime;
 
+    if (shape === 'office_tkl') {
+      // Crisp 4-note mechanical tactile cadence + firm punchy bottom-out
+      [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+        const t0 = now + idx * 0.048;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.14 * sfx, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t0);
+        osc.stop(t0 + 0.15);
+      });
+      return;
+    }
+
+    if (shape === 'laptop_chiclet') {
+      // Snappy triple scissor whoosh + airy high chime
+      [680, 960, 1360].forEach((freq, idx) => {
+        const t0 = now + idx * 0.04;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, t0 + 0.14);
+        g.gain.setValueAtTime(0.13 * sfx, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t0);
+        osc.stop(t0 + 0.19);
+      });
+      return;
+    }
+
+    if (shape === 'full_104') {
+      // Heavy steel-backplate clicky surge + resonant Numpad thump
+      [260, 390, 520].forEach((freq, idx) => {
+        const t0 = now + idx * 0.055;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t0 + 0.16);
+        g.gain.setValueAtTime(0.11 * sfx, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t0);
+        osc.stop(t0 + 0.2);
+      });
+      return;
+    }
+
     if (shape === 'oled_65' || shape === 'true_split') {
       // Sweeping twin-laser beam charge + electric burst
       [340, 510].forEach((startHz, idx) => {

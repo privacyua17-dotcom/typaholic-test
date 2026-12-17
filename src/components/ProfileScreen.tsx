@@ -72,6 +72,7 @@ interface ProfileScreenProps {
     mergedProfile?: PlayerProfile
   ) => void;
   onManualCloudSync: () => Promise<boolean>;
+  onOpenHistory?: () => void;
   onBack: () => void;
 }
 
@@ -94,6 +95,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onRestoreProfile,
   onCloudSessionChange,
   onManualCloudSync,
+  onOpenHistory,
   onBack,
 }) => {
   const [nameDraft, setNameDraft] = useState(profile.username || 'Montir Keeb');
@@ -782,7 +784,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <WpmSparkline entries={matchHistory} lang={lang} height={58} />
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between font-pixel text-[10px] text-[#57DCE0]">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-pixel text-[10px] text-[#57DCE0]">
                   <span className="inline-flex items-center gap-1.5">
                     <History className="w-3.5 h-3.5" />
                     <span>
@@ -791,6 +793,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         : `RECENT MATCH HISTORY (${matchHistory.length}/20)`}
                     </span>
                   </span>
+                  {onOpenHistory && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playKeystroke(2);
+                        onOpenHistory();
+                      }}
+                      className="rounded-lg border border-[#57DCE0]/60 bg-[#152933] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#57DCE0] hover:bg-[#57DCE0] hover:text-[#181822] cursor-pointer"
+                    >
+                      {lang === 'id' ? 'Evaluasi Ketikan & Detail →' : 'Typing Reflection & Details →'}
+                    </button>
+                  )}
                 </div>
 
                 {matchHistory.length === 0 ? (

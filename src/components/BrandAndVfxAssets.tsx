@@ -155,6 +155,39 @@ export const ProjectilePixelArt: React.FC<{
       </span>
     );
   }
+  if (shape === 'classic_office_tkl' || shape === 'office_tkl') {
+    return (
+      <span className={wrapClass} aria-hidden="true">
+        <svg width="24" height="18" viewBox="0 0 14 10" shapeRendering="crispEdges">
+          <rect x="2" y="2" width="10" height="7" fill="#181822" />
+          <rect x="3" y="3" width="8" height="5" fill={color || '#E2E8F0'} />
+          <rect x="4" y="4" width="6" height="3" fill="#FFFFFF" fillOpacity="0.45" />
+        </svg>
+      </span>
+    );
+  }
+  if (shape === 'laptop_chiclet_75' || shape === 'laptop_chiclet') {
+    return (
+      <span className={wrapClass} aria-hidden="true">
+        <svg width="28" height="16" viewBox="0 0 16 9" shapeRendering="crispEdges">
+          <rect x="1" y="3" width="13" height="3" fill="#181822" />
+          <rect x="2" y="4" width="11" height="1" fill="#E2E8F0" />
+          <rect x="10" y="2" width="4" height="5" fill={color || '#57DCE0'} />
+        </svg>
+      </span>
+    );
+  }
+  if (shape === 'vintage_full_104' || shape === 'full_104') {
+    return (
+      <span className={wrapClass} aria-hidden="true">
+        <svg width="26" height="18" viewBox="0 0 14 10" shapeRendering="crispEdges">
+          <rect x="1" y="1" width="12" height="8" fill="#181822" />
+          <rect x="2" y="2" width="10" height="6" fill="#E3DDD0" />
+          <rect x="4" y="3" width="6" height="4" fill={color || '#8CCF8A'} />
+        </svg>
+      </span>
+    );
+  }
   // Gaming 65 OLED, Ergo Wave, True Split -> Peluru Laser/Panah Pixel
   return (
     <span className={wrapClass} aria-hidden="true">

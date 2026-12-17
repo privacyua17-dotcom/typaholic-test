@@ -36,7 +36,12 @@ import {
 import { CatPawSprite } from '../BrandAndVfxAssets';
 import { SkillCardArt } from '../SkillCardArt';
 import { InspectableSkill } from '../SkillMergePopover';
-import { ActionCardSlot, ManualActionFocus } from './arenaTypes';
+import {
+  ActionCardSlot,
+  ComboShatterEvent,
+  DamageBreakdownToast,
+  ManualActionFocus,
+} from './arenaTypes';
 
 function getArtisanEffectTag(id: string, lang: Language): string {
   switch (id) {
@@ -113,6 +118,10 @@ interface BottomActionDockProps {
   activeArtisans: ArtisanItem[];
   flushesLeft: number;
   popTargetId: string | null;
+  cleanStreak?: number;
+  comboShatter?: ComboShatterEvent | null;
+  cleanSweepCallout?: string | null;
+  damageBreakdown?: DamageBreakdownToast | null;
   isLan?: boolean;
   emotesMuted?: boolean;
   emoteCooldownMs?: number;
@@ -166,6 +175,10 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
   activeArtisans,
   flushesLeft,
   popTargetId,
+  cleanStreak = 0,
+  comboShatter = null,
+  cleanSweepCallout = null,
+  damageBreakdown = null,
   isLan = false,
   emotesMuted = false,
   emoteCooldownMs = 0,
@@ -252,9 +265,10 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           : 'p-2 sm:p-2.5 space-y-1.5'
       }`}
     >
-      {/* Top Row: 4-Slot Skill Cards with Effect Tags + Mobile KB toggle + Disruptions + LAN Emotes + [SPACE] Reroll */}
-      <div className="min-h-[42px] md:h-[42px] flex flex-wrap md:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap md:flex-nowrap min-w-0">
+      {/* Aligned 1-Row Top Bar: [Left Skill Slots] · [Center Live Typing Spotlight + Combo/Hit Readout] · [Right Reroll/Controls] */}
+      <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
+        {/* LEFT: Skill Slots (desktop) + Mobile KB / Disruptions */}
+        <div className="flex items-center gap-1.5 min-w-0 shrink-0">
           {onFocusMobileKeyboard && (
             <button
               type="button"
@@ -288,8 +302,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           )}
 
           {/* 4-Slot Active Skill Cards HUD with readable effect tags + clickable [i] Merge Inspector */}
-          <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-[#343B52] bg-[#131622] px-2 py-1">
-            <span className="font-pixel text-[8px] text-[#F4EBDD]/55 mr-0.5">
+          <div className="hidden md:flex items-center gap-1 rounded-xl border border-[#343B52] bg-[#131622] px-1.5 py-1">
+            <span className="font-pixel text-[8px] text-[#F4EBDD]/55 mr-0.5 tabular-nums">
               {activeArtisans.length}/{MAX_SKILL_SLOTS}
             </span>
             {Array.from({ length: MAX_SKILL_SLOTS }).map((_, idx) => {
@@ -314,23 +328,23 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   title={`${art.name}: ${art.description[lang]} (${
                     lang === 'id' ? 'Klik untuk info [i] Gabungan' : 'Click for [i] Merge Info'
                   })`}
-                  className="relative flex flex-col items-center rounded border border-[#181822] bg-[#242432] px-1 pt-0.5 pb-0.5 hover:border-[#57DCE0] cursor-pointer min-w-[42px]"
+                  className="relative flex flex-col items-center rounded border border-[#181822] bg-[#242432] px-1 pt-0.5 pb-0.5 hover:border-[#57DCE0] cursor-pointer min-w-[38px]"
                 >
-                  <SkillCardArt id={art.id} size={20} />
+                  <SkillCardArt id={art.id} size={18} />
                   <span
-                    className="mt-0.5 font-mono-keeb text-[7.5px] font-extrabold leading-none tracking-tight whitespace-nowrap"
+                    className="mt-0.5 font-mono-keeb text-[7px] font-extrabold leading-none tracking-tight whitespace-nowrap"
                     style={{ color: art.accentColor }}
                   >
                     {getArtisanEffectTag(art.id, lang)}
                   </span>
-                  <span className="absolute -top-1 -right-1 inline-flex h-3 w-3 items-center justify-center rounded-full bg-[#57DCE0] text-[#181822]">
-                    <Info className="w-2 h-2" />
+                  <span className="absolute -top-1 -right-1 inline-flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#57DCE0] text-[#181822]">
+                    <Info className="w-1.5 h-1.5" />
                   </span>
                 </button>
               ) : (
                 <div
                   key={`empty_${idx}`}
-                  className="w-[42px] h-[32px] rounded border border-dashed border-[#343B52] bg-[#181B26] flex items-center justify-center font-pixel text-[7px] text-[#F4EBDD]/20"
+                  className="w-[38px] h-[30px] rounded border border-dashed border-[#343B52] bg-[#181B26] flex items-center justify-center font-pixel text-[7px] text-[#F4EBDD]/20"
                 >
                   —
                 </div>
@@ -339,7 +353,136 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap md:flex-nowrap ml-auto">
+        {/* CENTER: Aligned Prominent Live Typing Spotlight + Target Lock + Combo/Simplified Hit Readout */}
+        <div
+          onClick={() => {
+            if (isTouchDevice && onFocusMobileKeyboard) {
+              handleToggleMobileKeyboard();
+            }
+          }}
+          {...preventBlurProps}
+          className={`order-last lg:order-none w-full lg:w-auto lg:flex-1 min-w-0 flex items-center justify-between gap-2 rounded-xl border-2 bg-[#0E111B] px-2.5 ${
+            isVirtualKeyboardOpen ? 'h-[36px]' : 'h-[40px] sm:h-[42px]'
+          } transition-colors overflow-hidden ${
+            typoBorderActive
+              ? 'border-[#FF5559] shadow-[0_0_14px_rgba(255,85,89,0.35)]'
+              : typedBuffer || manualFocus
+              ? 'border-[#57DCE0] shadow-[0_0_14px_rgba(87,220,224,0.22)]'
+              : 'border-[#323A52]'
+          } ${isTouchDevice && onFocusMobileKeyboard ? 'cursor-pointer' : ''}`}
+        >
+          {/* Left side of typing box: Prompt + Typed Letters + Brief Red Ghost Typo Tag */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="font-mono-keeb text-base sm:text-xl font-extrabold text-[#F5C84C] shrink-0">
+              &gt;
+            </span>
+            <span
+              className={`font-mono-keeb font-extrabold tracking-widest truncate ${
+                typedBuffer
+                  ? 'text-base sm:text-xl text-[#57DCE0]'
+                  : 'text-xs sm:text-sm text-[#F4EBDD]/40'
+              }`}
+            >
+              {typedBuffer
+                ? `${typedBuffer.split('').join(' ')} _`
+                : isTouchDevice
+                ? lang === 'id'
+                  ? 'KETIK ATAU KETUK KATA...'
+                  : 'TAP KEYBOARD TO TYPE...'
+                : lang === 'id'
+                ? 'KETIK KATA SASARAN...'
+                : 'TYPE TARGET WORD...'}
+            </span>
+            {lastTypoChar && (
+              <span
+                aria-live="polite"
+                className="inline-flex items-center gap-0.5 rounded-md border border-[#FF5559] bg-[#4A1821] px-1.5 py-0.5 font-mono-keeb text-xs font-extrabold text-[#FF5559] shrink-0 animate-pulse"
+              >
+                × {lastTypoChar}
+              </span>
+            )}
+          </div>
+
+          {/* Right side of typing box: Simplified Hit Toast, Combo Counter, Target Lock Pill, [⌫] Clear */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {cleanSweepCallout && (
+              <span className="rounded-md border border-[#181822] bg-[#F5C84C] px-2 py-0.5 font-pixel text-[9px] text-[#181822] whitespace-nowrap animate-pulse">
+                ⚡ {cleanSweepCallout}
+              </span>
+            )}
+
+            {damageBreakdown && (
+              <span
+                key={damageBreakdown.id}
+                className="hidden sm:inline-flex items-center gap-1 rounded-md border border-[#181822] bg-[#151B2B] px-2 py-0.5 font-mono-keeb text-[11px] font-extrabold whitespace-nowrap"
+                style={{ borderColor: damageBreakdown.color }}
+              >
+                <span className="text-white">{damageBreakdown.word}:</span>
+                <span style={{ color: damageBreakdown.color }}>
+                  {damageBreakdown.finalDamage} DMG
+                </span>
+                {damageBreakdown.sourceTag && (
+                  <span className="text-[#F5C84C]">· {damageBreakdown.sourceTag}</span>
+                )}
+              </span>
+            )}
+
+            {comboShatter ? (
+              <span
+                key={comboShatter.id}
+                className="rounded-md border border-[#FF5559] bg-[#2B1822] px-1.5 py-0.5 font-pixel text-[9px] text-[#FF5559] whitespace-nowrap"
+              >
+                {comboShatter.count}× {arenaText.comboBroken}
+              </span>
+            ) : (
+              cleanStreak >= 2 && (
+                <span
+                  className={`rounded-md border px-1.5 py-0.5 font-pixel text-[9px] tabular-nums whitespace-nowrap ${
+                    cleanStreak >= 10
+                      ? 'border-[#F5C84C] bg-[#3B2E12] text-[#F5C84C]'
+                      : cleanStreak >= 6
+                      ? 'border-[#FF9159] bg-[#382115] text-[#FF9159]'
+                      : 'border-[#57DCE0]/60 bg-[#122936] text-[#57DCE0]'
+                  }`}
+                >
+                  ×{cleanStreak} {arenaText.comboWord}
+                </span>
+              )
+            )}
+
+            {targetLockLabel && (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#57DCE0]/65 bg-[#122936] px-2 py-0.5 font-mono-keeb text-[10px] sm:text-xs font-extrabold text-[#57DCE0] max-w-[140px] sm:max-w-[200px] whitespace-nowrap overflow-hidden">
+                <Crosshair className="w-3 h-3 shrink-0 text-[#8CCF8A]" />
+                <span className="truncate">{targetLockLabel}</span>
+                {typedBuffer && matchCount > 1 && (
+                  <span className="text-[#8CCF8A] shrink-0">({matchCount})</span>
+                )}
+              </span>
+            )}
+
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={(e) => {
+                e.stopPropagation();
+                onClearBuffer?.();
+              }}
+              disabled={!typedBuffer && !manualFocus}
+              title={
+                lang === 'id'
+                  ? 'Hapus 1 huruf terakhir [Backspace]'
+                  : 'Delete last letter [Backspace]'
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-[#343B52] bg-[#181D2B] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#F4EBDD]/75 hover:border-[#F5C84C] hover:text-[#F5C84C] disabled:opacity-30 disabled:cursor-default cursor-pointer"
+            >
+              <Delete className="w-3 h-3" />
+              <span className="hidden sm:inline">[⌫]</span>
+            </button>
+          </div>
+        </div>
+
+        {/* RIGHT: Concise Reroll Hint + ACAK [SPASI] + LAN Emotes / Mobile Actions */}
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto lg:ml-0">
           {isLan && onSendEmote && (
             <div className="flex items-center gap-1 rounded-xl border border-[#343B52] bg-[#131622] px-1.5 py-1">
               {LAN_EMOTES.map((em) => (
@@ -353,7 +496,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   className="rounded border border-[#181822] bg-[#222738] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold hover:brightness-110 disabled:opacity-45 cursor-pointer"
                   style={{ color: em.color }}
                 >
-                  <span className="hidden md:inline">[{em.hotkey}] </span>
+                  <span className="hidden xl:inline">[{em.hotkey}] </span>
                   {em.label[lang]}
                 </button>
               ))}
@@ -406,6 +549,9 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             </button>
           )}
 
+          <span className="hidden xl:inline font-mono-keeb text-[10px] font-bold text-[#F4EBDD]/55 whitespace-nowrap">
+            {lang === 'id' ? 'Acak kata' : 'Reroll'}
+          </span>
           <button
             type="button"
             {...preventBlurProps}
@@ -416,9 +562,9 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 ? 'Acak ulang kata SERANG & TANGKIS [SPASI]'
                 : 'Reroll ATTACK & PARRY words [SPACE]'
             }
-            className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#F4EBDD] px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono-keeb text-[11px] sm:text-xs font-extrabold text-[#181822] disabled:opacity-40 cursor-pointer shrink-0 min-h-[30px] sm:min-h-[34px]"
+            className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#F4EBDD] px-2.5 py-1 sm:py-1.5 font-mono-keeb text-[11px] sm:text-xs font-extrabold text-[#181822] disabled:opacity-40 cursor-pointer shrink-0 min-h-[30px] sm:min-h-[34px] whitespace-nowrap"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="w-3.5 h-3.5 shrink-0" />
             <span className="md:hidden">
               {lang === 'id' ? `ACAK (${flushesLeft})` : `REROLL (${flushesLeft})`}
               {activeBossBlind === 'rattling_spacebar' ? ' (-$2)' : ''}
@@ -430,92 +576,6 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               {activeBossBlind === 'rattling_spacebar' ? ' (-$2)' : ''}
             </span>
           </button>
-        </div>
-      </div>
-
-      {/* Centered High-Contrast Live Typing Spotlight Bar directly above Action Cards */}
-      <div className="w-full max-w-3xl mx-auto">
-        <div
-          onClick={() => {
-            if (isTouchDevice && onFocusMobileKeyboard) {
-              handleToggleMobileKeyboard();
-            }
-          }}
-          {...preventBlurProps}
-          className={`flex items-center justify-between gap-2 rounded-xl border-2 bg-[#0E111B] px-3 ${
-            isVirtualKeyboardOpen ? 'h-[36px]' : 'h-[40px] sm:h-[46px]'
-          } transition-colors overflow-hidden ${
-            typoBorderActive
-              ? 'border-[#FF5559] shadow-[0_0_14px_rgba(255,85,89,0.35)]'
-              : typedBuffer || manualFocus
-              ? 'border-[#57DCE0] shadow-[0_0_14px_rgba(87,220,224,0.22)]'
-              : 'border-[#323A52]'
-          } ${isTouchDevice && onFocusMobileKeyboard ? 'cursor-pointer' : ''}`}
-        >
-          {/* Left: Prompt + Large Typed Letters + Brief Red Ghost Typo Tag */}
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <span className="font-mono-keeb text-base sm:text-xl font-extrabold text-[#F5C84C] shrink-0">
-              &gt;
-            </span>
-            <span
-              className={`font-mono-keeb font-extrabold tracking-widest truncate ${
-                typedBuffer
-                  ? 'text-lg sm:text-2xl text-[#57DCE0]'
-                  : 'text-sm sm:text-base text-[#F4EBDD]/35'
-              }`}
-            >
-              {typedBuffer
-                ? `${typedBuffer.split('').join(' ')} _`
-                : isTouchDevice
-                ? lang === 'id'
-                  ? 'KETIK ATAU KETUK KATA...'
-                  : 'TAP KEYBOARD TO TYPE...'
-                : lang === 'id'
-                ? 'KETIK KATA SASARAN...'
-                : 'TYPE TARGET WORD...'}
-            </span>
-            {lastTypoChar && (
-              <span
-                aria-live="polite"
-                className="inline-flex items-center gap-0.5 rounded-md border border-[#FF5559] bg-[#4A1821] px-1.5 py-0.5 font-mono-keeb text-xs sm:text-sm font-extrabold text-[#FF5559] shrink-0 animate-pulse"
-              >
-                × {lastTypoChar}
-              </span>
-            )}
-          </div>
-
-          {/* Right: Live Target Lock Pill + [⌫] Clear Hint */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {targetLockLabel && (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-[#57DCE0]/65 bg-[#122936] px-2 py-0.5 font-mono-keeb text-[10px] sm:text-xs font-extrabold text-[#57DCE0] max-w-[180px] sm:max-w-[270px] whitespace-nowrap overflow-hidden">
-                <Crosshair className="w-3 h-3 shrink-0 text-[#8CCF8A]" />
-                <span className="truncate">
-                  {lang === 'id' ? 'Membidik:' : 'Target:'} {targetLockLabel}
-                </span>
-                {typedBuffer && matchCount > 1 && (
-                  <span className="text-[#8CCF8A] shrink-0">({matchCount})</span>
-                )}
-              </span>
-            )}
-            <button
-              type="button"
-              {...preventBlurProps}
-              onClick={(e) => {
-                e.stopPropagation();
-                onClearBuffer?.();
-              }}
-              disabled={!typedBuffer && !manualFocus}
-              title={
-                lang === 'id'
-                  ? 'Hapus 1 huruf terakhir [Backspace]'
-                  : 'Delete last letter [Backspace]'
-              }
-              className="inline-flex items-center gap-1 rounded-lg border border-[#343B52] bg-[#181D2B] px-1.5 py-0.5 font-mono-keeb text-[10px] sm:text-xs font-bold text-[#F4EBDD]/75 hover:border-[#F5C84C] hover:text-[#F5C84C] disabled:opacity-30 disabled:cursor-default cursor-pointer"
-            >
-              <Delete className="w-3 h-3" />
-              <span className="hidden sm:inline">[⌫]</span>
-            </button>
-          </div>
         </div>
       </div>
 

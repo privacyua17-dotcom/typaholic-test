@@ -47,7 +47,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
   onCancel,
 }) => {
   const effectiveRp = playerRankPoints ?? profile.rankPoints ?? DEFAULT_RANK_POINTS;
-  const effectiveBgId = backgroundId || profile.equippedBackgroundId || 'cutting_mat_senja';
+  const effectiveBgId = backgroundId || profile.equippedBackgroundId || 'polos_hitam';
   const activeDeskmat = getDeskmatById(effectiveBgId);
   const playerTier = useMemo(() => getRankedTier(effectiveRp), [effectiveRp]);
 

@@ -8,6 +8,7 @@ import {
   MERGE_RECIPES,
   ORING_CLIPS,
   RARITY_STYLES,
+  getActiveBuildSynergies,
   getStageLabel,
 } from '../data/catalog';
 import { drawRandomCuratedWords } from '../data/lexicon';
@@ -174,7 +175,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
   deck: initialDeck,
   nextBossBlind,
   shopSeed = null,
-  backgroundCssClass = 'deskmat-cutting-senja',
+  backgroundCssClass = 'deskmat-polos-hitam',
   isTimedOverlay = false,
   buyPhaseSecondsLeft,
   waitingReady = false,
@@ -715,8 +716,8 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
       <div className="fixed inset-0 z-40 bg-[#101018]/80 backdrop-blur-sm overflow-y-auto px-2 py-2 sm:px-6 sm:py-6 flex items-start justify-center">
         <div className="animate-shop-enter w-full max-w-[1060px] rounded-2xl border-[3px] border-[#181822] bg-[#242432] p-2.5 sm:p-5 keeb-shadow-lg space-y-3 sm:space-y-4 my-auto">
           {/* Header Summary Banner (Sticky top on mobile) */}
-          <div className="sticky top-0 z-30 md:static rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#20202C] p-2.5 sm:p-5 keeb-shadow flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4">
-          <div className="min-w-0">
+          <div className="sticky top-0 z-30 md:static rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#20202C] p-2.5 sm:p-5 keeb-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
+          <div className="flex-1 min-w-[260px]">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="font-pixel text-[10px] sm:text-xs text-[#F5C84C]">
                 {isTimedOverlay
@@ -744,7 +745,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                 </span>
               )}
             </div>
-            <h2 className="font-display text-base sm:text-3xl font-extrabold text-white mt-0.5 sm:mt-1 leading-tight truncate">
+            <h2 className="font-display text-base sm:text-2xl lg:text-3xl font-extrabold text-white mt-0.5 sm:mt-1 leading-tight">
               {isTimedOverlay
                 ? lang === 'id'
                   ? 'Beli Upgrade & Pin Quickbuy [TAB]!'
@@ -766,7 +767,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2 shrink-0">
             {canMidRunGearSwitch && (
               <button
                 type="button"
@@ -936,11 +937,24 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
         {/* Equipped Skill Cards + Lab Frankenswitch */}
         <div className="rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-4 keeb-shadow space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-pixel text-sm text-white">
-              {lang === 'id'
-                ? `KARTU SKILL TERPASANG (${artisans.length}/${maxSkillSlots})`
-                : `EQUIPPED SKILL CARDS (${artisans.length}/${maxSkillSlots})`}
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-pixel text-sm text-white">
+                {lang === 'id'
+                  ? `KARTU SKILL TERPASANG (${artisans.length}/${maxSkillSlots})`
+                  : `EQUIPPED SKILL CARDS (${artisans.length}/${maxSkillSlots})`}
+              </h3>
+              {getActiveBuildSynergies(artisans).map((syn) => (
+                <span
+                  key={syn.id}
+                  title={syn.summary[lang]}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#181822] px-2 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822]"
+                  style={{ backgroundColor: syn.color }}
+                >
+                  <span>⚡ {syn.name[lang]}</span>
+                  <span>({syn.count})</span>
+                </span>
+              ))}
+            </div>
             <div className="flex items-center gap-3 text-xs font-mono-keeb text-[#F4EBDD]/70">
               {startingShieldBonus > 0 && (
                 <span className="text-[#8CCF8A] font-bold">

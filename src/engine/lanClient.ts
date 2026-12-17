@@ -486,7 +486,7 @@ function createSupaTeamState(
 ): SupaTeamState {
   const charIds = players
     .filter((p) => p.team === team)
-    .map((p) => p.characterId || 'gaming_65_oled');
+    .map((p) => p.characterId || 'classic_office_tkl');
   const snap: LanTeamBlockSnapshot = computeLanTeamBlocks(teamMode, charIds, settings);
   return {
     ...snap,
@@ -1664,10 +1664,10 @@ class LanClient {
         shopReady: false,
         connected: true,
         lastEmoteAt: 0,
-        characterId: String(msg.characterId || msg.keyboardShape || 'gaming_65_oled').slice(0, 32) as KeyboardCharacterId,
-        skinId: String(msg.skinId || 'cyberpunk_neon').slice(0, 32) as SkinId,
-        keyboardShape: String(msg.keyboardShape || msg.characterId || 'gaming_65_oled').slice(0, 32),
-        backgroundId: String(msg.backgroundId || msg.deskmat || 'cutting_mat_senja').slice(0, 32) as ArenaBackgroundId,
+        characterId: String(msg.characterId || msg.keyboardShape || 'classic_office_tkl').slice(0, 32) as KeyboardCharacterId,
+        skinId: String(msg.skinId || 'office_matte_black').slice(0, 32) as SkinId,
+        keyboardShape: String(msg.keyboardShape || msg.characterId || 'classic_office_tkl').slice(0, 32),
+        backgroundId: String(msg.backgroundId || msg.deskmat || 'polos_hitam').slice(0, 32) as ArenaBackgroundId,
       };
       room.players.push(newPlayer);
       this.hostDispatch(
@@ -2126,10 +2126,10 @@ class LanClient {
         shopReady: false,
         connected: true,
         lastEmoteAt: 0,
-        characterId: String(payload.characterId || payload.keyboardShape || 'gaming_65_oled').slice(0, 32) as KeyboardCharacterId,
-        skinId: String(payload.skinId || 'cyberpunk_neon').slice(0, 32) as SkinId,
-        keyboardShape: String(payload.keyboardShape || payload.characterId || 'gaming_65_oled').slice(0, 32),
-        backgroundId: String(payload.backgroundId || payload.deskmat || 'cutting_mat_senja').slice(0, 32) as ArenaBackgroundId,
+        characterId: String(payload.characterId || payload.keyboardShape || 'classic_office_tkl').slice(0, 32) as KeyboardCharacterId,
+        skinId: String(payload.skinId || 'office_matte_black').slice(0, 32) as SkinId,
+        keyboardShape: String(payload.keyboardShape || payload.characterId || 'classic_office_tkl').slice(0, 32),
+        backgroundId: String(payload.backgroundId || payload.deskmat || 'polos_hitam').slice(0, 32) as ArenaBackgroundId,
       };
 
       this.hostRoom = {

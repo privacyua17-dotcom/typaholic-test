@@ -105,7 +105,7 @@ export const PlaySetup: React.FC<PlaySetupProps> = ({
   onChangeDailyRun,
   characterId,
   skinId,
-  backgroundId = 'cutting_mat_senja',
+  backgroundId = 'polos_hitam',
   profile,
   onStartMatch,
   onOpenCollection,
