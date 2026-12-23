@@ -941,10 +941,14 @@ class SoundEngine {
       detuneCents = 0,
       cutoff = dynCutoff
     ) => {
-      if (freq <= 0) return;
+      if (!Number.isFinite(freq) || freq <= 0 || !Number.isFinite(when) || !Number.isFinite(dur)) {
+        return;
+      }
       const clampedFreq = Math.min(freq, 990);
-      const clampedCutoff = Math.min(1150, cutoff);
-      const scaledVol = Math.max(0.0005, vol);
+      const safeCutoff = Number.isFinite(cutoff) ? cutoff : 900;
+      const clampedCutoff = Math.max(80, Math.min(1150, safeCutoff));
+      const safeVol = Number.isFinite(vol) ? vol : 0.0005;
+      const scaledVol = Math.max(0.0005, safeVol);
 
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
@@ -979,7 +983,15 @@ class SoundEngine {
 
     // Crisp FM-style lead pluck (2-op sine->carrier) for cyber_breakbeat & high-tier accents
     const triggerFmLead = (freq: number, vol: number, dur: number, modIndex = 2.2) => {
-      if (freq <= 0) return;
+      if (
+        !Number.isFinite(freq) ||
+        freq <= 0 ||
+        !Number.isFinite(when) ||
+        !Number.isFinite(dur) ||
+        !Number.isFinite(vol)
+      ) {
+        return;
+      }
       const clampedFreq = Math.min(freq, 960);
       const carrier = ctx.createOscillator();
       const mod = ctx.createOscillator();
@@ -1013,6 +1025,15 @@ class SoundEngine {
     };
 
     const triggerKick = (punchVol: number, startHz: number, dur = 0.12) => {
+      if (
+        !Number.isFinite(punchVol) ||
+        !Number.isFinite(startHz) ||
+        startHz <= 0 ||
+        !Number.isFinite(when) ||
+        !Number.isFinite(dur)
+      ) {
+        return;
+      }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -1027,6 +1048,15 @@ class SoundEngine {
     };
 
     const triggerTom = (pitchHz: number, vol: number, dur = 0.1) => {
+      if (
+        !Number.isFinite(pitchHz) ||
+        pitchHz <= 0 ||
+        !Number.isFinite(vol) ||
+        !Number.isFinite(when) ||
+        !Number.isFinite(dur)
+      ) {
+        return;
+      }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
@@ -1047,13 +1077,22 @@ class SoundEngine {
       dur: number,
       q = 1.0
     ) => {
-      if (!this.noiseBuffer) return;
+      if (
+        !this.noiseBuffer ||
+        !Number.isFinite(vol) ||
+        !Number.isFinite(freq) ||
+        !Number.isFinite(when) ||
+        !Number.isFinite(dur) ||
+        !Number.isFinite(q)
+      ) {
+        return;
+      }
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
       const filt = ctx.createBiquadFilter();
       filt.type = filterType;
-      filt.frequency.setValueAtTime(Math.min(1150, freq), when);
-      filt.Q.setValueAtTime(q, when);
+      filt.frequency.setValueAtTime(Math.max(60, Math.min(1150, freq)), when);
+      filt.Q.setValueAtTime(Math.max(0.1, q), when);
       const nGain = ctx.createGain();
       nGain.gain.setValueAtTime(Math.max(0.0005, vol), when);
       nGain.gain.exponentialRampToValueAtTime(0.0006, when + dur);
@@ -1301,7 +1340,8 @@ class SoundEngine {
         triggerTone(bar.bass * oct, 'triangle', 0.028, sixteenthSec * 2.8, 0, 400);
       }
       if (stepInBar % 4 === 2 || (section !== 'A' && stepInBar === 15)) {
-        const arpHz = bar.arp[(stepInBar / 2 + phraseIdx) % bar.arp.length];
+        const arpIdx = (Math.floor(stepInBar / 2) + phraseIdx) % bar.arp.length;
+        const arpHz = bar.arp[arpIdx];
         triggerTone(arpHz, 'sine', 0.013, sixteenthSec * 2.2, 2, 760);
       }
       const leadHz = bar.lead[stepInBar];

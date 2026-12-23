@@ -77,8 +77,8 @@ const FAQ_ENTRIES: {
       en: 'How are words selected for the 3 battle lanes?',
     },
     a: {
-      id: 'Kamus disaring otomatis sesuai Liga: Pemula (3–6 huruf), Menengah (3–8 huruf), Pro (3–10 huruf). Tiga jalur aktif selalu memakai huruf awal yang berbeda agar pengetikan tidak pernah bentrok!',
-      en: 'Words are filtered strictly by League: Beginner (3–6 letters), Standard (3–8), Pro (3–10). All active targets always start with unique first letters so targeting never collides.',
+      id: 'Kamus ikut Liga: Pemula (3–6 huruf), Menengah (3–8 huruf), Pro (3–10 huruf). Tiga jalur aktif selalu pakai huruf awal berbeda agar ketikan tidak bentrok!',
+      en: 'Words match your League: Beginner (3–6 letters), Standard (3–8), Pro (3–10). Active targets always start with unique letters so typing never collides.',
     },
   },
   {
@@ -89,8 +89,8 @@ const FAQ_ENTRIES: {
       en: 'What is the difference between short and long words?',
     },
     a: {
-      id: 'Kata panjang melaju lebih pelan di lintasan dan menghasilkan kerusakan dasar serta tembus tameng lebih besar. Kata pendek cepat diselesaikan untuk menangkis atau menjaga kombo!',
-      en: 'Longer words travel slower along the lane and deal heavier base damage + shield break. Shorter words fire faster for quick parries and clean streaks!',
+      id: 'Kata panjang melaju lebih pelan tapi memberi kerusakan dasar & tembus tameng lebih besar. Kata pendek cepat selesai untuk tangkis dan jaga kombo!',
+      en: 'Longer words move slower and hit harder with heavier shield break. Shorter words finish fast for quick parries and clean streaks!',
     },
   },
   {
@@ -113,8 +113,8 @@ const FAQ_ENTRIES: {
       en: 'When do I press [ENTER] and how does Counter-Parry work?',
     },
     a: {
-      id: 'Saat Bar Jurus 100%, cukup tekan tombol [ENTER] untuk menyapu bersih semua paket lawan & menembakkan Mega Packet! Kartu SERANG memiliki jeda 2.5 detik setelah ditembakkan, dan TANGKIS memantulkan serangan jika paket lawan berada di 25% Zona Kritis!',
-      en: 'When the Ultimate Bar hits 100%, press [ENTER] immediately to clear enemy packets and fire a Mega Packet! ATTACK has a 2.5s cooldown after firing, and PARRY reflects threats flashing inside the 25% Critical Zone!',
+      id: 'Saat Bar Jurus 100%, tekan [ENTER] untuk sapu semua paket lawan & tembak Mega Packet! Kartu SERANG jeda 2.5 detik, dan TANGKIS pantulkan paket yang masuk Zona Kritis 25%!',
+      en: 'At 100% Ultimate Bar, press [ENTER] to clear enemy packets and fire a Mega Packet! ATTACK cools down for 2.5s, and PARRY reflects threats inside the 25% Critical Zone!',
     },
   },
   {
@@ -125,8 +125,8 @@ const FAQ_ENTRIES: {
       en: 'How do 20s Hover Buy Phases and [TAB] Quickbuy work?',
     },
     a: {
-      id: 'Setiap 45 detik pertempuran, Bengkel Melayang terbuka 20 detik (plus Rehat Ngopi 15s di Solo agar jari istirahat sejenak). Kamu bisa Pin 1 item favorit dan tekan [TAB] untuk beli kilat di tengah duel!',
-      en: 'Every 45s of combat opens a 20s Hover Shop (plus an optional 15s Coffee Break in Solo). Pin any card or repair and press [TAB] to Quickbuy mid-battle!',
+      id: 'Tiap 45 detik duel, Bengkel Melayang buka 20 detik (plus Rehat Ngopi 15s di Solo). Pin 1 item favorit lalu tekan [TAB] untuk Quickbuy di tengah duel!',
+      en: 'Every 45s of combat opens a 20s Hover Shop (plus an optional 15s Coffee Break in Solo). Pin 1 item and press [TAB] to Quickbuy mid-duel!',
     },
   },
   {
@@ -137,8 +137,8 @@ const FAQ_ENTRIES: {
       en: 'What are Contract Drafts, Daily Runs, and Workshop Missions?',
     },
     a: {
-      id: 'Setiap mengalahkan Boss Glitch (Tahap 3, 6, 9...) di Endless, kamu memilih 1 dari 3 Kontrak Modifikasi. Di Menu Utama tersedia 3 Misi Harian (dengan 1x Reroll gratis tanpa penalti absen) serta mode Run Harian ber-seed sama tiap hari!',
-      en: 'After clearing each Boss Glitch (Stage 3, 6, 9...) in Endless, you draft 1 of 3 Contract Modifiers. Main Menu offers 3 Daily Missions (1 free daily reroll, zero missed-day penalty) plus a shared Daily Seeded Run!',
+      id: 'Tiap Boss Glitch tumbang (Tahap 3, 6, 9...) di Endless, pilih 1 dari 3 Kontrak Modifikasi. Menu Utama juga punya 3 Misi Harian (1x Reroll gratis, tanpa penalti absen) dan Run Harian ber-seed sama!',
+      en: 'After each Boss Glitch (Stage 3, 6, 9...) in Endless, draft 1 of 3 Contract Modifiers. Main Menu also has 3 Daily Missions (1 free daily reroll, zero missed-day penalty) plus a shared Daily Seeded Run!',
     },
   },
   {
@@ -149,8 +149,8 @@ const FAQ_ENTRIES: {
       en: 'How do 2–4 players connect in Online / LAN?',
     },
     a: {
-      id: 'Host & Guest harus membuka URL yang sama persis (atau link ?room=KODE dari tombol Copy Link). Pilih format 1v1 atau 2v2, klik Siap, dan semua kartu serangan tersinkronisasi real-time via WebSocket!',
-      en: 'Host and Guests must open the exact same URL (or ?room=CODE invite link). Choose 1v1 or 2v2, ready up, and packets sync live over WebSocket!',
+      id: 'Host & Guest buka URL yang sama persis (atau link ?room=KODE lewat Copy Link). Pilih 1v1 atau 2v2, klik Siap, lalu paket tersinkron langsung via WebSocket!',
+      en: 'Host and Guests open the same URL (or ?room=CODE via Copy Link). Pick 1v1 or 2v2, ready up, and packets sync live over WebSocket!',
     },
   },
 ];

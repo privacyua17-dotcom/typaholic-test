@@ -463,7 +463,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
 
       {/* Top status banners rendered via absolute overlay above to prevent track shifts */}
 
-      <div className="flex-1 min-h-0 flex flex-col gap-1 sm:gap-2">
+      <div className="grid grid-rows-3 flex-1 min-h-[168px] lg:min-h-0 gap-1 sm:gap-2">
         {LANE_ORDER.map((lane) => {
           const rowPackets = enemyPackets.filter((p) => p.lane === lane);
           const rowShots = counterShots.filter((c) => c.lane === lane);
@@ -498,6 +498,17 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
           const dangerTier: 'cool' | 'amber' | 'critical' =
             maxLaneProgress >= 0.75 ? 'critical' : maxLaneProgress >= 0.5 ? 'amber' : 'cool';
           const hasCritical = dangerTier === 'critical';
+          const isLowHp = pHp > 0 && pHp < pMax * 0.35;
+          const mobileLaneShort =
+            lane === 'left'
+              ? lang === 'id'
+                ? 'KIRI'
+                : 'LEFT'
+              : lane === 'right'
+              ? lang === 'id'
+                ? 'KANAN'
+                : 'RIGHT'
+              : 'PCB';
 
           const trackLabel = is2v2
             ? lane === 'left'
@@ -523,6 +534,8 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
               : 'border-[#F5C84C]/80 bg-[#1B1B28]/92'
             : hasCritical
             ? 'border-[#FF5559] bg-[#2D1A22]/90'
+            : isLowHp
+            ? 'border-[#F59E0B] bg-[#281A1C]/90'
             : dangerTier === 'amber'
             ? 'border-[#F5C84C]/75 bg-[#211E1A]/90'
             : 'border-[#181822] bg-[#161925]/92';
@@ -530,12 +543,24 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
           return (
             <div
               key={lane}
-              className={`relative flex-1 min-h-[56px] sm:min-h-[78px] rounded-xl sm:rounded-2xl border-2 sm:border-[3px] ${rowIdentityBorder} px-1.5 sm:px-2.5 py-1 sm:py-1.5 flex flex-col justify-between overflow-hidden transition-colors duration-200`}
+              className={`relative min-h-0 lg:min-h-[78px] rounded-xl sm:rounded-2xl border-2 sm:border-[3px] ${rowIdentityBorder} px-1.5 sm:px-2.5 py-[3px] sm:py-1.5 flex flex-col justify-between overflow-hidden transition-colors duration-200`}
             >
-              {/* Horizontal Side-vs-Side Track Header */}
-              <div className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-2 text-[9px] sm:text-[11px] font-mono-keeb whitespace-nowrap">
+              {/* Non-dimming Crimson-Amber Pulsing Threat Frame Overlay (Critical Zone or Low Block HP) */}
+              {(hasCritical || isLowHp) && (
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 rounded-[10px] sm:rounded-[13px] z-10 animate-pulse ${
+                    hasCritical
+                      ? 'shadow-[inset_0_0_16px_rgba(255,85,89,0.42)] ring-1 ring-inset ring-[#FF5559]/75'
+                      : 'shadow-[inset_0_0_12px_rgba(245,158,11,0.34)] ring-1 ring-inset ring-[#F59E0B]/65'
+                  }`}
+                />
+              )}
+
+              {/* Slim 14px Single-Line Track Header (Mobile) / Spacious Header (Desktop) */}
+              <div className="relative z-20 flex items-center justify-between gap-1 sm:gap-2 h-[14px] lg:h-auto text-[9px] lg:text-[11px] font-mono-keeb leading-none whitespace-nowrap shrink-0">
                 <span
-                  className={`rounded px-1.5 sm:px-2 py-0.5 font-extrabold whitespace-nowrap ${
+                  className={`inline-flex items-center gap-0.5 rounded px-1 sm:px-2 py-[1px] sm:py-0.5 font-extrabold whitespace-nowrap leading-none ${
                     is2v2
                       ? lane === 'left'
                         ? 'bg-[#123444] text-[#57DCE0] border border-[#57DCE0]/60'
@@ -544,56 +569,74 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                         : 'bg-gradient-to-r from-[#123444] to-[#163628] text-[#F4EBDD] border border-[#57DCE0]/50'
                       : pHp <= 0
                       ? 'bg-[#3A2025] text-[#FF5559]'
-                      : pHp < pMax * 0.35
-                      ? 'bg-[#402820] text-[#F5C84C]'
+                      : isLowHp
+                      ? 'bg-[#42201C] text-[#FBBF24]'
                       : 'bg-[#1D3228] text-[#8CCF8A]'
                   }`}
                 >
-                  {is2v2 && lane === 'main' ? trackLabel : `${trackLabel}: ${pHp}/${pMax}`}
+                  <span className="sm:hidden">
+                    {mobileLaneShort} {pHp}
+                    {isLowHp ? ' ⚠️' : ''}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {is2v2 && lane === 'main' ? trackLabel : `${trackLabel}: ${pHp}/${pMax}`}
+                    {isLowHp ? ' ⚠️' : ''}
+                  </span>
                 </span>
 
                 {catPawLane === lane ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#3B261C] px-2 sm:px-2.5 py-0.5 font-pixel text-[8px] sm:text-[9px] text-[#FF9159] shadow animate-pulse">
-                    <CatPawSprite size={20} />
-                    <span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#181822] bg-[#3B261C] px-1.5 sm:px-2.5 py-[1px] sm:py-0.5 font-pixel text-[7px] sm:text-[9px] text-[#FF9159] shadow animate-pulse">
+                    <CatPawSprite size={14} />
+                    <span className="sm:hidden">{lang === 'id' ? 'MEONG!' : 'PAW!'}</span>
+                    <span className="hidden sm:inline">
                       {lang === 'id'
                         ? 'CAKAR MEONG! SELESAIKAN 1 KATA!'
                         : 'CAT PAW! CLEAR 1 WORD!'}
                     </span>
                   </span>
                 ) : (
-                  <span
-                    className={`font-pixel text-[9px] hidden sm:inline ${
-                      dangerTier === 'critical'
-                        ? 'text-[#FF5559] animate-pulse'
-                        : dangerTier === 'amber'
-                        ? 'text-[#F5C84C]'
-                        : 'text-[#F4EBDD]/55'
-                    }`}
-                  >
-                    {rowPackets.length === 0
-                      ? lang === 'id'
-                        ? 'JALUR AMAN'
-                        : 'CLEAR TRACK'
-                      : dangerTier === 'critical'
-                      ? arenaText.criticalParry
-                      : `${rowPackets.length} ${lang === 'id' ? 'PAKET MASUK' : 'INCOMING'}`}
-                  </span>
+                  <>
+                    {hasCritical && (
+                      <span className="sm:hidden font-pixel text-[7.5px] text-[#FF5559] animate-pulse leading-none">
+                        ⚡ {lang === 'id' ? 'TANGKIS!' : 'PARRY!'}
+                      </span>
+                    )}
+                    <span
+                      className={`font-pixel text-[9px] hidden sm:inline ${
+                        dangerTier === 'critical'
+                          ? 'text-[#FF5559] animate-pulse'
+                          : dangerTier === 'amber'
+                          ? 'text-[#F5C84C]'
+                          : 'text-[#F4EBDD]/55'
+                      }`}
+                    >
+                      {rowPackets.length === 0
+                        ? lang === 'id'
+                          ? 'JALUR AMAN'
+                          : 'CLEAR TRACK'
+                        : dangerTier === 'critical'
+                        ? arenaText.criticalParry
+                        : `${rowPackets.length} ${lang === 'id' ? 'PAKET MASUK' : 'INCOMING'}`}
+                    </span>
+                  </>
                 )}
 
                 <span
-                  className={`rounded px-1.5 sm:px-2 py-0.5 font-extrabold whitespace-nowrap ${
+                  className={`rounded px-1 sm:px-2 py-[1px] sm:py-0.5 font-extrabold whitespace-nowrap leading-none tabular-nums ${
                     rHp <= 0 ? 'bg-[#382329] text-[#FF5559]' : 'bg-[#252A3A] text-[#F4EBDD]/85'
                   }`}
                 >
-                  {is2v2
-                    ? lang === 'id'
-                      ? 'Tim Lawan'
-                      : 'Rivals'
-                    : lang === 'id'
-                    ? 'Lawan'
-                    : 'Rival'}
-                  : {rHp}/{rMax}
+                  <span className="sm:hidden">{rHp}</span>
+                  <span className="hidden sm:inline">
+                    {is2v2
+                      ? lang === 'id'
+                        ? 'Tim Lawan'
+                        : 'Rivals'
+                      : lang === 'id'
+                      ? 'Lawan'
+                      : 'Rival'}
+                    : {rHp}/{rMax}
+                  </span>
                 </span>
               </div>
 
@@ -606,7 +649,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                     if (el.clientHeight > 0) trackHeightsRef.current[lane] = el.clientHeight;
                   }
                 }}
-                className={`relative flex-1 min-h-[42px] sm:min-h-[60px] mt-0.5 sm:mt-1 rounded-lg sm:rounded-xl border sm:border-2 ${railTintClass} overflow-hidden transition-colors duration-200`}
+                className={`relative flex-1 min-h-[34px] sm:min-h-[52px] lg:min-h-[60px] mt-[2px] sm:mt-1 rounded-lg sm:rounded-xl border sm:border-2 ${railTintClass} overflow-hidden transition-colors duration-200`}
               >
                 {/* Copper PCB Edge Trace Lines */}
                 <div
@@ -637,7 +680,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
 
                 {/* Left Defense Shield Gate + 25% Critical Parry Zone */}
                 <div
-                  className={`absolute inset-y-0 left-0 w-[25%] pointer-events-none flex flex-col justify-between py-1 pl-2.5 pr-1 border-r-2 ${
+                  className={`absolute inset-y-0 left-0 w-[25%] pointer-events-none flex flex-col justify-between py-1 pl-2 sm:pl-2.5 pr-1 border-r-2 ${
                     hasCritical
                       ? 'hazard-stripes-crimson border-[#FF5559] animate-pulse'
                       : 'bg-[#8CCF8A]/10 border-[#8CCF8A]/45'
@@ -653,14 +696,14 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                     }`}
                   />
                   <span
-                    className={`font-pixel text-[6.5px] sm:text-[7px] leading-none tracking-wide ${
+                    className={`hidden sm:inline font-pixel text-[7px] leading-none tracking-wide ${
                       hasCritical ? 'text-[#FF9159]' : 'text-[#57DCE0]/85'
                     }`}
                   >
                     {LANE_LABEL[lane][lang]}
                   </span>
                   <span
-                    className={`font-pixel text-[6.5px] sm:text-[7px] leading-none ${
+                    className={`hidden sm:inline font-pixel text-[7px] leading-none ${
                       hasCritical ? 'text-[#FF5559]' : 'text-[#8CCF8A]/85'
                     }`}
                   >
@@ -728,7 +771,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                           />
                         )}
                         <div
-                          className={`min-h-[38px] sm:min-h-[44px] px-2 sm:px-2.5 py-1 gap-1.5 rounded-lg sm:rounded-xl border-2 flex items-center shadow-lg transition-all duration-100 ${
+                          className={`min-h-[34px] sm:min-h-[44px] px-1.5 sm:px-2.5 py-0.5 sm:py-1 gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl border-2 flex items-center shadow-lg transition-all duration-100 ${
                             isGold
                               ? 'bg-[#4B3910] border-[#F5C84C] shadow-[0_0_16px_rgba(245,200,76,0.45)]'
                               : isDoubleshot

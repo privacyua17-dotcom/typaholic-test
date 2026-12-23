@@ -748,16 +748,50 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
                 ))}
               </div>
 
-              {/* Contextual 10-Finger Ergonomic Tip */}
+              {/* Contextual 10-Finger Ergonomic Tip + Per-Key Confidence Badge */}
               <div className="rounded-xl border border-[#2C334B] bg-[#1B1E2E] px-3 py-2.5 flex items-start gap-2.5">
                 <Hand className="w-4 h-4 text-[#57DCE0] shrink-0 mt-0.5" />
-                <div className="text-xs leading-snug">
-                  <div className="font-mono-keeb text-[10px] font-extrabold text-[#57DCE0]">
-                    [{focusedTipKey}] ·{' '}
-                    {lang === 'id' ? focusedTip.fingerId : focusedTip.fingerEn}
-                    {telemetrySummary.charTotals[focusedTipKey]
-                      ? ` · ${telemetrySummary.charTotals[focusedTipKey]}x typo`
-                      : ''}
+                <div className="text-xs leading-snug min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-keeb text-[10px] font-extrabold text-[#57DCE0]">
+                    <span>
+                      [{focusedTipKey}] ·{' '}
+                      {lang === 'id' ? focusedTip.fingerId : focusedTip.fingerEn}
+                    </span>
+                    {telemetrySummary.charTotals[focusedTipKey] ? (
+                      <span className="text-[#FF8C8F]">
+                        · {telemetrySummary.charTotals[focusedTipKey]}x typo
+                      </span>
+                    ) : null}
+                    {(() => {
+                      const kc = profile.keyConfidence?.[focusedTipKey];
+                      if (!kc) {
+                        return (
+                          <span className="text-[#F4EBDD]/45">
+                            · {lang === 'id' ? 'Belum terkalibrasi' : 'Uncalibrated'}
+                          </span>
+                        );
+                      }
+                      const badgeCol =
+                        kc.score >= 82
+                          ? '#8CCF8A'
+                          : kc.score >= 60
+                          ? '#F5C84C'
+                          : '#FF5559';
+                      return (
+                        <span
+                          className="inline-flex items-center gap-1 rounded border px-1.5 py-[1px] text-[9.5px] font-extrabold tabular-nums"
+                          style={{
+                            borderColor: badgeCol,
+                            color: badgeCol,
+                            backgroundColor: `${badgeCol}1A`,
+                          }}
+                        >
+                          <span>{kc.score}%</span>
+                          <span className="opacity-75">·</span>
+                          <span>{kc.avgMs}ms</span>
+                        </span>
+                      );
+                    })()}
                   </div>
                   <p className="text-[#F4EBDD]/85 mt-0.5">{focusedTip[lang]}</p>
                 </div>

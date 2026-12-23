@@ -1008,12 +1008,12 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             </div>
             <div>
               <h1 className="font-pixel text-base sm:text-xl text-white tracking-tight">
-                1v1 Online / LAN Arena
+                Online / LAN Arena (1v1 & 2v2)
               </h1>
               <p className="text-xs sm:text-sm text-[#F4EBDD]/75 mt-0.5">
                 {lang === 'id'
-                  ? 'Duel real-time antar dua perangkat di server / Wi-Fi yang sama'
-                  : 'Real-time 1v1 typing duel across two devices on the same server or Wi-Fi'}
+                  ? 'Duel real-time 1v1 & 2v2 antar perangkat di server / Wi-Fi yang sama'
+                  : 'Real-time 1v1 & 2v2 typing duel across devices on the same server or Wi-Fi'}
               </p>
             </div>
           </div>

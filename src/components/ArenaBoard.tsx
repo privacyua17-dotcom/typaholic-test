@@ -6342,7 +6342,9 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     const typedLen = isActiveMatch ? opts?.showPrefixLen ?? typedBuffer.length : 0;
     const inGrace = opts?.spawnedAt ? nowTick - opts.spawnedAt < 1200 : false;
     const fontClass =
-      opts?.size === 'packet' ? 'text-sm sm:text-lg' : 'text-lg sm:text-2xl';
+      opts?.size === 'packet'
+        ? 'text-sm sm:text-lg'
+        : 'text-sm sm:text-base lg:text-2xl';
     return (
       <div
         className={`flex items-center justify-center gap-0.5 font-mono-keeb ${fontClass} font-extrabold tracking-wide leading-none`}
@@ -6860,7 +6862,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           }}
         >
           <div className="flex-1 min-h-0 lg:rounded-2xl lg:border-[3px] lg:border-[#0C0D14] lg:bg-[#141620] lg:p-1.5 lg:shadow-[0_6px_0_#0A0B10] flex flex-col">
-            <div className="flex-1 min-h-0 rounded-xl lg:border-2 lg:border-[#252A3B] lg:bg-[#0E111B] p-0.5 lg:p-1 flex flex-col gap-1 overflow-hidden">
+            <div className="flex-1 min-h-0 rounded-xl lg:border-2 lg:border-[#252A3B] lg:bg-[#0E111B] p-0 lg:p-1 flex flex-col gap-1 overflow-hidden">
               {renderUnifiedBattleStage()}
             </div>
             <div className="hidden lg:flex h-4 shrink-0 items-center justify-between px-3 text-[7px] font-pixel text-[#94A3B8]/85">

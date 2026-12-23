@@ -130,7 +130,7 @@ export const ARTISANS: ArtisanItem[] = [
     badgeCode: 'LUBE',
     accentColor: '#57DCE0',
     description: {
-      id: 'Kata pendek (3–4 huruf) mendapat +1.5 pengali DMG.',
+      id: 'Kata pendek (3–4 huruf) beri +1.5 pengali DMG.',
       en: 'Short words (3–4 letters) gain +1.5 DMG multiplier.',
     },
   },
@@ -234,7 +234,7 @@ export const ARTISANS: ArtisanItem[] = [
     badgeCode: 'COIL',
     accentColor: '#A98BEF',
     description: {
-      id: 'Kata berawalan K, S, P, atau C mendapat +1.5 pengali DMG.',
+      id: 'Kata berawalan K, S, P, atau C beri +1.5 pengali DMG.',
       en: 'Words starting with K, S, P, or C gain +1.5 DMG multiplier.',
     },
   },
@@ -668,7 +668,7 @@ export const KEYCAP_ENHANCEMENTS: KeycapEnhancement[] = [
     color: '#A98BEF',
     shortTag: 'OBSD',
     description: {
-      id: 'Kata 6+ huruf mendapat pengali ×1.5 DMG.',
+      id: 'Kata 6+ huruf beri pengali ×1.5 DMG.',
       en: '6+ letter words gain ×1.5 DMG multiplier.',
     },
   },

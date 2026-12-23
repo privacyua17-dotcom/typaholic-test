@@ -563,9 +563,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </div>
               <div>
                 <div className="font-pixel text-[11px] sm:text-xs lg:text-[13px] leading-snug">
-                  {lang === 'id' ? 'PETUALANGAN & LATIHAN' : 'ADVENTURE & PRACTICE'}
+                  <span className="sm:hidden">
+                    {lang === 'id' ? 'PETUALANGAN' : 'ADVENTURE'}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {lang === 'id' ? 'PETUALANGAN & LATIHAN' : 'ADVENTURE & PRACTICE'}
+                  </span>
                 </div>
-                <div className="text-[10px] lg:text-[11px] font-bold opacity-85 mt-1 leading-snug line-clamp-2">
+                <div className="font-sans text-[11px] font-semibold opacity-85 mt-1 leading-snug line-clamp-2">
                   {lang === 'id'
                     ? 'Endless · Duel Bot · 2v2 · Run Harian'
                     : 'Endless · Bot Duel · 2v2 · Daily'}
@@ -593,7 +598,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <div className="font-pixel text-[11px] sm:text-xs lg:text-[13px] leading-snug">
                   {lang === 'id' ? 'MAIN BARENG' : 'MULTIPLAYER'}
                 </div>
-                <div className="text-[10px] lg:text-[11px] font-bold opacity-85 mt-1 leading-snug line-clamp-2">
+                <div className="font-sans text-[11px] font-semibold opacity-85 mt-1 leading-snug line-clamp-2">
                   {lang === 'id'
                     ? 'Online/LAN 1v1 & 2v2 · Room'
                     : 'Online/LAN 1v1 & 2v2 · Room'}
@@ -613,12 +618,12 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </div>
 
               {/* Quick Cycle Owned Characters & Deskmats */}
-              <div className="flex flex-col gap-1.5 font-mono-keeb text-[10px]">
-                <div className="flex items-center justify-end gap-1.5">
-                  <span className="text-[#F5C84C] font-bold truncate max-w-[145px]">
+              <div className="w-full sm:w-auto flex flex-col gap-1.5 font-mono-keeb text-[11px]">
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 min-w-0">
+                  <span className="text-[#F5C84C] font-bold truncate min-w-0 flex-1 sm:flex-none sm:max-w-[160px]">
                     {activeChar.name}
                   </span>
-                  <div className="inline-flex items-center rounded-lg border border-[#181822] bg-[#141622] p-0.5">
+                  <div className="inline-flex items-center rounded-lg border border-[#181822] bg-[#141622] p-0.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => cycleCharacter(-1)}
@@ -635,7 +640,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
-                    <span className="px-1 font-bold text-[#57DCE0] tabular-nums">
+                    <span className="px-1.5 font-bold text-[#57DCE0] tabular-nums">
                       {Math.max(0, ownedCharacters.indexOf(activeChar.id)) + 1}/
                       {ownedCharacters.length}
                     </span>
@@ -658,23 +663,25 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-1.5">
-                  <span
-                    className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
-                    style={{
-                      backgroundColor: DESKMAT_RARITY_STYLES[activeDeskmat.rarity].pillBg,
-                      color: DESKMAT_RARITY_STYLES[activeDeskmat.rarity].pillText,
-                    }}
-                  >
-                    {DESKMAT_RARITY_STYLES[activeDeskmat.rarity].hasSparkle ? '✦ ' : ''}
-                    {lang === 'id'
-                      ? DESKMAT_RARITY_STYLES[activeDeskmat.rarity].label
-                      : DESKMAT_RARITY_STYLES[activeDeskmat.rarity].labelEn}
-                  </span>
-                  <span className="text-[#8CCF8A] font-bold truncate max-w-[145px]">
-                    {activeDeskmat.name[lang]}
-                  </span>
-                  <div className="inline-flex items-center rounded-lg border border-[#181822] bg-[#141622] p-0.5">
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-none">
+                    <span
+                      className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold leading-none shrink-0"
+                      style={{
+                        backgroundColor: DESKMAT_RARITY_STYLES[activeDeskmat.rarity].pillBg,
+                        color: DESKMAT_RARITY_STYLES[activeDeskmat.rarity].pillText,
+                      }}
+                    >
+                      {DESKMAT_RARITY_STYLES[activeDeskmat.rarity].hasSparkle ? '✦ ' : ''}
+                      {lang === 'id'
+                        ? DESKMAT_RARITY_STYLES[activeDeskmat.rarity].label
+                        : DESKMAT_RARITY_STYLES[activeDeskmat.rarity].labelEn}
+                    </span>
+                    <span className="text-[#8CCF8A] font-bold truncate min-w-0 sm:max-w-[145px]">
+                      {activeDeskmat.name[lang]}
+                    </span>
+                  </div>
+                  <div className="inline-flex items-center rounded-lg border border-[#181822] bg-[#141622] p-0.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => cycleBackground(-1)}
@@ -691,7 +698,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
-                    <span className="px-1 font-bold text-[#8CCF8A] tabular-nums">
+                    <span className="px-1.5 font-bold text-[#8CCF8A] tabular-nums">
                       {Math.max(0, ownedBackgrounds.indexOf(activeDeskmat.id)) + 1}/
                       {ownedBackgrounds.length}
                     </span>

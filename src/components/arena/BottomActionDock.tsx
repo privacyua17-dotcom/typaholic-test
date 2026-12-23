@@ -7,6 +7,7 @@ import {
   MessageSquare,
   RefreshCw,
   Shield,
+  ShoppingCart,
   Sparkles,
   Swords,
   Zap,
@@ -235,6 +236,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
   renderHighlightedWord,
 }) => {
   const [pulsingSkillIdxSet, setPulsingSkillIdxSet] = useState<Set<number>>(() => new Set());
+  const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
+  const [skillPopoverOpen, setSkillPopoverOpen] = useState(false);
 
   useEffect(() => {
     if (!skillPulseEvent || skillPulseEvent.indices.length === 0) return;
@@ -349,12 +352,542 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
 
   return (
     <section
-      className={`shrink-0 w-full max-w-[1440px] mx-auto rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#1D202E]/95 keeb-shadow ${
-        isVirtualKeyboardOpen
-          ? 'p-1.5 space-y-1'
-          : 'p-2 sm:p-2.5 space-y-1.5'
+      className={`relative shrink-0 w-full max-w-[1440px] mx-auto rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#1D202E]/95 keeb-shadow ${
+        isVirtualKeyboardOpen || isTouchDevice
+          ? 'p-1.5 space-y-1.5'
+          : 'p-1.5 lg:p-2.5 space-y-1.5'
       }`}
     >
+      {/* Floating Mobile Emote Popover (above dock) */}
+      {emoteMenuOpen && isLan && onSendEmote && (
+        <div
+          {...preventBlurProps}
+          className="lg:hidden absolute bottom-full right-2 mb-1.5 z-50 rounded-xl border-2 border-[#181822] bg-[#151826]/98 p-1.5 shadow-2xl flex items-center gap-1"
+        >
+          {LAN_EMOTES.map((em) => (
+            <button
+              key={`mob_em_${em.id}`}
+              type="button"
+              {...preventBlurProps}
+              disabled={emoteCooldownMs > 0}
+              onClick={() => {
+                onSendEmote(em.id);
+                setEmoteMenuOpen(false);
+              }}
+              className="rounded-lg border border-[#181822] bg-[#222738] px-2 py-1.5 font-mono-keeb text-[10px] font-extrabold hover:brightness-110 disabled:opacity-45 cursor-pointer whitespace-nowrap"
+              style={{ color: em.color }}
+            >
+              {em.label[lang]}
+            </button>
+          ))}
+          {onToggleEmotesMute && (
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={() => {
+                onToggleEmotesMute();
+                setEmoteMenuOpen(false);
+              }}
+              title={lang === 'id' ? 'Bisukan Emote' : 'Mute Emotes'}
+              className={`rounded-lg border border-[#181822] p-1.5 cursor-pointer ${
+                emotesMuted ? 'bg-[#3A2029] text-[#FF5559]' : 'bg-[#222738] text-[#8CCF8A]'
+              }`}
+            >
+              {emotesMuted ? (
+                <BellOff className="w-3.5 h-3.5" />
+              ) : (
+                <MessageSquare className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Floating Mobile Active Skills Popover (above dock) */}
+      {skillPopoverOpen && (
+        <div
+          {...preventBlurProps}
+          className="lg:hidden absolute bottom-full left-2 right-2 mb-1.5 z-50 rounded-xl border-2 border-[#57DCE0]/75 bg-[#151826]/98 p-2 shadow-2xl"
+        >
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="font-pixel text-[8px] text-[#57DCE0]">
+              {lang === 'id' ? `SKILL AKTIF (${activeArtisans.length}/${MAX_SKILL_SLOTS})` : `ACTIVE SKILLS (${activeArtisans.length}/${MAX_SKILL_SLOTS})`}
+            </span>
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={() => setSkillPopoverOpen(false)}
+              className="font-mono-keeb text-[10px] font-bold text-[#F4EBDD]/70 px-1.5 py-0.5 rounded bg-[#23283B] cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+          {activeArtisans.length === 0 ? (
+            <div className="font-mono-keeb text-[10px] text-[#F4EBDD]/55">
+              {lang === 'id'
+                ? 'Belum ada skill aktif. Beli di Bengkel antar ronde!'
+                : 'No active skills yet. Buy upgrades in the Workshop between rounds!'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-1.5">
+              {activeArtisans.map((art, idx) => (
+                <button
+                  key={`mob_art_${art.id}_${idx}`}
+                  type="button"
+                  {...preventBlurProps}
+                  onClick={() => {
+                    setSkillPopoverOpen(false);
+                    soundEngine.playKeystroke(2);
+                    onInspectSkill({
+                      id: art.id,
+                      artId: art.id,
+                      name: art.name,
+                      category: art.category,
+                      rarity: art.rarity,
+                      cost: art.cost,
+                      description: art.description,
+                    });
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg border border-[#2D344C] bg-[#1E2235] px-1.5 py-1 text-left cursor-pointer"
+                >
+                  <SkillCardArt id={art.id} size={20} />
+                  <div className="min-w-0">
+                    <div className="font-mono-keeb text-[9.5px] font-extrabold text-white truncate">
+                      {art.isFoil ? '✨ ' : ''}
+                      {art.name}
+                    </div>
+                    <div
+                      className="font-mono-keeb text-[8.5px] font-bold leading-none"
+                      style={{ color: art.accentColor }}
+                    >
+                      {getArtisanEffectTag(art.id, lang)}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* === COMPACT 2-ROW MOBILE / TOUCH DOCK (< 1024px) === */}
+      <div className="lg:hidden relative flex flex-col gap-1.5">
+        {/* Compact floating DMG & PECAH! feedback chips (non-shifting) */}
+        {(damageBreakdown || comboShatter) && (
+          <div className="pointer-events-none absolute -top-7 left-1 right-1 z-30 flex items-center justify-between gap-1.5">
+            {comboShatter ? (
+              <span
+                key={`mob_shat_${comboShatter.id}`}
+                className="inline-flex items-center gap-1 rounded-md border border-[#FF5559] bg-[#3A1622]/95 px-2 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#FF5559] shadow-md animate-pulse whitespace-nowrap"
+              >
+                {lang === 'id'
+                  ? `PECAH! -${comboShatter.count}x`
+                  : `SHATTER! -${comboShatter.count}x`}
+              </span>
+            ) : (
+              <span />
+            )}
+            {damageBreakdown && (
+              <span
+                key={`mob_dmg_${damageBreakdown.id}`}
+                className="inline-flex items-center gap-1 rounded-md border bg-[#121521]/95 px-2 py-0.5 font-mono-keeb text-[10px] font-extrabold shadow-md whitespace-nowrap tabular-nums"
+                style={{ borderColor: damageBreakdown.color, color: damageBreakdown.color }}
+              >
+                <span>{damageBreakdown.finalDamage} DMG</span>
+                {damageBreakdown.sourceTag && (
+                  <span className="text-[#F5C84C]">· {damageBreakdown.sourceTag}</span>
+                )}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Row 1 (36px): [Typing Pill w/ Target + ⚡Skills + ×Combo] [🔀2] [💬] [⌨️ Pad/HP] [🛒] */}
+        <div className="flex items-center gap-1 w-full min-w-0 h-[36px]">
+          {/* Live Typing Pill */}
+          <div
+            onClick={() => {
+              if (isTouchDevice && onFocusMobileKeyboard && mobileInputMode === 'os') {
+                handleToggleMobileKeyboard();
+              } else if (onFocusMobileKeyboard && !isTouchDevice) {
+                handleToggleMobileKeyboard();
+              }
+            }}
+            {...preventBlurProps}
+            className={`flex-1 min-w-0 h-[36px] flex items-center justify-between gap-1 rounded-xl border-2 bg-[#0E111B] px-2 overflow-hidden transition-colors cursor-pointer ${
+              typoBorderActive
+                ? 'border-[#FF5559] shadow-[0_0_10px_rgba(255,85,89,0.35)]'
+                : comboShatter
+                ? 'border-[#FF5559] bg-[#261119]'
+                : mobileInputMode === 'os' && isTouchDevice && !isMobileKeyboardActive
+                ? 'border-[#F5C84C] animate-pulse'
+                : typedBuffer || manualFocus
+                ? 'border-[#57DCE0]'
+                : 'border-[#323A52]'
+            }`}
+          >
+            <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
+              <span className="font-mono-keeb text-sm font-extrabold text-[#F5C84C] shrink-0">
+                &gt;
+              </span>
+              <span
+                className={`font-mono-keeb font-extrabold tracking-wider truncate ${
+                  typedBuffer
+                    ? 'text-sm text-[#57DCE0]'
+                    : targetLockLabel
+                    ? 'text-[10px] text-[#57DCE0]'
+                    : 'text-[10.5px] text-[#F4EBDD]/50'
+                }`}
+              >
+                {typedBuffer
+                  ? `${typedBuffer.split('').join(' ')}_`
+                  : mobileInputMode === 'os' && isTouchDevice && !isMobileKeyboardActive
+                  ? lang === 'id'
+                    ? 'KETUK KEYBOARD...'
+                    : 'TAP KEYBOARD...'
+                  : targetLockLabel
+                  ? `🎯 ${targetLockLabel}`
+                  : lang === 'id'
+                  ? 'KETIK...'
+                  : 'TYPE...'}
+              </span>
+              {lastTypoChar && (
+                <span className="inline-flex items-center rounded border border-[#FF5559] bg-[#4A1821] px-1 py-[1px] font-mono-keeb text-[10px] font-extrabold text-[#FF5559] shrink-0">
+                  ×{lastTypoChar}
+                </span>
+              )}
+              {typedBuffer && (
+                <button
+                  type="button"
+                  {...preventBlurProps}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClearBuffer?.();
+                  }}
+                  className="inline-flex items-center justify-center rounded bg-[#1C2132] p-0.5 text-[#F4EBDD]/80 shrink-0 cursor-pointer"
+                  aria-label="Backspace"
+                >
+                  <Delete className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {activeDisruptions.length > 0 && (
+                <span
+                  aria-label={DISRUPTION_INFO[activeDisruptions[0].type].badge}
+                  className="inline-flex items-center rounded bg-[#462135] px-1 py-[1px] font-mono-keeb text-[9px] text-[#FF5559]"
+                >
+                  ⚡
+                </span>
+              )}
+
+              {/* Compact Skill Count Badge */}
+              <button
+                type="button"
+                {...preventBlurProps}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEmoteMenuOpen(false);
+                  setSkillPopoverOpen((o) => !o);
+                }}
+                className="inline-flex items-center rounded-md border border-[#343B52] bg-[#181D2C] px-1 py-[2px] font-mono-keeb text-[9px] font-extrabold text-[#57DCE0] leading-none cursor-pointer"
+                aria-label={lang === 'id' ? 'Lihat Skill Aktif' : 'View Active Skills'}
+              >
+                ⚡{activeArtisans.length}
+              </button>
+
+              {/* Inline Compact Combo Pill */}
+              <span
+                className={`inline-flex items-center rounded-md border px-1.5 py-[2px] font-mono-keeb text-[10px] font-extrabold leading-none tabular-nums whitespace-nowrap ${
+                  comboShatter
+                    ? 'border-[#FF5559] bg-[#3A1622] text-[#FF5559] animate-pulse'
+                    : cleanStreak > 0
+                    ? 'animate-combo-bump'
+                    : ''
+                }`}
+                style={
+                  comboShatter
+                    ? undefined
+                    : {
+                        borderColor: comboInfo.color,
+                        color: comboInfo.tier >= 4 ? '#181822' : comboInfo.color,
+                        backgroundColor:
+                          comboInfo.tier >= 4 ? '#F5C84C' : `${comboInfo.color}20`,
+                      }
+                }
+              >
+                {comboShatter ? `-${comboShatter.count}×` : `×${cleanStreak}`}
+              </span>
+            </div>
+          </div>
+
+          {/* Compact Flush Button */}
+          <button
+            type="button"
+            {...preventBlurProps}
+            onClick={onFlushDeck}
+            disabled={flushesLeft <= 0}
+            aria-label={lang === 'id' ? 'Acak Kata' : 'Reroll Words'}
+            className="inline-flex items-center justify-center gap-0.5 h-[36px] min-w-[38px] px-1.5 rounded-xl border-2 border-[#181822] bg-[#F4EBDD] font-mono-keeb text-[11px] font-extrabold text-[#181822] disabled:opacity-40 cursor-pointer shrink-0 tabular-nums"
+          >
+            <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+            <span>{flushesLeft}</span>
+          </button>
+
+          {/* Single Emote Popover Toggle (LAN/Online only) */}
+          {isLan && onSendEmote && (
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={() => {
+                setSkillPopoverOpen(false);
+                setEmoteMenuOpen((o) => !o);
+              }}
+              aria-label={lang === 'id' ? 'Emote' : 'Emotes'}
+              className={`inline-flex items-center justify-center h-[36px] w-[34px] rounded-xl border-2 cursor-pointer shrink-0 transition-colors ${
+                emoteMenuOpen
+                  ? 'border-[#57DCE0] bg-[#122936] text-[#57DCE0]'
+                  : emotesMuted
+                  ? 'border-[#181822] bg-[#3A2029] text-[#FF5559]'
+                  : 'border-[#181822] bg-[#222738] text-[#F4EBDD]'
+              }`}
+            >
+              {emotesMuted ? (
+                <BellOff className="w-3.5 h-3.5" />
+              ) : (
+                <MessageSquare className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
+
+          {/* Single Compact Pad / HP Keyboard Toggle */}
+          {isTouchDevice && onToggleMobileInputMode && (
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={() => {
+                soundEngine.playKeystroke(1);
+                onToggleMobileInputMode();
+              }}
+              aria-label={
+                mobileInputMode === 'os'
+                  ? lang === 'id'
+                    ? 'Pindah ke Pad Web'
+                    : 'Switch to Web Pad'
+                  : lang === 'id'
+                  ? 'Pindah ke Keyboard HP'
+                  : 'Switch to Phone Keyboard'
+              }
+              className={`inline-flex items-center justify-center gap-0.5 h-[36px] px-1.5 rounded-xl border-2 font-pixel text-[8px] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                mobileInputMode === 'os'
+                  ? 'border-[#57DCE0] bg-[#122936] text-[#57DCE0]'
+                  : 'border-[#F5C84C] bg-[#312814] text-[#F5C84C]'
+              }`}
+            >
+              <span>{mobileInputMode === 'os' ? '⌨️Pad' : '⌨️HP'}</span>
+            </button>
+          )}
+
+          {/* Compact Quickbuy Icon (if pinned) */}
+          {onQuickbuy && hasQuickbuy && (
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={onQuickbuy}
+              disabled={!quickbuyAffordable}
+              aria-label={
+                typeof quickbuyPrice === 'number'
+                  ? `Quickbuy $${quickbuyPrice}`
+                  : 'Quickbuy'
+              }
+              className={`inline-flex items-center justify-center h-[36px] min-w-[34px] px-1 rounded-xl border-2 border-[#181822] font-mono-keeb text-[9.5px] font-extrabold cursor-pointer disabled:opacity-45 shrink-0 ${
+                quickbuyAffordable
+                  ? 'bg-[#8CCF8A] text-[#181822] animate-pulse'
+                  : 'bg-[#292D3E] text-[#F5C84C]'
+              }`}
+            >
+              <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          )}
+        </div>
+
+        {/* Row 2 (50px): 3 Crisp Action Cards — SERANG | TANGKIS | JURUS */}
+        {!hideActionCardsOnMobileArcade && (
+          <div className="grid grid-cols-3 gap-1.5 h-[50px]">
+            {/* SERANG */}
+            <button
+              type="button"
+              {...preventBlurProps}
+              disabled={!serangReady || catBlocksSerang}
+              onClick={() => onFocusAction('SERANG')}
+              style={{
+                transform: popTargetId === 'SERANG' ? 'translateY(-1px)' : undefined,
+              }}
+              className={`relative h-[50px] rounded-xl border-2 border-[#57DCE0] bg-[#123444] px-2 py-1 flex flex-col justify-center text-left transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed overflow-hidden ${
+                manualFocus === 'SERANG' || serangMatches
+                  ? 'ring-2 ring-white brightness-110'
+                  : serangDimmed
+                  ? 'opacity-50'
+                  : ''
+              }`}
+            >
+              {!serangReady && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 bg-[#08131A]/75 border-r border-[#57DCE0]/60 transition-[width] duration-75"
+                  style={{ width: `${Math.round(serangCoolRatio * 100)}%` }}
+                />
+              )}
+              {catBlocksSerang && (
+                <div className="absolute inset-0 z-20 bg-[#181822]/80 flex items-center justify-center gap-1 px-1">
+                  <CatPawSprite size={22} />
+                  <span className="font-pixel text-[7px] text-[#FF9159]">MEONG!</span>
+                </div>
+              )}
+              <div className="relative z-10 flex items-center justify-between gap-1 font-pixel text-[7.5px] text-[#57DCE0] leading-none">
+                <span>{lang === 'en' ? 'ATTACK' : 'SERANG'}</span>
+                <Swords className="w-2.5 h-2.5 shrink-0 opacity-80" />
+              </div>
+              <div className="relative z-10 mt-0.5 truncate">
+                {serangReady ? (
+                  renderHighlightedWord(
+                    serangSlot.card.word,
+                    serangMatches || manualFocus === 'SERANG'
+                  )
+                ) : (
+                  <div className="font-mono-keeb text-xs font-extrabold text-[#F4EBDD]/80 text-center">
+                    {(serangRemMs / 1000).toFixed(1)}s
+                  </div>
+                )}
+              </div>
+            </button>
+
+            {/* TANGKIS */}
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={() => onFocusAction('TANGKIS')}
+              disabled={!defReady || catBlocksTangkis}
+              style={{
+                transform: popTargetId === 'TANGKIS' ? 'translateY(-1px)' : undefined,
+              }}
+              className={`relative h-[50px] rounded-xl border-2 px-2 py-1 flex flex-col justify-center text-left transition-all cursor-pointer disabled:opacity-55 overflow-hidden ${
+                hasCriticalPacket && defReady
+                  ? 'border-[#34D399] bg-[#124B36] shadow-[0_0_16px_rgba(52,211,153,0.6)] animate-pulse'
+                  : 'border-[#8CCF8A] bg-[#153826]'
+              } ${
+                manualFocus === 'TANGKIS' || tangkisMatches
+                  ? 'ring-2 ring-white brightness-110'
+                  : tangkisDimmed
+                  ? 'opacity-50'
+                  : ''
+              }`}
+            >
+              {!defReady && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 bg-[#07160E]/80 border-r-2 border-[#8CCF8A]/75 transition-[width] duration-75"
+                  style={{ width: `${Math.round(defCoolRatio * 100)}%` }}
+                />
+              )}
+              {catBlocksTangkis && (
+                <div className="absolute inset-0 z-20 bg-[#181822]/80 flex items-center justify-center gap-1 px-1">
+                  <CatPawSprite size={22} />
+                  <span className="font-pixel text-[7px] text-[#FF9159]">MEONG!</span>
+                </div>
+              )}
+              <div className="relative z-10 flex items-center justify-between gap-1 font-pixel text-[7.5px] leading-none">
+                <span className={hasCriticalPacket && defReady ? 'text-[#6EE7B7]' : 'text-[#8CCF8A]'}>
+                  {hasCriticalPacket && defReady
+                    ? lang === 'en'
+                      ? '⚡ PARRY!'
+                      : '⚡ BALIK!'
+                    : lang === 'en'
+                    ? 'PARRY'
+                    : 'TANGKIS'}
+                </span>
+                <Shield
+                  className={`w-2.5 h-2.5 shrink-0 ${
+                    hasCriticalPacket && defReady ? 'text-[#6EE7B7]' : 'text-[#8CCF8A]/80'
+                  }`}
+                />
+              </div>
+              <div className="relative z-10 mt-0.5 truncate">
+                {defReady ? (
+                  renderHighlightedWord(
+                    defenseSlot.card.word,
+                    tangkisMatches || manualFocus === 'TANGKIS'
+                  )
+                ) : (
+                  <div className="font-mono-keeb text-xs font-extrabold text-[#F4EBDD]/80 text-center">
+                    {(defRemMs / 1000).toFixed(1)}s
+                  </div>
+                )}
+              </div>
+            </button>
+
+            {/* JURUS */}
+            <button
+              type="button"
+              {...preventBlurProps}
+              onClick={() => {
+                if (comboReady) onActivateJurus();
+              }}
+              disabled={!comboReady}
+              style={{
+                transform: popTargetId === 'JURUS' ? 'translateY(-1px)' : undefined,
+              }}
+              className={`relative h-[50px] rounded-xl border-2 px-2 py-1 flex flex-col justify-center text-left transition-transform overflow-hidden ${
+                jurusCooling
+                  ? 'border-[#FF6A3D] bg-[#3B1714] opacity-90 cursor-not-allowed'
+                  : comboReady
+                  ? 'border-[#F5C84C] bg-[#4A360D] cursor-pointer ring-2 ring-[#F5C84C] shadow-[0_0_16px_rgba(245,200,76,0.55)] animate-pulse'
+                  : 'border-[#F5C84C] bg-[#3D2D0F] opacity-90'
+              }`}
+            >
+              {jurusCooling && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-[#FF5559]/45 to-[#FF9159]/30 border-r-2 border-[#FF6A3D] transition-[width] duration-75"
+                  style={{ width: `${Math.round(jurusCoolRatio * 100)}%` }}
+                />
+              )}
+              <div
+                className={`relative z-10 flex items-center justify-between gap-1 font-pixel text-[7.5px] leading-none ${
+                  jurusCooling ? 'text-[#FF9159]' : 'text-[#F5C84C]'
+                }`}
+              >
+                <span>{lang === 'en' ? 'ULT' : 'JURUS'}</span>
+                <span className="font-mono-keeb font-extrabold tabular-nums">
+                  {jurusCooling
+                    ? `${(jurusRemMs / 1000).toFixed(1)}s`
+                    : `${Math.min(100, overdrive)}%`}
+                </span>
+              </div>
+              {jurusCooling ? (
+                <div className="relative z-10 font-pixel text-[8.5px] text-[#FF9159] text-center mt-1">
+                  {Math.ceil(jurusRemMs / 1000)}s
+                </div>
+              ) : comboReady ? (
+                <div className="relative z-10 font-pixel text-[10px] text-[#F5C84C] text-center mt-1 tracking-wide">
+                  💥 TAP!
+                </div>
+              ) : (
+                <div className="relative z-10 mt-1.5 h-2.5 w-full rounded bg-[#1A1408] border border-[#181822] overflow-hidden">
+                  <div
+                    className="h-full bg-[#F5C84C] transition-all duration-150"
+                    style={{ width: `${Math.min(100, overdrive)}%` }}
+                  />
+                </div>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* === DESKTOP FULL MULTI-ROW DOCK (>= 1024px) === */}
+      <div className="hidden lg:block space-y-1.5">
       {/* Aligned 1-Row Top Bar: [Left Skill Slots] · [Center Live Typing Spotlight + Combo/Hit Readout] · [Right Reroll/Controls] */}
       <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
         {/* LEFT: Skill Slots (desktop) + Mobile KB / Disruptions */}
@@ -1155,6 +1688,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
         </button>
       </div>
       )}
+      </div>
     </section>
   );
 };

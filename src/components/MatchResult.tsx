@@ -33,7 +33,9 @@ import {
   ShoppingBag,
   Sparkles,
   Trophy,
+  Zap,
 } from 'lucide-react';
+import type { PracticeSeed } from './TypingPracticeScreen';
 
 interface MatchResultProps {
   lang: Language;
@@ -43,6 +45,7 @@ interface MatchResultProps {
   onOpenCollection: () => void;
   onOpenHistory?: () => void;
   onOpenLeaderboard?: () => void;
+  onPracticeWeakness?: (seed: PracticeSeed) => void;
   onPlayAgain: () => void;
   onReturnMenu: () => void;
 }
@@ -55,6 +58,7 @@ export const MatchResult: React.FC<MatchResultProps> = ({
   onOpenCollection,
   onOpenHistory,
   onOpenLeaderboard,
+  onPracticeWeakness,
   onPlayAgain,
   onReturnMenu,
 }) => {
@@ -740,7 +744,29 @@ export const MatchResult: React.FC<MatchResultProps> = ({
             </span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            {onPracticeWeakness &&
+              ((stats.missedWords && stats.missedWords.length > 0) ||
+                (stats.missedTargetChars && Object.keys(stats.missedTargetChars).length > 0)) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playKeystroke(2);
+                    const weakWords = (stats.missedWords || []).map((w) => w.word.toUpperCase());
+                    const weakLetters = Object.entries(stats.missedTargetChars || {})
+                      .sort((a, b) => b[1] - a[1])
+                      .slice(0, 6)
+                      .map(([ch]) => ch.toUpperCase());
+                    onPracticeWeakness({ weakWords, weakLetters });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border-[3px] border-[#181822] bg-[#F5C84C] px-4 py-3 font-pixel text-[10px] text-[#181822] keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'id' ? 'Latih Ulang Kata Salah' : 'Replay Missed Words'}
+                  </span>
+                </button>
+              )}
             <button
               type="button"
               onClick={onReturnMenu}

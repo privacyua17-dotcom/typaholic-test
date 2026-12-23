@@ -21,6 +21,7 @@ import {
   PlayerProfile,
   SkinId,
 } from '../types/game';
+import { mergeKeyConfidenceMaps, normalizeKeyConfidenceMap } from './adaptiveTyping';
 import { getTodayDateKey } from './seededRandom';
 
 export const PROFILE_STORAGE_KEY = 'typaholic_player_profile_v2';
@@ -312,7 +313,7 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
         .slice(0, 20)
     : [];
 
-  return ensureDailyMissionsOnProfile({
+  const normalized = ensureDailyMissionsOnProfile({
     ...DEFAULT_PROFILE,
     ...parsed,
     xp: clampInt(parsed.xp, 0),
@@ -385,8 +386,15 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding),
     dailyPracticeBonusDate:
       typeof parsed.dailyPracticeBonusDate === 'string' ? parsed.dailyPracticeBonusDate : '',
+    keyConfidence: normalizeKeyConfidenceMap(parsed.keyConfidence),
     updatedAt: clampInt(parsed.updatedAt, 0),
   });
+  const unlockedEval = evaluateAvatarAndFrameUnlocks(normalized);
+  return {
+    ...normalized,
+    unlockedAvatars: unlockedEval.unlockedAvatars,
+    unlockedAvatarFrames: unlockedEval.unlockedAvatarFrames,
+  };
 }
 
 export const migrateProfile = normalizePlayerProfile;
@@ -732,6 +740,7 @@ export function mergePlayerProfiles(
     hasCompletedOnboarding: Boolean(
       guest.hasCompletedOnboarding || cloud.hasCompletedOnboarding
     ),
+    keyConfidence: mergeKeyConfidenceMaps(guest.keyConfidence, cloud.keyConfidence),
     updatedAt: Date.now(),
   });
   const unlockedEval = evaluateAvatarAndFrameUnlocks(mergedBase);

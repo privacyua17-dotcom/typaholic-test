@@ -1250,6 +1250,9 @@ export default function App() {
           onChangeMobileKeyboardMode={(nextMode) =>
             updateProfile((prev) => ({ ...prev, mobileKeyboardMode: nextMode }))
           }
+          onUpdateKeyConfidence={(nextMap) =>
+            updateProfile((prev) => ({ ...prev, keyConfidence: nextMap }))
+          }
           onCompleteSession={(rewardDailyCoins) => {
             if (rewardDailyCoins) {
               const today = getTodayDateKey();
@@ -1606,6 +1609,11 @@ export default function App() {
           }}
           onOpenHistory={() => setGameState('STATE_MATCH_HISTORY')}
           onOpenLeaderboard={() => setGameState('STATE_LEADERBOARD')}
+          onPracticeWeakness={(seed) => {
+            setPracticeSeed(seed);
+            setLanRoom(null);
+            setGameState('STATE_TYPING_PRACTICE');
+          }}
           onPlayAgain={() => {
             setLanRoom(null);
             if (mode === 'lan_duel' || mode === 'lan_2v2') {

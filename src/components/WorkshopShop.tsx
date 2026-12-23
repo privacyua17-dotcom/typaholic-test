@@ -719,41 +719,207 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
       {/* Floating Hover Modal Overlay over Arena Deskmat */}
       <div className="fixed inset-0 z-40 bg-[#101018]/80 backdrop-blur-sm overflow-y-auto px-2 py-2 sm:px-6 sm:py-6 flex items-start justify-center">
         <div className="animate-shop-enter w-full max-w-[1060px] rounded-2xl border-[3px] border-[#181822] bg-[#242432] p-2.5 sm:p-5 keeb-shadow-lg space-y-3 sm:space-y-4 my-auto">
-          {/* Header Summary Banner (Sticky top on mobile) */}
-          <div className="sticky top-0 z-30 md:static rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#20202C] p-2.5 sm:p-5 keeb-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
-          <div className="flex-1 min-w-[260px]">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="font-pixel text-[10px] sm:text-xs text-[#F5C84C]">
+          {/* Header Summary Banner (Slim 2-row sticky bar on < md mobile, full desktop layout on md+) */}
+          <div className="sticky top-0 z-30 md:static rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#20202C] p-2 sm:p-5 keeb-shadow flex flex-col gap-1.5 md:gap-4 lg:flex-row lg:items-center lg:justify-between">
+            {/* Mobile < md Tight Row 1: Title + Timer + Cash + Next */}
+            <div className="flex md:hidden items-center justify-between gap-1.5 w-full min-w-0">
+              <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                <span className="font-pixel text-[9px] text-[#F5C84C] truncate leading-tight">
+                  {isTimedOverlay
+                    ? lang === 'id'
+                      ? `BELANJA · F${roundCompleted}`
+                      : `BUY · P${roundCompleted}`
+                    : mode === 'solo_roguelike'
+                    ? `${lang === 'id' ? 'BENGKEL' : 'SHOP'} · ${getStageLabel(roundCompleted, lang)}`
+                    : `${lang === 'id' ? 'BENGKEL · RONDE' : 'SHOP · ROUND'} ${roundCompleted}${
+                        totalRounds === 0 ? '' : `/${totalRounds}`
+                      }`}
+                </span>
+                {isTimedOverlay && typeof buyPhaseSecondsLeft === 'number' && (
+                  <span
+                    className={`rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[9px] tabular-nums shrink-0 ${
+                      buyPhaseSecondsLeft <= 5
+                        ? 'bg-[#FF5559] text-white animate-pulse'
+                        : 'bg-[#57DCE0] text-[#181822]'
+                    }`}
+                  >
+                    00:{String(Math.max(0, buyPhaseSecondsLeft)).padStart(2, '0')}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="rounded-lg border-2 border-[#181822] bg-[#292936] px-2 py-1 font-mono-keeb text-sm font-extrabold text-[#F5C84C] leading-none tabular-nums">
+                  ${cash}
+                </span>
+                <button
+                  type="button"
+                  disabled={waitingReady || restActive}
+                  onClick={commitContinue}
+                  className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#57DCE0] px-2.5 py-1.5 font-mono-keeb text-[11px] font-extrabold text-[#181822] keeb-shadow cursor-pointer whitespace-nowrap disabled:opacity-60 min-h-[34px]"
+                >
+                  <span>→ {nextLabel}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile < md Tight Row 2: Compact Secondary Actions */}
+            <div className="flex md:hidden items-center justify-end gap-1.5 w-full">
+              {onOpenCompendium && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playKeystroke(2);
+                    onOpenCompendium();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#181822] bg-[#362657] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#F5C84C] cursor-pointer whitespace-nowrap min-h-[30px]"
+                >
+                  <BookOpen className="w-3 h-3 shrink-0" />
+                  <span>{lang === 'id' ? 'Pedoman' : 'Guide'}</span>
+                </button>
+              )}
+              {canMidRunGearSwitch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playKeystroke(2);
+                    setShowGearModal(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#181822] bg-[#19303B] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#57DCE0] cursor-pointer whitespace-nowrap min-h-[30px]"
+                >
+                  <Palette className="w-3 h-3 shrink-0" />
+                  <span>{lang === 'id' ? 'Ganti Gear' : 'Gear'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowQuitConfirm(true)}
+                className="rounded-lg border border-[#181822] bg-[#292936] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#F4EBDD]/85 cursor-pointer whitespace-nowrap min-h-[30px]"
+              >
+                {lang === 'id' ? 'Akhiri' : 'End'}
+              </button>
+            </div>
+
+            {/* Desktop md+ Full Header */}
+            <div className="hidden md:block flex-1 min-w-[260px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-pixel text-xs text-[#F5C84C]">
+                  {isTimedOverlay
+                    ? lang === 'id'
+                      ? `FASE BELANJA · FASE ${roundCompleted}`
+                      : `BUY PHASE · PHASE ${roundCompleted} CLEAR`
+                    : mode === 'solo_roguelike'
+                    ? `${lang === 'id' ? 'BENGKEL' : 'WORKSHOP'} · ${getStageLabel(
+                        roundCompleted,
+                        lang
+                      )} ${lang === 'id' ? 'SELESAI' : 'CLEAR'}`
+                    : `${lang === 'id' ? 'BENGKEL · RONDE' : 'WORKSHOP · ROUND'} ${roundCompleted}${
+                        totalRounds === 0 ? '' : `/${totalRounds}`
+                      }`}
+                </span>
+                {isTimedOverlay && typeof buyPhaseSecondsLeft === 'number' && (
+                  <span
+                    className={`rounded-lg border-2 border-[#181822] px-2 py-0.5 font-pixel text-xs tabular-nums ${
+                      buyPhaseSecondsLeft <= 5
+                        ? 'bg-[#FF5559] text-white animate-pulse'
+                        : 'bg-[#57DCE0] text-[#181822]'
+                    }`}
+                  >
+                    00:{String(Math.max(0, buyPhaseSecondsLeft)).padStart(2, '0')}
+                  </span>
+                )}
+              </div>
+              <h2 className="font-display text-2xl lg:text-3xl font-extrabold text-white mt-1 leading-tight">
                 {isTimedOverlay
                   ? lang === 'id'
-                    ? `FASE BELANJA · FASE ${roundCompleted}`
-                    : `BUY PHASE · PHASE ${roundCompleted} CLEAR`
-                  : mode === 'solo_roguelike'
-                  ? `${lang === 'id' ? 'BENGKEL' : 'WORKSHOP'} · ${getStageLabel(
-                      roundCompleted,
-                      lang
-                    )} ${lang === 'id' ? 'SELESAI' : 'CLEAR'}`
-                  : `${lang === 'id' ? 'BENGKEL · RONDE' : 'WORKSHOP · ROUND'} ${roundCompleted}${
-                      totalRounds === 0 ? '' : `/${totalRounds}`
-                    }`}
-              </span>
-              {isTimedOverlay && typeof buyPhaseSecondsLeft === 'number' && (
-                <span
-                  className={`rounded-lg border-2 border-[#181822] px-2 py-0.5 font-pixel text-[10px] sm:text-xs tabular-nums ${
-                    buyPhaseSecondsLeft <= 5
-                      ? 'bg-[#FF5559] text-white animate-pulse'
-                      : 'bg-[#57DCE0] text-[#181822]'
-                  }`}
-                >
-                  00:{String(Math.max(0, buyPhaseSecondsLeft)).padStart(2, '0')}
-                </span>
-              )}
+                    ? 'Beli Upgrade & Pin Quickbuy [TAB]!'
+                    : 'Buy Upgrades & Pin Quickbuy [TAB]!'
+                  : summary.won
+                  ? lang === 'id'
+                    ? 'Tahap Dimenangkan!'
+                    : 'Stage Cleared!'
+                  : lang === 'id'
+                  ? 'Tahap Kalah — Saatnya Counter-Build'
+                  : 'Stage Lost — Time to Upgrade'}
+              </h2>
+              <p className="text-sm text-[#F4EBDD]/75 mt-1 font-mono-keeb">
+                {summary.avgWpm} WPM · {summary.accuracy}% {lang === 'id' ? 'Akurasi' : 'Accuracy'} ·{' '}
+                {summary.damageDealt} DMG · {summary.parries}{' '}
+                {lang === 'id' ? 'Tangkis' : 'Parries'} · +${summary.cashEarned}{' '}
+                {lang === 'id' ? 'Dana' : 'Cash'} ({lang === 'id' ? 'Bunga' : 'Interest'} +$
+                {summary.interestEarned})
+              </p>
             </div>
-            <h2 className="font-display text-base sm:text-2xl lg:text-3xl font-extrabold text-white mt-0.5 sm:mt-1 leading-tight">
+
+            <div className="hidden md:flex flex-wrap items-center justify-end gap-2 shrink-0">
+              {canMidRunGearSwitch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playKeystroke(2);
+                    setShowGearModal(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#19303B] px-3 py-2 font-mono-keeb text-xs font-bold text-[#57DCE0] hover:bg-[#21404F] cursor-pointer whitespace-nowrap"
+                >
+                  <Palette className="w-3.5 h-3.5" />
+                  <span>
+                    <span>[G] </span>
+                    {lang === 'id' ? 'Ganti Gear / Skin' : 'Gear / Skin'}
+                  </span>
+                </button>
+              )}
+              {onOpenCompendium && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playKeystroke(2);
+                    onOpenCompendium();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#362657] px-3 py-2 font-mono-keeb text-xs font-bold text-[#F5C84C] hover:bg-[#44306D] cursor-pointer whitespace-nowrap"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>
+                    <span>[P] </span>
+                    {lang === 'id' ? 'Pedoman' : 'Guide'}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowQuitConfirm(true)}
+                className="rounded-xl border-2 border-[#181822] bg-[#292936] px-3 py-2 font-mono-keeb text-xs font-bold text-[#F4EBDD]/80 hover:text-white cursor-pointer"
+              >
+                <span>[ESC] </span>
+                {lang === 'id' ? 'Akhiri Run' : 'End Run'}
+              </button>
+
+              <div className="rounded-xl border-2 border-[#181822] bg-[#292936] px-4 py-2 text-right">
+                <div className="text-[11px] font-semibold text-[#F4EBDD]/65 leading-none">
+                  {lang === 'id' ? 'DANA' : 'CASH'}
+                </div>
+                <div className="font-mono-keeb text-2xl font-extrabold text-[#F5C84C] leading-tight">
+                  ${cash}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={waitingReady || restActive}
+                onClick={commitContinue}
+                className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#181822] bg-[#57DCE0] px-5 py-3 font-pixel text-sm text-[#181822] keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer whitespace-nowrap disabled:opacity-60"
+              >
+                <span>{nextLabel}</span>
+                <ArrowRightCircle className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile < md Scrollable Round Summary Banner */}
+          <div className="md:hidden rounded-xl border-2 border-[#181822] bg-[#1B1C28] px-3 py-2 flex flex-col gap-0.5">
+            <h2 className="font-display text-sm font-extrabold text-white leading-tight">
               {isTimedOverlay
                 ? lang === 'id'
-                  ? 'Beli Upgrade & Pin Quickbuy [TAB]!'
-                  : 'Buy Upgrades & Pin Quickbuy [TAB]!'
+                  ? 'Beli Upgrade & Pin Quickbuy!'
+                  : 'Buy Upgrades & Pin Quickbuy!'
                 : summary.won
                 ? lang === 'id'
                   ? 'Tahap Dimenangkan!'
@@ -762,77 +928,12 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                 ? 'Tahap Kalah — Saatnya Counter-Build'
                 : 'Stage Lost — Time to Upgrade'}
             </h2>
-            <p className="hidden sm:block text-sm text-[#F4EBDD]/75 mt-1 font-mono-keeb">
-              {summary.avgWpm} WPM · {summary.accuracy}% {lang === 'id' ? 'Akurasi' : 'Accuracy'} ·{' '}
-              {summary.damageDealt} DMG · {summary.parries}{' '}
-              {lang === 'id' ? 'Tangkis' : 'Parries'} · +${summary.cashEarned}{' '}
-              {lang === 'id' ? 'Dana' : 'Cash'} ({lang === 'id' ? 'Bunga' : 'Interest'} +$
-              {summary.interestEarned})
+            <p className="font-mono-keeb text-[11px] text-[#F4EBDD]/80 leading-snug">
+              {summary.avgWpm} WPM · {summary.accuracy}% · {summary.damageDealt} DMG · +$
+              {summary.cashEarned}
+              {summary.interestEarned > 0 ? ` (+$${summary.interestEarned})` : ''}
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2 shrink-0">
-            {canMidRunGearSwitch && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playKeystroke(2);
-                  setShowGearModal(true);
-                }}
-                className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#19303B] px-2 sm:px-3 py-1.5 sm:py-2 font-mono-keeb text-[11px] sm:text-xs font-bold text-[#57DCE0] hover:bg-[#21404F] cursor-pointer whitespace-nowrap"
-              >
-                <Palette className="w-3.5 h-3.5" />
-                <span>
-                  <span className="hidden md:inline">[G] </span>
-                  {lang === 'id' ? 'Ganti Gear / Skin' : 'Gear / Skin'}
-                </span>
-              </button>
-            )}
-            {onOpenCompendium && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playKeystroke(2);
-                  onOpenCompendium();
-                }}
-                className="inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#362657] px-2 sm:px-3 py-1.5 sm:py-2 font-mono-keeb text-[11px] sm:text-xs font-bold text-[#F5C84C] hover:bg-[#44306D] cursor-pointer whitespace-nowrap"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>
-                  <span className="hidden md:inline">[P] </span>
-                  {lang === 'id' ? 'Pedoman' : 'Guide'}
-                </span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowQuitConfirm(true)}
-              className="rounded-xl border-2 border-[#181822] bg-[#292936] px-2 sm:px-3 py-1.5 sm:py-2 font-mono-keeb text-[11px] sm:text-xs font-bold text-[#F4EBDD]/80 hover:text-white cursor-pointer"
-            >
-              <span className="hidden md:inline">[ESC] </span>
-              {lang === 'id' ? 'Akhiri Run' : 'End Run'}
-            </button>
-
-            <div className="rounded-xl border-2 border-[#181822] bg-[#292936] px-2.5 sm:px-4 py-1 sm:py-2 text-right">
-              <div className="text-[9px] sm:text-[11px] font-semibold text-[#F4EBDD]/65 leading-none">
-                {lang === 'id' ? 'DANA' : 'CASH'}
-              </div>
-              <div className="font-mono-keeb text-base sm:text-2xl font-extrabold text-[#F5C84C] leading-tight">
-                ${cash}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={waitingReady || restActive}
-              onClick={commitContinue}
-              className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border-2 sm:border-[3px] border-[#181822] bg-[#57DCE0] px-3 sm:px-5 py-2 sm:py-3 font-pixel text-[10px] sm:text-sm text-[#181822] keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer whitespace-nowrap disabled:opacity-60"
-            >
-              <span>{nextLabel}</span>
-              <ArrowRightCircle className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          </div>
-        </div>
 
         {lanShopToasts.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#181822] bg-[#181A24] px-3 py-2">
@@ -1031,17 +1132,17 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         className="pointer-events-none absolute -top-6 -right-6 w-20 h-20 rotate-45 bg-white/10"
                       />
                     )}
-                    <div className="relative z-10 flex flex-col gap-1.5 sm:gap-2 pr-5 sm:pr-6">
-                      {/* Category & Rarity pills */}
-                      <div className="flex flex-wrap items-center justify-between gap-1">
+                    <div className="relative z-10 flex flex-col gap-1.5 sm:gap-2 pt-0.5">
+                      {/* Category & Rarity pills (clear of top-right [i] button) */}
+                      <div className="flex flex-wrap items-center gap-1 pr-7 sm:pr-8">
                         <span
-                          className="rounded border border-[#181822] px-1 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold text-[#181822]"
+                          className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold text-[#181822] leading-none"
                           style={{ backgroundColor: catStyle.color }}
                         >
                           [{catStyle.tag}]
                         </span>
                         <span
-                          className="rounded border border-[#181822] px-1 py-0.5 font-pixel text-[7px] sm:text-[8px]"
+                          className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold leading-none"
                           style={{
                             backgroundColor: rarityStyle.pillBg,
                             color: rarityStyle.pillText,
@@ -1057,24 +1158,24 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                       <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center flex items-center justify-center gap-1 flex-wrap">
                         <span>{art.name}</span>
                         {art.isFoil && (
-                          <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.2 font-pixel text-[7px] text-[#181822]">
+                          <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.5 font-mono-keeb text-[9px] font-extrabold text-[#181822]">
                             ✦ FOIL ×1.25
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                      <p className="font-sans text-[11px] sm:text-xs text-[#F4EBDD]/90 leading-snug text-center">
                         {art.description[lang]}
                       </p>
                     </div>
 
-                    <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/15">
-                      <div className="flex items-center gap-1">
+                    <div className="relative z-10 flex items-center justify-between gap-1 pt-2 border-t border-white/15">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => moveArtisan(idx, -1)}
                           disabled={idx === 0}
                           aria-label="Move Left"
-                          className="rounded border border-[#181822] bg-[#181822]/75 p-1 text-white disabled:opacity-30 cursor-pointer"
+                          className="rounded border border-[#181822] bg-[#181822]/80 p-1.5 text-white disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                         </button>
@@ -1083,7 +1184,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                           onClick={() => moveArtisan(idx, 1)}
                           disabled={idx === artisans.length - 1}
                           aria-label="Move Right"
-                          className="rounded border border-[#181822] bg-[#181822]/75 p-1 text-white disabled:opacity-30 cursor-pointer"
+                          className="rounded border border-[#181822] bg-[#181822]/80 p-1.5 text-white disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
@@ -1091,7 +1192,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                       <button
                         type="button"
                         onClick={() => sellArtisan(idx)}
-                        className="rounded border border-[#181822] bg-[#FF5559] px-2.5 py-0.5 font-mono-keeb text-[11px] font-bold text-white cursor-pointer"
+                        className="rounded border border-[#181822] bg-[#FF5559] px-2 py-1 font-mono-keeb text-[10px] font-extrabold text-white cursor-pointer whitespace-nowrap shrink-0"
                       >
                         {lang === 'id' ? 'Jual' : 'Sell'} +${Math.floor(art.cost * 0.5)}
                       </button>
@@ -1326,15 +1427,15 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-1">
+                    <div className="flex flex-wrap items-center gap-1 pr-7 sm:pr-8">
                       <span
-                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822]"
+                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold text-[#181822] leading-none"
                         style={{ backgroundColor: catInfo ? catInfo.color : '#94A3B8' }}
                       >
                         [{catInfo ? catInfo.tag : slot.kind === 'word_pack' ? 'KATA' : 'HAPUS'}]
                       </span>
                       <span
-                        className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px]"
+                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold leading-none"
                         style={{
                           backgroundColor: rarityStyle.pillBg,
                           color: rarityStyle.pillText,
@@ -1350,12 +1451,12 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center flex items-center justify-center gap-1 flex-wrap">
                           <span>{slot.artisan.name}</span>
                           {slot.artisan.isFoil && (
-                            <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.2 font-pixel text-[7px] text-[#181822]">
+                            <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.5 font-mono-keeb text-[9px] font-extrabold text-[#181822]">
                               ✦ FOIL ×1.25
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                        <p className="font-sans text-[11px] sm:text-xs text-[#F4EBDD]/90 leading-snug text-center">
                           {slot.artisan.description[lang]}
                         </p>
                       </>
@@ -1366,7 +1467,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         <div className="font-display text-xs sm:text-sm font-extrabold text-white mt-1 sm:mt-2 text-center">
                           {lang === 'id' ? 'Paket 2 Kata Baru' : '2 Curated Words'}
                         </div>
-                        <div className="mt-1 sm:mt-1.5 space-y-1 sm:space-y-1.5 font-mono-keeb text-[10px] sm:text-xs text-[#F5C84C] text-center">
+                        <div className="mt-1 sm:mt-1.5 space-y-1 sm:space-y-1.5 font-mono-keeb text-[11px] sm:text-xs text-[#F5C84C] text-center">
                           {slot.wordCards.map((w) => (
                             <div
                               key={w.uid}
@@ -1385,7 +1486,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center">
                           {slot.enhancement.name}
                         </div>
-                        <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                        <p className="font-sans text-[11px] sm:text-xs text-[#F4EBDD]/90 leading-snug text-center">
                           {slot.enhancement.description[lang]}
                         </p>
                       </>
@@ -1399,7 +1500,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center">
                           {slot.clip.name}
                         </div>
-                        <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                        <p className="font-sans text-[11px] sm:text-xs text-[#F4EBDD]/90 leading-snug text-center">
                           {slot.clip.description[lang]}
                         </p>
                       </>
@@ -1412,7 +1513,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                           <Trash2 className="w-3.5 h-3.5 text-[#FF5559] shrink-0" />
                           <span>{lang === 'id' ? 'Buang 1 Kartu' : 'Purge 1 Word'}</span>
                         </div>
-                        <p className="text-[10px] sm:text-xs text-[#F4EBDD]/85 leading-snug text-center">
+                        <p className="font-sans text-[11px] sm:text-xs text-[#F4EBDD]/90 leading-snug text-center">
                           {lang === 'id'
                             ? 'Hapus kata lemah agar kata kuat lebih sering muncul.'
                             : 'Remove a weak word from your deck for cleaner draws.'}

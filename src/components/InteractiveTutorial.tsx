@@ -409,8 +409,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           en: 'Layout & 3 Keyboard Blocks',
         },
         desc: {
-          id: '3 baris lintasan melindungi Blok Kiri (110), PCB Utama (240), dan Blok Kanan (110). Tiap huruf cukup 1 ketikan biasa, termasuk huruf kembar. Jika PCB Utama mencapai 0 HP, kamu kalah!',
-          en: '3 track rows guard Left Block (110), Main PCB (240), and Right Block (110). Every letter takes 1 normal keystroke. Main PCB at 0 HP means defeat!',
+          id: '3 baris lintasan jaga Blok Kiri (110), PCB Utama (240), dan Blok Kanan (110). Tiap huruf cukup 1 ketikan, termasuk huruf kembar. PCB Utama 0 HP = kalah!',
+          en: '3 track rows guard Left Block (110), Main PCB (240), and Right Block (110). Every letter takes 1 keystroke. Main PCB at 0 HP means defeat!',
         },
         hint: {
           id: 'Ketik A–Z untuk tes suara switch · Tekan [ENTER] lanjut',
@@ -423,8 +423,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           en: '3-Row Attack & Auto-Target',
         },
         desc: {
-          id: 'Setiap kata aktif memakai huruf awal yang berbeda (nol bentrok!). Langsung ketik hurufnya tanpa Enter: ketik "API" untuk menghancurkan paket merah, atau "EMAS" untuk +$3 Dana!',
-          en: 'Active words always start with unique letters. Type directly without Enter: type "API" to shatter the Crimson packet, or "EMAS" for +$3 Cash!',
+          id: 'Tiap kata aktif punya huruf awal berbeda (bebas bentrok). Ketik langsung tanpa Enter: "API" pecahkan paket merah, "EMAS" beri +$3 Dana!',
+          en: 'Active words always start with unique letters. Type directly without Enter: "API" shatters the Crimson packet, "EMAS" grants +$3 Cash!',
         },
         hint: {
           id: 'AKSI WAJIB: Ketik kata  A P I',

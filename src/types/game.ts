@@ -343,7 +343,14 @@ export interface PlayerProfile {
   hasCompletedOnboarding?: boolean;
   dailyPracticeBonusDate?: string;
   masteredWords?: string[];
+  keyConfidence?: Record<string, KeyConfidenceEntry>;
   updatedAt?: number;
+}
+
+export interface KeyConfidenceEntry {
+  score: number; // 0..100 EMA confidence
+  samples: number;
+  avgMs: number; // EMA reaction latency (ms)
 }
 
 export type DailyMissionKind =

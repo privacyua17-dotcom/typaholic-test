@@ -123,12 +123,10 @@ export const TactileHpBar: React.FC<TactileHpBarProps> = ({
         <div className="absolute inset-0 hp-segments pointer-events-none" />
       </div>
 
-      {/* Critical PCB Utama Tag */}
-      {isMainPcb && isCritical && (
+      {/* Critical PCB Utama Tag (desktop/full bars only so mobile HP numbers stay uncovered) */}
+      {isMainPcb && isCritical && !compactPopup && (
         <span
-          className={`pointer-events-none absolute -top-2.5 right-0 rounded bg-[#FF3B4E] border border-[#181822] px-1 font-pixel leading-tight text-white animate-pulse z-20 ${
-            compactPopup ? 'text-[6px]' : 'text-[7px]'
-          }`}
+          className="pointer-events-none absolute -top-2.5 right-0 rounded bg-[#FF3B4E] border border-[#181822] px-1 font-pixel text-[7px] leading-tight text-white animate-pulse z-20"
         >
           {lang === 'en' ? 'CRIT!' : 'KRITIS!'}
         </span>

@@ -3,7 +3,6 @@ import { soundEngine } from '../../engine/audio';
 import { KeyboardSkin, Language } from '../../types/game';
 import {
   Delete,
-  Keyboard,
   RefreshCw,
   Shield,
   Split,
@@ -219,7 +218,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
         }}
         className={`touch-manipulation select-none relative flex flex-col items-center justify-center rounded-md border-[1.5px] font-mono-keeb font-extrabold transition-transform duration-75 cursor-pointer ${
           compactWidth
-            ? 'flex-1 min-w-0 h-[36px] text-xs'
+            ? 'flex-1 min-w-0 h-[38px] text-[13px]'
             : 'flex-1 min-w-0 max-w-[40px] h-[36px] text-[13px]'
         }`}
       >
@@ -246,10 +245,9 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
         boxShadow: `0 0 14px ${skin.underglowColor}33, inset 0 1px 0 rgba(255,255,255,0.08)`,
       }}
     >
-      {/* Slim Deck Header Strip: Layout Switcher + Compact Battle Controls (or Mode Info) + OS Toggle */}
-      <div className="flex items-center justify-between gap-1 min-h-[26px]">
-        {/* Left: Compact Action Strips (in QWERTY battle mode) or Split Mode Label */}
-        {battleControls && layout === 'qwerty' ? (
+      {/* Slim Deck Header Strip: Battle Controls (QWERTY & SPLIT) + Layout Switcher */}
+      <div className="flex items-center justify-between gap-1 min-h-[28px]">
+        {battleControls ? (
           <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
@@ -260,7 +258,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                 soundEngine.unlock();
                 battleControls.onFocusAction('SERANG');
               }}
-              className={`touch-manipulation flex items-center gap-1 rounded-md border px-1.5 h-[26px] font-mono-keeb text-[10px] font-extrabold truncate cursor-pointer disabled:opacity-45 ${
+              className={`touch-manipulation flex-1 min-w-0 flex items-center justify-center gap-1 rounded-md border px-1.5 h-[28px] font-mono-keeb text-[10px] font-extrabold truncate cursor-pointer disabled:opacity-45 ${
                 battleControls.manualFocus === 'SERANG' || battleControls.serangMatches
                   ? 'border-white bg-[#144354] text-[#57DCE0]'
                   : 'border-[#57DCE0]/65 bg-[#0F2733] text-[#57DCE0]'
@@ -283,7 +281,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                 soundEngine.unlock();
                 battleControls.onFocusAction('TANGKIS');
               }}
-              className={`touch-manipulation flex items-center gap-1 rounded-md border px-1.5 h-[26px] font-mono-keeb text-[10px] font-extrabold truncate cursor-pointer disabled:opacity-45 ${
+              className={`touch-manipulation flex-1 min-w-0 flex items-center justify-center gap-1 rounded-md border px-1.5 h-[28px] font-mono-keeb text-[10px] font-extrabold truncate cursor-pointer disabled:opacity-45 ${
                 battleControls.manualFocus === 'TANGKIS' || battleControls.tangkisMatches
                   ? 'border-white bg-[#18482F] text-[#8CCF8A]'
                   : battleControls.hasCriticalPacket && battleControls.defenseReady
@@ -299,6 +297,39 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
               </span>
             </button>
 
+            <button
+              type="button"
+              disabled={!battleControls.comboReady}
+              onPointerDown={fireEnter}
+              style={{
+                backgroundColor: battleControls.comboReady
+                  ? '#F5C84C'
+                  : battleControls.jurusCooling
+                  ? '#3D1A18'
+                  : '#2A200D',
+                color: battleControls.comboReady
+                  ? '#181822'
+                  : battleControls.jurusCooling
+                  ? '#FF9159'
+                  : '#F5C84C',
+                borderColor: battleControls.comboReady ? '#FFFFFF' : 'rgba(245, 200, 76, 0.55)',
+              }}
+              className={`touch-manipulation shrink-0 flex items-center justify-center gap-0.5 rounded-md border px-1.5 h-[28px] font-mono-keeb text-[10px] font-extrabold cursor-pointer disabled:opacity-65 tabular-nums ${
+                battleControls.comboReady ? 'animate-pulse' : ''
+              }`}
+            >
+              <Zap className="w-3 h-3 shrink-0" />
+              <span>
+                {battleControls.jurusCooling
+                  ? `${Math.ceil(battleControls.jurusRemSec)}s`
+                  : battleControls.comboReady
+                  ? lang === 'id'
+                    ? 'JRS!'
+                    : 'ULT!'
+                  : `${Math.min(100, battleControls.overdrive)}%`}
+              </span>
+            </button>
+
             {battleControls.onQuickbuy && battleControls.hasQuickbuy && (
               <button
                 type="button"
@@ -308,7 +339,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   e.stopPropagation();
                   battleControls.onQuickbuy?.();
                 }}
-                className={`touch-manipulation rounded-md border px-1.5 h-[26px] font-pixel text-[8px] shrink-0 cursor-pointer disabled:opacity-40 ${
+                className={`touch-manipulation rounded-md border px-1.5 h-[28px] font-mono-keeb text-[10px] font-extrabold shrink-0 cursor-pointer disabled:opacity-40 ${
                   battleControls.quickbuyAffordable
                     ? 'border-[#181822] bg-[#8CCF8A] text-[#181822]'
                     : 'border-[#343B52] bg-[#1B1E2B] text-[#F5C84C]'
@@ -319,7 +350,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 font-pixel text-[8px] text-[#F4EBDD]/70 truncate">
+          <div className="flex items-center gap-1.5 font-mono-keeb text-[10px] font-bold text-[#F4EBDD]/75 truncate">
             <span
               className="inline-block w-2 h-2 rounded-full shrink-0"
               style={{ backgroundColor: skin.underglowColor }}
@@ -328,38 +359,20 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
           </div>
         )}
 
-        {/* Right: Layout Switcher + OS Keyboard Pill */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleLayout();
-            }}
-            className="touch-manipulation inline-flex items-center gap-1 rounded-md border border-[#353C54] bg-[#141724] px-1.5 h-[24px] font-pixel text-[8px] text-[#57DCE0] cursor-pointer"
-            title={lang === 'id' ? 'Ganti tata letak dek' : 'Switch arcade layout'}
-          >
-            <Split className="w-2.5 h-2.5" />
-            <span>{layout === 'split' ? 'SPLIT' : 'QWERTY'}</span>
-          </button>
-
-          {onSwitchToOsKeyboard && (
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                soundEngine.playKeystroke(1);
-                onSwitchToOsKeyboard();
-              }}
-              className="touch-manipulation inline-flex items-center gap-1 rounded-md border border-[#F5C84C]/65 bg-[#2A2314] px-1.5 h-[24px] font-pixel text-[8px] text-[#F5C84C] cursor-pointer"
-            >
-              <Keyboard className="w-2.5 h-2.5" />
-              <span>{lang === 'id' ? 'KB HP/OS' : 'OS KB'}</span>
-            </button>
-          )}
-        </div>
+        {/* Right: Single Layout Switcher (OS/Web toggle lives cleanly in BottomActionDock Row 1) */}
+        <button
+          type="button"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleLayout();
+          }}
+          className="touch-manipulation shrink-0 inline-flex items-center gap-1 rounded-md border border-[#353C54] bg-[#141724] px-2 h-[26px] font-mono-keeb text-[10px] font-extrabold text-[#57DCE0] cursor-pointer"
+          title={lang === 'id' ? 'Ganti tata letak dek' : 'Switch arcade layout'}
+        >
+          <Split className="w-3 h-3 shrink-0" />
+          <span>{layout === 'split' ? 'SPLIT' : 'QWERTY'}</span>
+        </button>
       </div>
 
       {/* Keycap Plate */}
@@ -385,7 +398,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
               </div>
             ))}
 
-            {/* Bottom Utility Bar: SPACE/ACAK · ⌫ · JURUS/ENTER */}
+            {/* Bottom Utility Bar: ACAK/SPACE · ⌫ · JURUS/ENTER */}
             <div className="flex items-center gap-1 pt-0.5">
               <button
                 type="button"
@@ -396,7 +409,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   color: pressedKey === 'SPACE' ? skin.accentKeyText : skin.modKeyText,
                   borderColor: skin.caseBorder,
                 }}
-                className="touch-manipulation flex-1 h-[32px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-pixel text-[8px] font-bold disabled:opacity-40 cursor-pointer"
+                className="touch-manipulation flex-1 h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className="w-3 h-3 shrink-0" />
                 <span>
@@ -416,7 +429,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   color: skin.modKeyText,
                   borderColor: skin.caseBorder,
                 }}
-                className="touch-manipulation w-[64px] h-[32px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold cursor-pointer"
+                className="touch-manipulation w-[68px] h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-xs font-extrabold cursor-pointer shrink-0"
               >
                 <Delete className="w-3.5 h-3.5" />
                 <span>⌫</span>
@@ -439,7 +452,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                     : skin.accentKeyText,
                   borderColor: battleControls?.comboReady ? '#FFFFFF' : skin.caseBorder,
                 }}
-                className={`touch-manipulation min-w-[96px] px-2.5 h-[32px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-pixel text-[8px] font-extrabold cursor-pointer disabled:opacity-65 ${
+                className={`touch-manipulation min-w-[92px] px-2.5 h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold cursor-pointer disabled:opacity-65 whitespace-nowrap ${
                   battleControls?.comboReady ? 'animate-pulse' : ''
                 }`}
               >
@@ -459,169 +472,74 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
             </div>
           </>
         ) : (
-          /* SPLIT 2-JEMPOL ERGONOMIC LAYOUT */
+          /* SPLIT 2-JEMPOL ERGONOMIC LAYOUT — Full 50/50 Width Halves */
           <div className="flex flex-col gap-1">
             {[0, 1, 2].map((rowIdx) => (
-              <div key={rowIdx} className="grid grid-cols-[1fr_76px_1fr] gap-1 items-center">
-                {/* Left Hand Block */}
-                <div className="flex items-center gap-0.5">
+              <div key={rowIdx} className="grid grid-cols-2 gap-2 items-center">
+                {/* Left Hand Half (50%) */}
+                <div className="flex items-center gap-1">
                   {SPLIT_LEFT_ROWS[rowIdx].map((ch) => renderKeycap(ch, true))}
                 </div>
 
-                {/* Center Thumb Gap: SERANG (row 0), TANGKIS (row 1), JURUS / BACKSPACE (row 2) */}
-                {rowIdx === 0 ? (
-                  battleControls ? (
-                    <button
-                      type="button"
-                      disabled={!battleControls.serangReady || battleControls.serangBlocked}
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        soundEngine.unlock();
-                        battleControls.onFocusAction('SERANG');
-                      }}
-                      className={`touch-manipulation h-[36px] rounded-md border px-1 flex flex-col items-center justify-center font-mono-keeb leading-none cursor-pointer disabled:opacity-40 ${
-                        battleControls.manualFocus === 'SERANG' || battleControls.serangMatches
-                          ? 'border-white bg-[#144354] text-[#57DCE0]'
-                          : 'border-[#57DCE0]/70 bg-[#0F2733] text-[#57DCE0]'
-                      }`}
-                    >
-                      <span className="font-pixel text-[6px]">SERANG</span>
-                      <span className="text-[9px] font-extrabold truncate max-w-full mt-0.5">
-                        {battleControls.serangReady
-                          ? battleControls.serangWord
-                          : `${battleControls.serangRemSec.toFixed(1)}s`}
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onPointerDown={fireSpace}
-                      style={{
-                        backgroundColor: skin.modKeyBg,
-                        color: skin.modKeyText,
-                        borderColor: skin.caseBorder,
-                      }}
-                      className="touch-manipulation h-[36px] rounded-md border px-1 flex items-center justify-center font-pixel text-[7px] cursor-pointer"
-                    >
-                      {spaceLabel || 'ACAK'}
-                    </button>
-                  )
-                ) : rowIdx === 1 ? (
-                  battleControls ? (
-                    <button
-                      type="button"
-                      disabled={!battleControls.defenseReady || battleControls.defenseBlocked}
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        soundEngine.unlock();
-                        battleControls.onFocusAction('TANGKIS');
-                      }}
-                      className={`touch-manipulation h-[36px] rounded-md border px-1 flex flex-col items-center justify-center font-mono-keeb leading-none cursor-pointer disabled:opacity-40 ${
-                        battleControls.manualFocus === 'TANGKIS' || battleControls.tangkisMatches
-                          ? 'border-white bg-[#18482F] text-[#8CCF8A]'
-                          : battleControls.hasCriticalPacket && battleControls.defenseReady
-                          ? 'border-[#F5C84C] bg-[#1C472E] text-[#F5C84C]'
-                          : 'border-[#8CCF8A]/70 bg-[#122E20] text-[#8CCF8A]'
-                      }`}
-                    >
-                      <span className="font-pixel text-[6px]">TANGKIS</span>
-                      <span className="text-[9px] font-extrabold truncate max-w-full mt-0.5">
-                        {battleControls.defenseReady
-                          ? battleControls.defenseWord
-                          : `${battleControls.defenseRemSec.toFixed(1)}s`}
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onPointerDown={fireBackspace}
-                      style={{
-                        backgroundColor: skin.modKeyBg,
-                        color: skin.modKeyText,
-                        borderColor: skin.caseBorder,
-                      }}
-                      className="touch-manipulation h-[36px] rounded-md border px-1 flex items-center justify-center font-mono-keeb text-xs font-extrabold cursor-pointer"
-                    >
-                      ⌫
-                    </button>
-                  )
-                ) : battleControls ? (
-                  <button
-                    type="button"
-                    disabled={!battleControls.comboReady}
-                    onPointerDown={fireEnter}
-                    className={`touch-manipulation h-[36px] rounded-md border px-1 flex flex-col items-center justify-center leading-none cursor-pointer disabled:opacity-55 ${
-                      battleControls.comboReady
-                        ? 'border-white bg-[#F5C84C] text-[#181822] animate-pulse'
-                        : 'border-[#F5C84C]/55 bg-[#2A200D] text-[#F5C84C]'
-                    }`}
-                  >
-                    <Zap className="w-3 h-3" />
-                    <span className="font-pixel text-[7px] mt-0.5">
-                      {battleControls.jurusCooling
-                        ? `${Math.ceil(battleControls.jurusRemSec)}s`
-                        : battleControls.comboReady
-                        ? 'JURUS!'
-                        : `${Math.min(100, battleControls.overdrive)}%`}
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onPointerDown={fireEnter}
-                    style={{
-                      backgroundColor: skin.accentKeyBg,
-                      color: skin.accentKeyText,
-                      borderColor: skin.caseBorder,
-                    }}
-                    className="touch-manipulation h-[36px] rounded-md border px-1 flex items-center justify-center font-pixel text-[7px] cursor-pointer"
-                  >
-                    {enterLabel || 'SELESAI'}
-                  </button>
-                )}
-
-                {/* Right Hand Block (plus ⌫ & ACAK tucked neatly in rows 1 & 2 on right side) */}
-                <div className="flex items-center gap-0.5">
+                {/* Right Hand Half (50%) */}
+                <div className="flex items-center gap-1">
                   {SPLIT_RIGHT_ROWS[rowIdx].map((ch) => renderKeycap(ch, true))}
-                  {rowIdx === 1 && (
-                    <button
-                      type="button"
-                      onPointerDown={fireBackspace}
-                      style={{
-                        backgroundColor: pressedKey === 'BACKSPACE' ? '#5A222A' : skin.modKeyBg,
-                        color: skin.modKeyText,
-                        borderColor: skin.caseBorder,
-                      }}
-                      className="touch-manipulation flex-1 min-w-0 h-[36px] rounded-md border-[1.5px] flex items-center justify-center font-mono-keeb text-xs font-extrabold cursor-pointer"
-                    >
-                      ⌫
-                    </button>
-                  )}
-                  {rowIdx === 2 && (
-                    <button
-                      type="button"
-                      disabled={Boolean(battleControls && battleControls.flushesLeft <= 0)}
-                      onPointerDown={fireSpace}
-                      style={{
-                        backgroundColor: skin.modKeyBg,
-                        color: skin.modKeyText,
-                        borderColor: skin.caseBorder,
-                      }}
-                      className="touch-manipulation flex-[2] min-w-0 h-[36px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-pixel text-[7px] font-bold disabled:opacity-40 cursor-pointer"
-                    >
-                      <RefreshCw className="w-2.5 h-2.5 shrink-0" />
-                      <span>
-                        {battleControls
-                          ? `ACAK(${battleControls.flushesLeft})`
-                          : spaceLabel || 'ACAK'}
-                      </span>
-                    </button>
-                  )}
                 </div>
               </div>
             ))}
+
+            {/* Clean Split Bottom Bar: ACAK · ⌫ · (optional JURUS/ENTER) */}
+            <div className="flex items-center gap-1.5 pt-0.5">
+              <button
+                type="button"
+                disabled={Boolean(battleControls && battleControls.flushesLeft <= 0)}
+                onPointerDown={fireSpace}
+                style={{
+                  backgroundColor: pressedKey === 'SPACE' ? skin.accentKeyBg : skin.modKeyBg,
+                  color: pressedKey === 'SPACE' ? skin.accentKeyText : skin.modKeyText,
+                  borderColor: skin.caseBorder,
+                }}
+                className="touch-manipulation flex-1 h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold disabled:opacity-40 cursor-pointer whitespace-nowrap"
+              >
+                <RefreshCw className="w-3 h-3 shrink-0" />
+                <span>
+                  {battleControls
+                    ? lang === 'id'
+                      ? `ACAK (${battleControls.flushesLeft})`
+                      : `REROLL (${battleControls.flushesLeft})`
+                    : spaceLabel || 'SPACE'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onPointerDown={fireBackspace}
+                style={{
+                  backgroundColor: pressedKey === 'BACKSPACE' ? '#5A222A' : skin.modKeyBg,
+                  color: skin.modKeyText,
+                  borderColor: skin.caseBorder,
+                }}
+                className="touch-manipulation flex-1 max-w-[110px] h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-xs font-extrabold cursor-pointer whitespace-nowrap"
+              >
+                <Delete className="w-3.5 h-3.5" />
+                <span>⌫</span>
+              </button>
+
+              {!battleControls && (
+                <button
+                  type="button"
+                  onPointerDown={fireEnter}
+                  style={{
+                    backgroundColor: skin.accentKeyBg,
+                    color: skin.accentKeyText,
+                    borderColor: skin.caseBorder,
+                  }}
+                  className="touch-manipulation flex-1 max-w-[110px] h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
+                >
+                  <span>{enterLabel || 'ENTER'}</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

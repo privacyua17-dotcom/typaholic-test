@@ -822,7 +822,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   {unlockedAvatars.length}/{AVATAR_CATALOG.length}
                 </span>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[220px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 max-h-[290px] sm:max-h-[240px] overflow-y-auto pr-1">
                 {AVATAR_CATALOG.map((av) => {
                   const unlocked = unlockedAvatars.includes(av.id);
                   const active = selectedAvatar === av.id && !profile.customAvatarDataUrl;
@@ -841,9 +841,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         });
                       }}
                       title={unlocked ? av.name[lang] : av.unlockHint[lang]}
-                      className={`rounded-xl border-2 p-2 flex flex-col items-center gap-1 transition-transform ${
+                      className={`rounded-xl border-2 p-2.5 sm:p-2 flex flex-col items-center gap-1.5 transition-transform ${
                         !unlocked
-                          ? 'border-[#181822] bg-[#13141E]/80 opacity-80'
+                          ? 'border-[#181822] bg-[#13141E]/80 opacity-85'
                           : active
                           ? 'border-[#57DCE0] bg-[#1A2934] -translate-y-0.5 cursor-pointer'
                           : 'border-[#181822] bg-[#161722] hover:bg-[#242636] cursor-pointer'
@@ -854,7 +854,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           avatarId={av.id}
                           bgColor={selectedBgColor}
                           frameId="frame_basic"
-                          size={34}
+                          size={38}
                         />
                         {!unlocked && (
                           <div className="absolute inset-0 rounded-lg bg-black/55 flex items-center justify-center">
@@ -862,7 +862,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           </div>
                         )}
                       </div>
-                      <span className="font-mono-keeb text-[9px] font-bold text-[#F4EBDD]/85 truncate w-full text-center">
+                      <span className="font-mono-keeb text-[11px] font-bold text-[#F4EBDD]/90 truncate w-full text-center">
                         {av.name[lang]}
                       </span>
                       {!unlocked && (
@@ -876,16 +876,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                               soundEngine.playCashChime();
                               onPurchaseAvatar(av.id, coinCost);
                             }}
-                            className={`w-full rounded border border-[#181822] px-1 py-0.5 font-mono-keeb text-[8px] font-extrabold ${
+                            className={`w-full min-h-[34px] rounded-lg border border-[#181822] px-2 py-1 font-mono-keeb text-[10px] font-extrabold whitespace-nowrap ${
                               canBuy
                                 ? 'bg-[#F5C84C] text-[#181822] cursor-pointer hover:brightness-105'
-                                : 'bg-[#252736] text-[#F4EBDD]/45 cursor-not-allowed'
+                                : 'bg-[#252736] text-[#F4EBDD]/50 cursor-not-allowed'
                             }`}
                           >
                             {lang === 'id' ? `Buka · 🪙${coinCost}` : `Buy · 🪙${coinCost}`}
                           </button>
                         ) : (
-                          <span className="text-[8px] font-mono-keeb text-[#F4EBDD]/55 truncate w-full text-center">
+                          <span className="font-sans text-[10px] leading-tight text-[#F4EBDD]/65 line-clamp-2 w-full text-center">
                             {av.unlockHint[lang]}
                           </span>
                         )
@@ -919,7 +919,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         onUpdateIdentity({ avatarFrameId: fr.id });
                       }}
                       title={unlocked ? fr.name[lang] : fr.unlockHint[lang]}
-                      className={`rounded-xl border-2 p-2 flex flex-col items-center gap-1.5 ${
+                      className={`rounded-xl border-2 p-2.5 sm:p-2 flex flex-col items-center gap-1.5 ${
                         !unlocked
                           ? 'border-[#181822] bg-[#13141E]/80 opacity-85'
                           : active
@@ -933,9 +933,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         frameId={fr.id}
                         bgColor={selectedBgColor}
                         rankPoints={rankPoints}
-                        size={36}
+                        size={38}
                       />
-                      <span className="font-mono-keeb text-[9px] font-bold text-[#F4EBDD]/90 truncate w-full text-center">
+                      <span className="font-mono-keeb text-[11px] font-bold text-[#F4EBDD]/90 truncate w-full text-center">
                         {fr.name[lang]}
                       </span>
                       {!unlocked && (
@@ -949,16 +949,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                               soundEngine.playCashChime();
                               onPurchaseAvatarFrame(fr.id, coinCost);
                             }}
-                            className={`w-full rounded border border-[#181822] px-1 py-0.5 font-mono-keeb text-[8px] font-extrabold ${
+                            className={`w-full min-h-[34px] rounded-lg border border-[#181822] px-2 py-1 font-mono-keeb text-[10px] font-extrabold whitespace-nowrap ${
                               canBuy
                                 ? 'bg-[#F5C84C] text-[#181822] cursor-pointer hover:brightness-105'
-                                : 'bg-[#252736] text-[#F4EBDD]/45 cursor-not-allowed'
+                                : 'bg-[#252736] text-[#F4EBDD]/50 cursor-not-allowed'
                             }`}
                           >
                             {lang === 'id' ? `Buka · 🪙${coinCost}` : `Buy · 🪙${coinCost}`}
                           </button>
                         ) : (
-                          <span className="text-[8px] font-mono-keeb text-[#F4EBDD]/55 truncate w-full text-center">
+                          <span className="font-sans text-[10px] leading-tight text-[#F4EBDD]/65 line-clamp-2 w-full text-center">
                             {fr.unlockHint[lang]}
                           </span>
                         )

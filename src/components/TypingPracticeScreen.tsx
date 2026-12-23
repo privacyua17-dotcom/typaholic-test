@@ -14,6 +14,13 @@ import {
   Language,
   PlayerProfile,
 } from '../types/game';
+import {
+  KeyConfidenceMap,
+  KeystrokeConfidenceEvent,
+  computeKeystrokeConsistencyPct,
+  getWeakestLettersRanked,
+  updateKeyConfidenceMap,
+} from '../utils/adaptiveTyping';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import { getTodayDateKey } from '../utils/seededRandom';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
@@ -66,6 +73,7 @@ interface TypingPracticeScreenProps {
   initialSeed?: PracticeSeed | null;
   mobileKeyboardMode?: 'web_pad' | 'device_keyboard';
   onChangeMobileKeyboardMode?: (mode: 'web_pad' | 'device_keyboard') => void;
+  onUpdateKeyConfidence?: (nextMap: KeyConfidenceMap) => void;
   onCompleteSession: (rewardDailyCoins: boolean) => void;
   onClaimVocabQuizBonus?: (masteredWords: string[], grantCoinBonus: boolean) => void;
   onBack: () => void;
@@ -179,15 +187,49 @@ function buildDrillQueue(
   }
 
   if (modeId === 'weakness_drill') {
-    const cleanedWords = weakWords.map((w) => w.toUpperCase()).filter((w) => w.length >= 3);
-    const letterSet = new Set(weakLetters.map((l) => l.toUpperCase()));
-    const matchingLex = poolLex.filter((w) =>
-      letterSet.size > 0 ? [...letterSet].some((ch) => w.includes(ch)) : true
+    const cleanedWords = Array.from(
+      new Set(weakWords.map((w) => w.toUpperCase()).filter((w) => w.length >= 2))
     );
-    const combined = [...cleanedWords, ...matchingLex];
-    const fallback = combined.length > 0 ? combined : poolLex;
+    const rankedWeak = weakLetters.map((l) => l.toUpperCase()).filter((l) => /^[A-Z]$/.test(l));
+    const letterWeights = new Map<string, number>();
+    rankedWeak.forEach((ch, idx) => {
+      // Highest weight on weakest (first) letters, inspired by Keybr targeted drilling
+      letterWeights.set(ch, Math.max(1, rankedWeak.length - idx));
+    });
+
+    const scoredPool: Array<{ word: string; weight: number }> = [];
+    for (const w of cleanedWords) {
+      scoredPool.push({ word: w, weight: 10 });
+    }
+    for (const w of poolLex) {
+      let score = 0;
+      if (letterWeights.size > 0) {
+        for (const ch of new Set(w.split(''))) {
+          score += letterWeights.get(ch) ?? 0;
+        }
+      } else {
+        score = 1;
+      }
+      if (score > 0) {
+        scoredPool.push({ word: w, weight: score });
+      }
+    }
+
+    const fallbackPool =
+      scoredPool.length > 0 ? scoredPool : poolLex.map((word) => ({ word, weight: 1 }));
+    const totalWeight = fallbackPool.reduce((sum, item) => sum + item.weight, 0);
+
     for (let i = 0; i < count; i++) {
-      out.push(fallback[Math.floor(Math.random() * fallback.length)]);
+      let r = Math.random() * totalWeight;
+      let picked = fallbackPool[0].word;
+      for (const item of fallbackPool) {
+        r -= item.weight;
+        if (r <= 0) {
+          picked = item.word;
+          break;
+        }
+      }
+      out.push(picked);
     }
     return out;
   }
@@ -361,6 +403,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   initialSeed,
   mobileKeyboardMode,
   onChangeMobileKeyboardMode,
+  onUpdateKeyConfidence,
   onCompleteSession,
   onClaimVocabQuizBonus,
   onBack,
@@ -383,13 +426,11 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
         }
       }
     }
+    const adaptiveWeak = getWeakestLettersRanked(profile.keyConfidence, charMap, 6);
     const weakLetters =
       initialSeed?.weakLetters && initialSeed.weakLetters.length > 0
         ? initialSeed.weakLetters
-        : Object.entries(charMap)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 5)
-            .map(([ch]) => ch);
+        : adaptiveWeak;
     const weakWords =
       initialSeed?.weakWords && initialSeed.weakWords.length > 0
         ? initialSeed.weakWords
@@ -398,7 +439,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
             .slice(0, 8)
             .map(([w]) => w);
     return { weakLetters, weakWords };
-  }, [initialSeed, profile.matchHistory]);
+  }, [initialSeed, profile.keyConfidence, profile.matchHistory]);
 
   const [modeId, setModeId] = useState<PracticeModeId>(() =>
     initialSeed &&
@@ -438,11 +479,19 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   const [wavePackets, setWavePackets] = useState<WavePacket[]>([]);
   const wavePacketsRef = useRef<WavePacket[]>([]);
   wavePacketsRef.current = wavePackets;
+  const waveLaneContainerRef = useRef<HTMLDivElement | null>(null);
+  const wavePacketElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const [waveFuses, setWaveFuses] = useState(3);
   const [waveScore, setWaveScore] = useState(0);
   const waveStage = Math.floor(wordsCleared / 10) + 1;
 
   const sessionStartRef = useRef<number | null>(null);
+  const lastStrokeAtRef = useRef<number | null>(null);
+  const strokeDeltasRef = useRef<number[]>([]);
+  const confidenceEventsRef = useRef<KeystrokeConfidenceEvent[]>([]);
+  const sessionMissedWordsRef = useRef<Set<string>>(new Set());
+  const [sessionMissedWords, setSessionMissedWords] = useState<string[]>([]);
+  const [consistencyPct, setConsistencyPct] = useState(0);
   const rewardClaimedThisRunRef = useRef(false);
   const quizBonusClaimedRef = useRef(false);
 
@@ -484,7 +533,10 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   const [vocabQuizBonusNow, setVocabQuizBonusNow] = useState(false);
 
   const resetSession = useCallback(
-    (nextMode: PracticeModeId) => {
+    (
+      nextMode: PracticeModeId,
+      overrideSeed?: { weakLetters?: string[]; weakWords?: string[] }
+    ) => {
       soundEngine.playKeystroke(2);
       setModeId(nextMode);
       setSessionPhase('running');
@@ -492,8 +544,8 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
         buildDrillQueue(
           nextMode,
           lang,
-          profileWeakness.weakLetters,
-          profileWeakness.weakWords
+          overrideSeed?.weakLetters ?? profileWeakness.weakLetters,
+          overrideSeed?.weakWords ?? profileWeakness.weakWords
         )
       );
       setWordIndex(0);
@@ -513,7 +565,13 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       setVocabQuiz([]);
       setVocabQuizAnswers({});
       setVocabQuizBonusNow(false);
+      setSessionMissedWords([]);
+      setConsistencyPct(0);
       sessionStartRef.current = null;
+      lastStrokeAtRef.current = null;
+      strokeDeltasRef.current = [];
+      confidenceEventsRef.current = [];
+      sessionMissedWordsRef.current = new Set();
       rewardClaimedThisRunRef.current = false;
       quizBonusClaimedRef.current = false;
     },
@@ -522,6 +580,15 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
 
   const finishSession = useCallback(() => {
     setSessionPhase('summary');
+    setSessionMissedWords(Array.from(sessionMissedWordsRef.current));
+    setConsistencyPct(computeKeystrokeConsistencyPct(strokeDeltasRef.current));
+    if (onUpdateKeyConfidence && confidenceEventsRef.current.length > 0) {
+      const updatedMap = updateKeyConfidenceMap(
+        profile.keyConfidence,
+        confidenceEventsRef.current
+      );
+      onUpdateKeyConfidence(updatedMap);
+    }
     if (modeId === 'vocab_builder') {
       const completedSlice = drillQueue.slice(
         0,
@@ -545,7 +612,16 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
     } else {
       onCompleteSession(false);
     }
-  }, [correctStrokes, drillQueue, lang, modeId, onCompleteSession, profile.dailyPracticeBonusDate]);
+  }, [
+    correctStrokes,
+    drillQueue,
+    lang,
+    modeId,
+    onCompleteSession,
+    onUpdateKeyConfidence,
+    profile.dailyPracticeBonusDate,
+    profile.keyConfidence,
+  ]);
 
   // 1s clock for Sprint 60s and elapsed WPM tracking
   useEffect(() => {
@@ -608,20 +684,32 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
     const tick = (now: number) => {
       const dt = Math.min(0.08, Math.max(0.008, (now - lastTs) / 1000));
       lastTs = now;
+      const laneWidth = waveLaneContainerRef.current?.clientWidth || 320;
+      const travelSpanPx = Math.max(120, laneWidth - 92);
+      const current = wavePacketsRef.current;
       let fuseLost = 0;
-      setWavePackets((prev) => {
-        const next: WavePacket[] = [];
-        for (const p of prev) {
-          const np = p.progress + p.speedPerSec * dt;
-          if (np >= 1) {
-            fuseLost += 1;
-          } else {
-            next.push({ ...p, progress: np });
+      const expiredIds = new Set<string>();
+
+      for (let i = 0; i < current.length; i++) {
+        const p = current[i];
+        p.progress += p.speedPerSec * dt;
+        if (p.progress >= 1) {
+          fuseLost += 1;
+          expiredIds.add(p.id);
+        } else {
+          const el = wavePacketElsRef.current.get(p.id);
+          if (el) {
+            const xPx = Math.max(0, Math.min(travelSpanPx, p.progress * travelSpanPx));
+            el.style.transform = `translate3d(-${xPx.toFixed(1)}px, -50%, 0)`;
           }
         }
-        return next;
-      });
+      }
+
       if (fuseLost > 0) {
+        for (const id of expiredIds) {
+          wavePacketElsRef.current.delete(id);
+        }
+        setWavePackets((prev) => prev.filter((p) => !expiredIds.has(p.id)));
         soundEngine.playHitImpact(false);
         setTypedBuf('');
         setWaveFuses((f) => Math.max(0, f - fuseLost));
@@ -674,9 +762,13 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       const ch = rawCh.toUpperCase();
       if (!/^[A-Z]$/.test(ch)) return;
 
+      const nowMs = Date.now();
       if (!sessionStartRef.current) {
-        sessionStartRef.current = Date.now();
+        sessionStartRef.current = nowMs;
       }
+      const deltaMs =
+        lastStrokeAtRef.current !== null ? nowMs - lastStrokeAtRef.current : undefined;
+      lastStrokeAtRef.current = nowMs;
       setTotalStrokes((t) => t + 1);
 
       if (modeId === 'wave_endurance') {
@@ -686,12 +778,17 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
           .sort((a, b) => b.progress - a.progress);
         if (matches.length === 0) {
           soundEngine.playTypo();
-          const exp =
+          const expPkt =
             typedBuf.length > 0
-              ? wavePacketsRef.current.find((p) => p.word.startsWith(typedBuf))?.word[typedBuf.length]
-              : waveTarget?.word[0];
+              ? wavePacketsRef.current.find((p) => p.word.startsWith(typedBuf))
+              : waveTarget;
+          const exp = expPkt?.word[typedBuf.length];
           if (exp) {
             setSessionMistakes((m) => ({ ...m, [exp]: (m[exp] ?? 0) + 1 }));
+            confidenceEventsRef.current.push({ expected: exp, correct: false, deltaMs });
+          }
+          if (expPkt?.word) {
+            sessionMissedWordsRef.current.add(expPkt.word.toUpperCase());
           }
           setTypoKeyFlash(ch);
           if (typoFlashTimerRef.current) clearTimeout(typoFlashTimerRef.current);
@@ -699,6 +796,10 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
           return;
         }
         soundEngine.playKeystroke(nextBuf.length - 1);
+        if (typeof deltaMs === 'number' && deltaMs >= 40 && deltaMs <= 1800) {
+          strokeDeltasRef.current.push(deltaMs);
+        }
+        confidenceEventsRef.current.push({ expected: ch, correct: true, deltaMs });
         setCorrectStrokes((c) => c + 1);
         const exact = matches.find((p) => p.word === nextBuf);
         if (exact) {
@@ -718,7 +819,9 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
         soundEngine.playTypo();
         if (targetCh) {
           setSessionMistakes((m) => ({ ...m, [targetCh]: (m[targetCh] ?? 0) + 1 }));
+          confidenceEventsRef.current.push({ expected: targetCh, correct: false, deltaMs });
         }
+        sessionMissedWordsRef.current.add(currentDrillWord.toUpperCase());
         setTypoKeyFlash(ch);
         if (typoFlashTimerRef.current) clearTimeout(typoFlashTimerRef.current);
         typoFlashTimerRef.current = setTimeout(() => setTypoKeyFlash(null), 260);
@@ -726,6 +829,10 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       }
 
       soundEngine.playKeystroke(typedBuf.length);
+      if (typeof deltaMs === 'number' && deltaMs >= 40 && deltaMs <= 1800) {
+        strokeDeltasRef.current.push(deltaMs);
+      }
+      confidenceEventsRef.current.push({ expected: targetCh, correct: true, deltaMs });
       setCorrectStrokes((c) => c + 1);
       const nextBuf = typedBuf + ch;
       if (nextBuf === currentDrillWord) {
@@ -1047,7 +1154,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto font-mono-keeb tabular-nums">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 max-w-3xl mx-auto font-mono-keeb tabular-nums">
               <div className="rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
                 <div className="text-[10px] text-[#F4EBDD]/60">WPM</div>
                 <div className="text-xl font-extrabold text-[#57DCE0]">{liveWpm}</div>
@@ -1060,13 +1167,19 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
               </div>
               <div className="rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
                 <div className="text-[10px] text-[#F4EBDD]/60">
+                  {lang === 'id' ? 'KONSISTENSI' : 'CONSISTENCY'}
+                </div>
+                <div className="text-xl font-extrabold text-[#A98BEF]">{consistencyPct}%</div>
+              </div>
+              <div className="rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
+                <div className="text-[10px] text-[#F4EBDD]/60">
                   {lang === 'id' ? 'KATA SELESAI' : 'WORDS'}
                 </div>
                 <div className="text-xl font-extrabold text-[#F5C84C]">{wordsCleared}</div>
               </div>
-              <div className="rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
+              <div className="col-span-2 sm:col-span-1 rounded-xl border border-[#2C2F45] bg-[#161722] p-3">
                 <div className="text-[10px] text-[#F4EBDD]/60">
-                  {lang === 'id' ? 'HURUF PERLU DILATIH' : 'WEAKEST KEYS'}
+                  {lang === 'id' ? 'HURUF LEMAH' : 'WEAKEST KEYS'}
                 </div>
                 <div className="text-sm font-extrabold text-[#FF8C8F] mt-1">
                   {topSessionMistakes.length > 0
@@ -1167,6 +1280,23 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
             )}
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              {sessionMissedWords.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    resetSession('weakness_drill', {
+                      weakWords: sessionMissedWords,
+                      weakLetters: topSessionMistakes.map((m) => m.char),
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border-[3px] border-[#181822] bg-[#F5C84C] px-4 py-2.5 font-pixel text-xs text-[#181822] keeb-shadow cursor-pointer hover:brightness-105"
+                >
+                  <Zap className="w-4 h-4 shrink-0" />
+                  <span>
+                    {lang === 'id' ? 'Latih Ulang Kata Salah' : 'Replay Missed Words'}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => resetSession(modeId)}
@@ -1205,10 +1335,15 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
                   </button>
                 </div>
 
-                {/* 3 Gliding Lanes */}
-                <div className="space-y-2 rounded-xl border-2 border-[#181822] bg-[#12141E] p-3">
+                {/* 3 Gliding Lanes (60fps DOM translate3d motion) */}
+                <div
+                  ref={waveLaneContainerRef}
+                  className="space-y-2 rounded-xl border-2 border-[#181822] bg-[#12141E] p-3"
+                >
                   {[0, 1, 2].map((laneIdx) => {
                     const lanePackets = wavePackets.filter((p) => p.lane === laneIdx);
+                    const laneWidth = waveLaneContainerRef.current?.clientWidth || 320;
+                    const travelSpanPx = Math.max(120, laneWidth - 92);
                     return (
                       <div
                         key={laneIdx}
@@ -1219,12 +1354,26 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
                           const isLocked =
                             typedBuf.length > 0 && pkt.word.startsWith(typedBuf);
                           const matchedLen = isLocked ? typedBuf.length : 0;
-                          const rightPct = Math.max(2, Math.min(82, pkt.progress * 82));
+                          const initXPx = Math.max(
+                            0,
+                            Math.min(travelSpanPx, pkt.progress * travelSpanPx)
+                          );
                           return (
                             <div
                               key={pkt.id}
-                              style={{ right: `${rightPct}%` }}
-                              className={`absolute top-1/2 -translate-y-1/2 rounded-lg border-2 px-2.5 py-1 font-mono-keeb text-sm font-extrabold whitespace-nowrap transition-opacity ${
+                              ref={(el) => {
+                                if (el) {
+                                  wavePacketElsRef.current.set(pkt.id, el);
+                                } else {
+                                  wavePacketElsRef.current.delete(pkt.id);
+                                }
+                              }}
+                              style={{
+                                right: '8px',
+                                transform: `translate3d(-${initXPx.toFixed(1)}px, -50%, 0)`,
+                                willChange: 'transform',
+                              }}
+                              className={`absolute top-1/2 rounded-lg border-2 px-2.5 py-1 font-mono-keeb text-sm font-extrabold whitespace-nowrap transition-opacity ${
                                 isLocked
                                   ? 'border-[#57DCE0] bg-[#142D38] shadow-[0_0_12px_rgba(87,220,224,0.4)] z-20'
                                   : typedBuf.length > 0

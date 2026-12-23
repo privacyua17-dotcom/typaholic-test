@@ -648,6 +648,7 @@ class LanClient {
   private mySlotInRoom = 0;
   private hostRoom: SupaHostRoomState | null = null;
   private hostClockTimer: ReturnType<typeof setInterval> | null = null;
+  private rankedHostStartTimer: ReturnType<typeof setTimeout> | null = null;
   private joinTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private joinRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private lastKeyTapSentAt = 0;
@@ -1710,6 +1711,10 @@ class LanClient {
   }
 
   private stopHostClock() {
+    if (this.rankedHostStartTimer) {
+      clearTimeout(this.rankedHostStartTimer);
+      this.rankedHostStartTimer = null;
+    }
     if (this.hostClockTimer) {
       clearInterval(this.hostClockTimer);
       this.hostClockTimer = null;
@@ -2906,6 +2911,18 @@ class LanClient {
       },
     });
     this.hostBroadcastRoomState();
+    this.stopHostClock();
+    // 2400ms Face-Off grace buffer so both clients finish transitioning before clock ticks & neutral packets spawn
+    this.rankedHostStartTimer = setTimeout(() => {
+      this.rankedHostStartTimer = null;
+      if (!this.hostRoom || this.hostRoom.code !== code || this.hostRoom.status !== 'playing') {
+        return;
+      }
+      this.hostRoom.combatSecondsLeft = settings.roundSeconds;
+      this.hostBroadcastTimerSync();
+      this.hostSpawnNeutralPacket();
+      this.startHostClock();
+    }, 2400);
   }
 
   private async acceptSupabaseRankedGuestMatch(

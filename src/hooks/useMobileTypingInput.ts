@@ -71,18 +71,23 @@ export function useVisualViewportHeight(options?: UseVisualViewportHeightOptions
       if (window.scrollY !== 0 || window.scrollX !== 0) {
         window.scrollTo(0, 0);
       }
+      if (document.documentElement.scrollTop !== 0) {
+        document.documentElement.scrollTop = 0;
+      }
     };
 
     const update = () => {
       const touch = detectTouchCapable();
       const vv = window.visualViewport;
       const nextH = Math.round(vv?.height || window.innerHeight);
+      const nextTop = Math.max(0, Math.round(vv?.offsetTop || 0));
       if (window.innerHeight > baselineHeightRef.current) {
         baselineHeightRef.current = window.innerHeight;
       }
       const refH = Math.max(baselineHeightRef.current, window.innerHeight);
       if (nextH > 120) {
         document.documentElement.style.setProperty('--app-height', `${nextH}px`);
+        document.documentElement.style.setProperty('--vv-top', `${nextTop}px`);
         setViewportHeight(nextH);
       }
       setIsTouchDevice(touch);
@@ -117,6 +122,7 @@ export function useVisualViewportHeight(options?: UseVisualViewportHeightOptions
         }
       }
       document.documentElement.style.removeProperty('--app-height');
+      document.documentElement.style.removeProperty('--vv-top');
     };
   }, [lockScroll]);
 

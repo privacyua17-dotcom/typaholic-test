@@ -111,138 +111,147 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
     { k: 'R', v: rivalBlocks.right, max: rivalBlocks.rightMax },
   ];
 
+  const trimmedPlayer = playerName.trim().toLowerCase();
+  const trimmedRival = rivalName.trim().toLowerCase();
+  const safeRivalLabel =
+    !rivalName.trim() || (trimmedRival === trimmedPlayer && !is2v2)
+      ? rivalCharacterName || (lang === 'id' ? 'Lawan' : 'Rival')
+      : rivalName.trim();
+
+  const renderMobileBlockPill = (
+    b: { k: string; v: number; max: number },
+    side: 'player' | 'rival'
+  ) => {
+    const ratio = b.v / Math.max(1, b.max);
+    const isCrit = b.v > 0 && ratio <= 0.3;
+    const isDead = b.v <= 0;
+    const isPcb = b.k === 'PCB';
+    const baseColor = side === 'player' ? '#57DCE0' : '#FF5559';
+    const numColor = isDead
+      ? '#64748B'
+      : isCrit
+      ? '#FF3B4E'
+      : side === 'player' && ratio < 0.65
+      ? '#F5C84C'
+      : baseColor;
+    return (
+      <div
+        key={`${side}_${b.k}`}
+        aria-label={`${side === 'player' ? 'KAMU' : 'LAWAN'} ${b.k}: ${b.v}/${b.max}`}
+        className={`flex flex-col gap-[2px] min-w-[29px] sm:min-w-[36px] rounded border px-1 py-[2px] leading-none transition-colors ${
+          isCrit
+            ? 'border-[#FF3B4E] bg-[#301119] animate-pulse'
+            : isPcb
+            ? side === 'player'
+              ? 'border-[#57DCE0]/65 bg-[#0F1E2A]'
+              : 'border-[#FF5559]/65 bg-[#2A141A]'
+            : 'border-[#252A3C] bg-[#111520]'
+        }`}
+      >
+        <div
+          className="flex items-center justify-center gap-[1px] font-mono-keeb text-[9.5px] sm:text-[10.5px] font-extrabold tabular-nums leading-none"
+          style={{ color: numColor }}
+        >
+          <span>{b.v}</span>
+          {isCrit && (
+            <span aria-hidden="true" className="text-[8px] leading-none">
+              ⚠️
+            </span>
+          )}
+        </div>
+        <TactileHpBar
+          val={b.v}
+          max={b.max}
+          baseColor={baseColor}
+          heightClass="h-[3.5px]"
+          borderClass="border border-[#181822]"
+          isMainPcb={isPcb}
+          lang={lang}
+          compactPopup
+        />
+      </div>
+    );
+  };
+
   return (
     <>
-      {/* Ultra-Slim Mobile Duel Bar (< 1024px) */}
-      <header className="lg:hidden shrink-0 w-full rounded-xl border-2 border-[#181822] bg-[#1E2130] px-2 py-1 keeb-shadow flex flex-col gap-0.5">
-        {/* Row 1: P1 [L|PCB|R]+SH | Timer + Sound + Pause | Rival [L|PCB|R]+SH */}
-        <div className="flex items-center justify-between gap-1 min-w-0">
-          <div className="flex items-center gap-1 min-w-0">
-            <div className="flex items-center gap-1 font-mono-keeb text-[10px] sm:text-[11px] font-extrabold tabular-nums">
-              {mobilePBlocks.map((b) => {
-                const ratio = b.v / Math.max(1, b.max);
-                const col =
-                  b.v <= 0
-                    ? '#FF5559'
-                    : ratio <= 0.3
-                    ? '#FF5559'
-                    : ratio < 0.65
-                    ? '#F5C84C'
-                    : '#57DCE0';
-                return (
-                  <div
-                    key={`mp_${b.k}`}
-                    className="flex flex-col gap-0.5 min-w-[38px] rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
-                  >
-                    <span style={{ color: col }}>
-                      {b.k}:{b.v}
-                    </span>
-                    <TactileHpBar
-                      val={b.v}
-                      max={b.max}
-                      baseColor="#57DCE0"
-                      heightClass="h-1.5"
-                      borderClass="border border-[#181822]"
-                      isMainPcb={b.k === 'PCB'}
-                      lang={lang}
-                      compactPopup
-                    />
-                  </div>
-                );
-              })}
-              <span className="rounded border border-[#181822] bg-[#111520] px-1.5 py-1 leading-none text-[#8CCF8A]">
-                🛡️{playerGuard}
-              </span>
-            </div>
+      {/* Crisp 2-Row Mobile Duel Header (46px–50px, < 1024px) */}
+      <header className="lg:hidden shrink-0 w-full rounded-xl border-2 border-[#181822] bg-[#1E2130]/96 px-1.5 sm:px-2 py-1 keeb-shadow flex flex-col gap-[3px]">
+        {/* Row 1: KAMU [L][PCB][R] + 🛡️ | 00:45 Timer | LAWAN [L][PCB][R] */}
+        <div className="flex items-center justify-between gap-1 min-w-0 h-[22px]">
+          {/* Left: KAMU */}
+          <div className="flex items-center gap-[3px] min-w-0">
+            <span className="hidden min-[400px]:inline font-pixel text-[7px] text-[#57DCE0] leading-none shrink-0 mr-0.5">
+              {lang === 'id' ? 'KAMU' : 'YOU'}
+            </span>
+            {mobilePBlocks.map((b) => renderMobileBlockPill(b, 'player'))}
+            <span
+              className="rounded border border-[#181822] bg-[#111520] px-1 py-[3px] font-mono-keeb text-[9px] font-extrabold leading-none text-[#8CCF8A] tabular-nums shrink-0"
+              aria-label={`${lang === 'id' ? 'Tameng' : 'Shield'} ${playerGuard}`}
+            >
+              🛡️{playerGuard}
+            </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div
-              className={`rounded-lg border-2 border-[#181822] px-2 py-1 font-pixel text-[11px] sm:text-xs font-bold tabular-nums leading-none ${
-                timeLeft <= 10 ? 'bg-[#FF5559] text-white animate-pulse' : 'bg-[#12141E] text-[#57DCE0]'
-              }`}
-            >
-              00:{String(timeLeft).padStart(2, '0')}
-              <span className="hidden sm:inline"> · {lang === 'id' ? `F${phase}` : `P${phase}`}</span>
-            </div>
+          {/* Center: Bold Timer */}
+          <div
+            className={`shrink-0 rounded-md border-2 border-[#181822] px-1.5 sm:px-2 py-[3px] font-pixel text-[11px] font-bold tabular-nums leading-none ${
+              timeLeft <= 10 ? 'bg-[#FF5559] text-white animate-pulse' : 'bg-[#12141E] text-[#57DCE0]'
+            }`}
+          >
+            00:{String(timeLeft).padStart(2, '0')}
+          </div>
+
+          {/* Right: LAWAN */}
+          <div className="flex items-center gap-[3px] min-w-0 justify-end">
+            {mobileRBlocks.map((b) => renderMobileBlockPill(b, 'rival'))}
+            <span className="hidden min-[410px]:inline font-pixel text-[7px] text-[#FF5559] leading-none shrink-0 ml-0.5">
+              {lang === 'id' ? 'LAWAN' : 'FOE'}
+            </span>
+          </div>
+        </div>
+
+        {/* Row 2: $10 · 98 WPM · Stage | [🔊] [⏸️] | vs Opponent */}
+        <div className="flex items-center justify-between gap-1.5 border-t border-[#2A2F42] pt-[3px] h-[20px] font-mono-keeb text-[9.5px] font-extrabold tabular-nums leading-none min-w-0">
+          <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden whitespace-nowrap">
+            <span className="text-[#F5C84C] shrink-0">${matchCash}</span>
+            <span className="text-[#F4EBDD]/35 shrink-0">·</span>
+            <span className="text-[#57DCE0] shrink-0">{liveWpm} WPM</span>
+            <span className="text-[#F4EBDD]/35 shrink-0">·</span>
+            <span className="text-[#F4EBDD]/80 truncate">{stageTitle}</span>
+            {overtimeSpeedMult > 1 && (
+              <span className="text-[#FF5559] animate-pulse shrink-0">
+                OT×{overtimeSpeedMult.toFixed(1)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={onToggleMute}
-              className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-md border border-[#181822] bg-[#2F2F40] text-white cursor-pointer"
-              aria-label="Toggle Sound"
+              className="inline-flex items-center justify-center w-[22px] h-[18px] rounded border border-[#181822] bg-[#2F2F40] text-white cursor-pointer"
+              aria-label={isMuted ? 'Unmute Sound' : 'Mute Sound'}
             >
               {isMuted ? (
-                <VolumeX className="w-3.5 h-3.5 text-[#FF5559]" />
+                <VolumeX className="w-3 h-3 text-[#FF5559]" />
               ) : (
-                <Volume2 className="w-3.5 h-3.5 text-[#8CCF8A]" />
+                <Volume2 className="w-3 h-3 text-[#8CCF8A]" />
               )}
             </button>
             <button
               type="button"
               onClick={onPause}
-              className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-md border border-[#181822] bg-[#2F2F40] text-[#F5C84C] cursor-pointer"
+              className="inline-flex items-center justify-center w-[22px] h-[18px] rounded border border-[#181822] bg-[#2F2F40] text-[#F5C84C] cursor-pointer"
               aria-label={lang === 'id' ? 'Jeda' : 'Pause'}
             >
-              <Pause className="w-3.5 h-3.5" />
+              <Pause className="w-3 h-3" />
             </button>
           </div>
 
-          <div className="flex items-center gap-1 font-mono-keeb text-[10px] sm:text-[11px] font-extrabold tabular-nums justify-end min-w-0">
-            {mobileRBlocks.map((b) => (
-              <div
-                key={`mr_${b.k}`}
-                className="flex flex-col gap-0.5 min-w-[38px] rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
-              >
-                <span style={{ color: b.v <= 0 ? '#525866' : '#FF5559' }}>
-                  {b.k}:{b.v}
-                </span>
-                <TactileHpBar
-                  val={b.v}
-                  max={b.max}
-                  baseColor="#FF5559"
-                  heightClass="h-1.5"
-                  borderClass="border border-[#181822]"
-                  isMainPcb={b.k === 'PCB'}
-                  lang={lang}
-                  compactPopup
-                />
-              </div>
-            ))}
-            <span className="rounded border border-[#181822] bg-[#111520] px-1.5 py-1 leading-none text-[#F5C84C]">
-              🛡️{rivalGuard}
-            </span>
-          </div>
-        </div>
-
-        {/* Row 2: Thin strip — $ Dana · WPM · [TAB] Quickbuy (if pinned) */}
-        <div className="flex items-center justify-between gap-2 border-t border-[#2A2F42] pt-0.5 font-mono-keeb text-[10px] font-extrabold tabular-nums leading-none">
-          <div className="flex items-center gap-2 min-w-0 truncate">
-            <span className="text-[#F5C84C]">
-              {lang === 'id' ? `$${matchCash} Dana` : `$${matchCash} Cash`}
-            </span>
-            <span className="text-[#57DCE0]">{liveWpm} WPM</span>
-            {overtimeSpeedMult > 1 && (
-              <span className="text-[#FF5559] animate-pulse">OT×{overtimeSpeedMult.toFixed(1)}</span>
-            )}
-          </div>
-          {pinnedQuickbuy ? (
-            <button
-              type="button"
-              onClick={onExecuteQuickbuy}
-              className={`inline-flex items-center gap-1 rounded border border-[#181822] px-1.5 py-0.5 text-[9px] font-extrabold cursor-pointer truncate max-w-[175px] ${
-                quickbuyAffordable ? 'bg-[#8CCF8A] text-[#181822]' : 'bg-[#292D3E] text-[#F5C84C]'
-              }`}
-            >
-              <Pin className="w-2.5 h-2.5 shrink-0" />
-              <span className="truncate">
-                [TAB] {quickbuyLabel} ${pinnedQuickbuy.price}
-              </span>
-            </button>
-          ) : (
-            <span className="text-[9px] text-[#F4EBDD]/55 truncate">
-              {playerName} vs {rivalName}
-            </span>
-          )}
+          <span className="text-[9.5px] font-mono-keeb font-bold text-[#FF91B5] truncate max-w-[92px] sm:max-w-[140px] text-right shrink-0">
+            vs {safeRivalLabel}
+          </span>
         </div>
       </header>
 
