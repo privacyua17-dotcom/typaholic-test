@@ -98,7 +98,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
         {/* Row 1: P1 [L|PCB|R]+SH | Timer + Sound + Pause | Rival [L|PCB|R]+SH */}
         <div className="flex items-center justify-between gap-1 min-w-0">
           <div className="flex items-center gap-1 min-w-0">
-            <div className="flex items-center gap-1 font-mono-keeb text-[9px] font-extrabold tabular-nums">
+            <div className="flex items-center gap-1 font-mono-keeb text-[10px] sm:text-[11px] font-extrabold tabular-nums">
               {mobilePBlocks.map((b) => {
                 const ratio = b.v / Math.max(1, b.max);
                 const col =
@@ -112,7 +112,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                 return (
                   <div
                     key={`mp_${b.k}`}
-                    className="flex flex-col gap-0.5 min-w-[34px] rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
+                    className="flex flex-col gap-0.5 min-w-[38px] rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
                   >
                     <span style={{ color: col }}>
                       {b.k}:{b.v}
@@ -130,47 +130,48 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                   </div>
                 );
               })}
-              <span className="rounded border border-[#181822] bg-[#111520] px-1 py-1 leading-none text-[#8CCF8A]">
+              <span className="rounded border border-[#181822] bg-[#111520] px-1.5 py-1 leading-none text-[#8CCF8A]">
                 🛡️{playerGuard}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <div
-              className={`rounded-lg border border-[#181822] px-1.5 py-0.5 font-pixel text-[9px] tabular-nums leading-none ${
+              className={`rounded-lg border-2 border-[#181822] px-2 py-1 font-pixel text-[11px] sm:text-xs font-bold tabular-nums leading-none ${
                 timeLeft <= 10 ? 'bg-[#FF5559] text-white animate-pulse' : 'bg-[#12141E] text-[#57DCE0]'
               }`}
             >
-              00:{String(timeLeft).padStart(2, '0')} · {lang === 'id' ? `F${phase}` : `P${phase}`}
+              00:{String(timeLeft).padStart(2, '0')}
+              <span className="hidden sm:inline"> · {lang === 'id' ? `F${phase}` : `P${phase}`}</span>
             </div>
             <button
               type="button"
               onClick={onToggleMute}
-              className="rounded-md border border-[#181822] bg-[#2F2F40] p-1 text-white cursor-pointer"
+              className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-md border border-[#181822] bg-[#2F2F40] text-white cursor-pointer"
               aria-label="Toggle Sound"
             >
               {isMuted ? (
-                <VolumeX className="w-3 h-3 text-[#FF5559]" />
+                <VolumeX className="w-3.5 h-3.5 text-[#FF5559]" />
               ) : (
-                <Volume2 className="w-3 h-3 text-[#8CCF8A]" />
+                <Volume2 className="w-3.5 h-3.5 text-[#8CCF8A]" />
               )}
             </button>
             <button
               type="button"
               onClick={onPause}
-              className="rounded-md border border-[#181822] bg-[#2F2F40] p-1 text-[#F5C84C] cursor-pointer"
+              className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-md border border-[#181822] bg-[#2F2F40] text-[#F5C84C] cursor-pointer"
               aria-label={lang === 'id' ? 'Jeda' : 'Pause'}
             >
-              <Pause className="w-3 h-3" />
+              <Pause className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="flex items-center gap-1 font-mono-keeb text-[9px] font-extrabold tabular-nums justify-end min-w-0">
+          <div className="flex items-center gap-1 font-mono-keeb text-[10px] sm:text-[11px] font-extrabold tabular-nums justify-end min-w-0">
             {mobileRBlocks.map((b) => (
               <div
                 key={`mr_${b.k}`}
-                className="flex flex-col gap-0.5 min-w-[34px] rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
+                className="flex flex-col gap-0.5 min-w-[38px] rounded border border-[#181822] bg-[#111520] px-1 py-0.5 leading-none"
               >
                 <span style={{ color: b.v <= 0 ? '#525866' : '#FF5559' }}>
                   {b.k}:{b.v}
@@ -187,7 +188,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                 />
               </div>
             ))}
-            <span className="rounded border border-[#181822] bg-[#111520] px-1 py-1 leading-none text-[#F5C84C]">
+            <span className="rounded border border-[#181822] bg-[#111520] px-1.5 py-1 leading-none text-[#F5C84C]">
               🛡️{rivalGuard}
             </span>
           </div>

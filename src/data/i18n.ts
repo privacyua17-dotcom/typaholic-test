@@ -186,18 +186,18 @@ export const WELCOME_I18N: Record<Language, WelcomeStrings> = {
       'Siap Masuk ke Arena!',
     ],
     stepSubtitles: [
-      'Duel mengetik taktis bertahan hidup dengan tema keyboard mekanikal.',
-      'Kuasai tombol singkat di desktop maupun sentuhan cepat di ponsel.',
-      'Pilih main langsung sebagai Tamu atau masuk Akun Cloud lintas perangkat.',
-      'Pilih cara memulai pertamamu — tutorial singkat atau langsung bertanding.',
+      'Duel ketik cepat bertema keyboard mekanikal.',
+      'Kuasai tombol singkat di desktop atau sentuhan cepat di ponsel.',
+      'Main langsung sebagai Tamu atau masuk Akun Cloud lintas perangkat.',
+      'Pilih cara mulai: tutorial singkat atau langsung bertanding.',
     ],
     loopTitle: 'Alur Pertarungan',
     loopDesc:
-      'Paket kata musuh melaju di 3 baris lintasan. Ketik huruf kata yang muncul secara langsung (tanpa Enter!) untuk menghancurkannya sebelum menabrak keyboard-mu, lalu tembak balik ke lawan.',
+      'Paket kata musuh melaju di 3 baris lintasan. Ketik hurufnya langsung (tanpa Enter!) untuk menghancurkannya sebelum menabrak keyboard, lalu tembak balik lawan.',
     blocksTitle: 'Lindungi 3 Blok Keyboard',
     blocksList: [
       'Blok Kiri (Pelindung sisi kiri)',
-      'PCB Utama (Jantung keyboard — jika 0 HP, kamu kalah!)',
+      'PCB Utama (Inti keyboard. Jika 0 HP, kamu kalah!)',
       'Blok Kanan (Pelindung sisi kanan)',
     ],
     workshopTitle: 'Bengkel Melayang & Kombo Skill',
@@ -262,10 +262,10 @@ export const WELCOME_I18N: Record<Language, WelcomeStrings> = {
       'Ready to Enter the Arena!',
     ],
     stepSubtitles: [
-      'Tactical mechanical-keyboard typing duels with roguelike workshop builds.',
-      'Master keyboard hotkeys on desktop or fast touch controls on your phone.',
-      'Play immediately as a Guest or sign in with a free Cloud Account across devices.',
-      'Pick how you want to start — guided drill or straight into the main hub.',
+      'Fast mechanical-keyboard typing duels with roguelike workshop builds.',
+      'Use quick hotkeys on desktop or responsive touch keys on your phone.',
+      'Jump in as a Guest or sign in with a free Cloud Account across devices.',
+      'Pick your start: guided drill or straight into the main hub.',
     ],
     loopTitle: 'Core Combat Loop',
     loopDesc:
@@ -273,7 +273,7 @@ export const WELCOME_I18N: Record<Language, WelcomeStrings> = {
     blocksTitle: 'Defend 3 Keyboard Blocks',
     blocksList: [
       'Left Block (Protects left flank)',
-      'Main PCB (Your core — hitting 0 HP means defeat!)',
+      'Main PCB (Your core. 0 HP means defeat!)',
       'Right Block (Protects right flank)',
     ],
     workshopTitle: 'Hover Workshop & Skill Combos',

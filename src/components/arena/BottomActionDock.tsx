@@ -24,6 +24,7 @@ import {
 } from '../../data/catalog';
 import { ARENA_I18N } from '../../data/i18n';
 import { soundEngine } from '../../engine/audio';
+import { getComboTierInfo } from '../../engine/scoring';
 import {
   ActiveDisruption,
   ArtisanItem,
@@ -287,6 +288,38 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
     hasTypingFilter && !tangkisMatches && manualFocus !== 'TANGKIS';
 
   const arenaText = ARENA_I18N[lang];
+  const comboInfo = getComboTierInfo(cleanStreak);
+  const comboPct =
+    comboInfo.nextMin === null
+      ? 100
+      : Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round(
+              ((cleanStreak - comboInfo.min) / (comboInfo.nextMin - comboInfo.min)) * 100
+            )
+          )
+        );
+  const ultPctBonus = Math.round((comboInfo.ultChargeMult - 1) * 100);
+  const shatterShards = [
+    { x: '-44px', y: '-18px', r: '-210deg', w: 6, h: 6, c: '#FF5559' },
+    { x: '-28px', y: '22px', r: '-145deg', w: 5, h: 7, c: '#F5C84C' },
+    { x: '-14px', y: '-26px', r: '185deg', w: 5, h: 5, c: '#57DCE0' },
+    { x: '8px', y: '-28px', r: '230deg', w: 6, h: 5, c: '#FF9159' },
+    { x: '26px', y: '-22px', r: '-190deg', w: 5, h: 6, c: '#FFFFFF' },
+    { x: '46px', y: '-14px', r: '205deg', w: 7, h: 5, c: '#FF5559' },
+    { x: '52px', y: '10px', r: '155deg', w: 5, h: 6, c: '#F5C84C' },
+    { x: '28px', y: '24px', r: '-175deg', w: 6, h: 5, c: '#57DCE0' },
+    { x: '4px', y: '26px', r: '195deg', w: 5, h: 7, c: '#FF9159' },
+    { x: '-50px', y: '8px', r: '-225deg', w: 6, h: 5, c: '#FFFFFF' },
+  ];
+  const tierSegments = [
+    { min: 3, max: 6, color: '#57DCE0', label: '3' },
+    { min: 6, max: 10, color: '#FF9159', label: '6' },
+    { min: 10, max: 15, color: '#FF70A6', label: '10' },
+    { min: 15, max: 15, color: '#F5C84C', label: '15' },
+  ];
 
   const getEnhancementBadge = (id: KeycapEnhancementId) => {
     const info = KEYCAP_ENHANCEMENTS.find((e) => e.id === id);
@@ -513,29 +546,6 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               </span>
             )}
 
-            {comboShatter ? (
-              <span
-                key={comboShatter.id}
-                className="rounded-md border border-[#FF5559] bg-[#2B1822] px-1.5 py-0.5 font-pixel text-[9px] text-[#FF5559] whitespace-nowrap"
-              >
-                {comboShatter.count}× {arenaText.comboBroken}
-              </span>
-            ) : (
-              cleanStreak >= 2 && (
-                <span
-                  className={`rounded-md border px-1.5 py-0.5 font-pixel text-[9px] tabular-nums whitespace-nowrap ${
-                    cleanStreak >= 10
-                      ? 'border-[#F5C84C] bg-[#3B2E12] text-[#F5C84C]'
-                      : cleanStreak >= 6
-                      ? 'border-[#FF9159] bg-[#382115] text-[#FF9159]'
-                      : 'border-[#57DCE0]/60 bg-[#122936] text-[#57DCE0]'
-                  }`}
-                >
-                  ×{cleanStreak} {arenaText.comboWord}
-                </span>
-              )
-            )}
-
             {targetLockLabel && (
               <span className="inline-flex items-center gap-1 rounded-lg border border-[#57DCE0]/65 bg-[#122936] px-2 py-0.5 font-mono-keeb text-[10px] sm:text-xs font-extrabold text-[#57DCE0] max-w-[140px] sm:max-w-[200px] whitespace-nowrap overflow-hidden">
                 <Crosshair className="w-3 h-3 shrink-0 text-[#8CCF8A]" />
@@ -662,6 +672,173 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               {activeBossBlind === 'rattling_spacebar' ? ' (-$2)' : ''}
             </span>
           </button>
+        </div>
+      </div>
+
+      {/* Fixed-Height 5-Tier Combo Momentum Widget (Zero Layout Shift) */}
+      <div
+        aria-live="polite"
+        className={`relative h-[30px] sm:h-[32px] shrink-0 rounded-xl border px-2.5 flex items-center justify-between gap-2 overflow-visible transition-colors ${
+          comboShatter
+            ? 'border-[#FF5559] bg-[#261119]/95'
+            : comboInfo.tier >= 4
+            ? 'border-[#F5C84C]/90 bg-[#1E170A]/95'
+            : comboInfo.tier === 3
+            ? 'border-[#FF70A6]/80 bg-[#1F101A]/95'
+            : comboInfo.tier === 2
+            ? 'border-[#FF9159]/75 bg-[#1E130D]/95'
+            : comboInfo.tier === 1
+            ? 'border-[#57DCE0]/70 bg-[#0D1A22]/95'
+            : 'border-[#2E344A] bg-[#0E111B]/95'
+        }`}
+        style={
+          !comboShatter && comboInfo.tier >= 2
+            ? {
+                boxShadow: `0 0 ${comboInfo.tier >= 4 ? 14 : 9}px ${comboInfo.color}38`,
+              }
+            : undefined
+        }
+      >
+        {/* LEFT: Multiplier Badge or Split Shatter Badge + 10 Flying Shards */}
+        <div className="relative flex items-center gap-2 min-w-0 shrink-0">
+          {comboShatter ? (
+            <div key={comboShatter.id} className="relative flex items-center gap-2">
+              <div className="relative h-[22px] min-w-[66px] select-none pointer-events-none">
+                {/* Left Shattered Half */}
+                <span
+                  className="absolute inset-0 inline-flex items-center justify-center rounded-md border border-[#FF5559] bg-[#3A1622] px-2 font-pixel text-[10px] text-[#FF5559] tabular-nums animate-combo-shatter-left"
+                  style={{ clipPath: 'polygon(0 0, 54% 0, 44% 100%, 0 100%)' }}
+                >
+                  ×{comboShatter.count}
+                </span>
+                {/* Right Shattered Half */}
+                <span
+                  className="absolute inset-0 inline-flex items-center justify-center rounded-md border border-[#FF5559] bg-[#3A1622] px-2 font-pixel text-[10px] text-[#FF5559] tabular-nums animate-combo-shatter-right"
+                  style={{ clipPath: 'polygon(54% 0, 100% 0, 100% 100%, 44% 100%)' }}
+                >
+                  ×{comboShatter.count}
+                </span>
+                {/* 10 Crystal / Keycap Shards */}
+                {shatterShards.map((shard, idx) => (
+                  <span
+                    key={idx}
+                    aria-hidden="true"
+                    className="absolute left-1/2 top-1/2 rounded-[1px] pointer-events-none z-30 animate-combo-shard"
+                    style={
+                      {
+                        width: `${shard.w}px`,
+                        height: `${shard.h}px`,
+                        backgroundColor: shard.c,
+                        boxShadow: `0 0 6px ${shard.c}`,
+                        '--shard-x': shard.x,
+                        '--shard-y': shard.y,
+                        '--shard-r': shard.r,
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+              <span className="font-pixel text-[9px] sm:text-[10px] text-[#FF5559] tracking-wide whitespace-nowrap">
+                {lang === 'id'
+                  ? `PECAH! -${comboShatter.count}x`
+                  : `SHATTER! -${comboShatter.count}x`}
+              </span>
+            </div>
+          ) : (
+            <>
+              <span
+                key={`cb_${cleanStreak}`}
+                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 font-pixel text-[10px] sm:text-[11px] tabular-nums leading-none whitespace-nowrap ${
+                  cleanStreak > 0 ? 'animate-combo-bump' : ''
+                }`}
+                style={{
+                  borderColor: comboInfo.color,
+                  color: comboInfo.tier >= 4 ? '#181822' : comboInfo.color,
+                  backgroundColor:
+                    comboInfo.tier >= 4 ? '#F5C84C' : `${comboInfo.color}1F`,
+                }}
+              >
+                ×{cleanStreak}
+              </span>
+              <span
+                className="font-pixel text-[8px] sm:text-[9px] tracking-wider whitespace-nowrap"
+                style={{ color: comboInfo.color }}
+              >
+                {comboInfo.label[lang]}
+              </span>
+              <span className="hidden md:inline-flex items-center gap-1.5 font-mono-keeb text-[10px] font-extrabold text-[#F4EBDD]/85 whitespace-nowrap">
+                <span style={{ color: comboInfo.color }}>
+                  ×{comboInfo.dmgMult.toFixed(2)} DMG
+                </span>
+                <span className="text-[#F4EBDD]/35">·</span>
+                <span className="text-[#57DCE0]">+{ultPctBonus}% ULT</span>
+                {comboInfo.cashEveryThree && (
+                  <span className="rounded border border-[#F5C84C]/70 bg-[#3B2E12] px-1 py-[1px] font-pixel text-[7px] text-[#F5C84C]">
+                    +$1/3K
+                  </span>
+                )}
+              </span>
+              <span
+                className="md:hidden font-mono-keeb text-[10px] font-extrabold whitespace-nowrap"
+                style={{ color: comboInfo.color }}
+              >
+                ×{comboInfo.dmgMult.toFixed(2)}
+                {comboInfo.cashEveryThree ? ' +$' : ''}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* RIGHT: Glowing Segmented Progress Bar Toward Next Tier (3 -> 6 -> 10 -> 15) */}
+        <div className="flex items-center gap-2 shrink-0 min-w-[100px] sm:min-w-[180px] md:min-w-[210px]">
+          <div className="flex items-center gap-1 flex-1 h-[9px]">
+            {tierSegments.map((seg, i) => {
+              const prevMin = i === 0 ? 0 : tierSegments[i - 1].min;
+              const segFill = comboShatter
+                ? 0
+                : seg.min === 15 && i === 3
+                ? cleanStreak >= 15
+                  ? 100
+                  : 0
+                : cleanStreak >= seg.min
+                ? 100
+                : cleanStreak <= prevMin
+                ? 0
+                : Math.round(((cleanStreak - prevMin) / (seg.min - prevMin)) * 100);
+              return (
+                <div
+                  key={seg.label}
+                  className="relative h-full flex-1 rounded-sm bg-[#1A2033] border border-[#2D354D] overflow-hidden"
+                >
+                  <div
+                    className={`h-full transition-[width] duration-150 ${
+                      comboInfo.tier >= 4 && !comboShatter ? 'animate-pulse' : ''
+                    }`}
+                    style={{
+                      width: `${segFill}%`,
+                      background:
+                        seg.min === 15 && i === 3
+                          ? 'linear-gradient(90deg, #FF70A6, #F5C84C, #57DCE0)'
+                          : seg.color,
+                      boxShadow: segFill > 0 ? `0 0 8px ${seg.color}88` : undefined,
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <span
+            className="font-mono-keeb text-[10px] font-extrabold tabular-nums w-[32px] text-right whitespace-nowrap"
+            style={{
+              color: comboShatter ? '#FF5559' : comboInfo.color,
+            }}
+          >
+            {comboShatter
+              ? `${comboPct}%`
+              : comboInfo.nextMin === null
+              ? 'MAX'
+              : `${cleanStreak}/${comboInfo.nextMin}`}
+          </span>
         </div>
       </div>
 

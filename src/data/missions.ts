@@ -347,7 +347,7 @@ export const SOLO_CONTRACTS: SoloContractDef[] = [
     },
     tradeoff: {
       id: 'Gratis tanpa penalti tambahan (Hadiah Bos)',
-      en: 'Free Boss Reward — zero tradeoff!',
+      en: 'Free Boss Reward (no penalty)',
     },
     freeGlassWords: 2,
     cashBonus: 4,
@@ -363,7 +363,7 @@ export const SOLO_CONTRACTS: SoloContractDef[] = [
     },
     tradeoff: {
       id: 'Gratis tanpa penalti tambahan (Hadiah Bos)',
-      en: 'Free Boss Reward — zero tradeoff!',
+      en: 'Free Boss Reward (no penalty)',
     },
     freeRareSkill: true,
   },
@@ -378,7 +378,7 @@ export const SOLO_CONTRACTS: SoloContractDef[] = [
     },
     tradeoff: {
       id: 'Gratis tanpa penalti tambahan (Hadiah Bos)',
-      en: 'Free Boss Reward — zero tradeoff!',
+      en: 'Free Boss Reward (no penalty)',
     },
     maxHpBonusPct: 15,
     freeFullRepairPct: 100,

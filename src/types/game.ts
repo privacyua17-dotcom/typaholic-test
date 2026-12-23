@@ -61,6 +61,9 @@ export type BgmPreset =
   | 'lofi_warnet'
   | 'arcade_16bit'
   | 'synthwave_cyber'
+  | 'cyber_breakbeat'
+  | 'bossa_workshop'
+  | 'chiptune_jazz'
   | 'asmr_only';
 
 export type SwitchSoundProfile =

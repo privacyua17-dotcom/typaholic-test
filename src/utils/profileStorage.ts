@@ -21,6 +21,9 @@ const VALID_BGM_PRESETS = new Set<BgmPreset>([
   'lofi_warnet',
   'arcade_16bit',
   'synthwave_cyber',
+  'cyber_breakbeat',
+  'bossa_workshop',
+  'chiptune_jazz',
   'asmr_only',
 ]);
 const VALID_AVATARS = new Set(['cat_cool', 'cat_happy', 'penguin_king', 'cat_sad']);

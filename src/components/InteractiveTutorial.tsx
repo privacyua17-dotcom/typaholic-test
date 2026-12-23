@@ -409,8 +409,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           en: 'Layout & 3 Keyboard Blocks',
         },
         desc: {
-          id: '3 baris lintasan melindungi Blok Kiri (110), PCB Utama (240), dan Blok Kanan (110). Tiap huruf cukup 1 ketikan normal (termasuk huruf kembar) — jika PCB Utama mencapai 0 HP, kamu kalah!',
-          en: '3 track rows guard Left Block (110), Main PCB (240), and Right Block (110). Every letter takes 1 normal keystroke — Main PCB at 0 HP means defeat!',
+          id: '3 baris lintasan melindungi Blok Kiri (110), PCB Utama (240), dan Blok Kanan (110). Tiap huruf cukup 1 ketikan biasa, termasuk huruf kembar. Jika PCB Utama mencapai 0 HP, kamu kalah!',
+          en: '3 track rows guard Left Block (110), Main PCB (240), and Right Block (110). Every letter takes 1 normal keystroke. Main PCB at 0 HP means defeat!',
         },
         hint: {
           id: 'Ketik A–Z untuk tes suara switch · Tekan [ENTER] lanjut',

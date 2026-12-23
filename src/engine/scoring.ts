@@ -56,6 +56,85 @@ export interface ScoreComputationInput {
   lang?: Language;
 }
 
+export interface ComboTierInfo {
+  tier: 0 | 1 | 2 | 3 | 4;
+  dmgMult: number;
+  ultChargeMult: number;
+  cashEveryThree: boolean;
+  label: { id: string; en: string };
+  shortLabel: string;
+  color: string;
+  min: number;
+  nextMin: number | null;
+}
+
+export function getComboTierInfo(streak: number): ComboTierInfo {
+  const s = Math.max(0, Math.floor(streak));
+  if (s >= 15) {
+    return {
+      tier: 4,
+      dmgMult: 1.52,
+      ultChargeMult: 1.35,
+      cashEveryThree: true,
+      label: { id: 'SINGULARITY', en: 'SINGULARITY' },
+      shortLabel: 'SINGULARITY',
+      color: '#F5C84C',
+      min: 15,
+      nextMin: null,
+    };
+  }
+  if (s >= 10) {
+    return {
+      tier: 3,
+      dmgMult: 1.38,
+      ultChargeMult: 1.28,
+      cashEveryThree: true,
+      label: { id: 'APEX HYPER', en: 'APEX HYPER' },
+      shortLabel: 'APEX',
+      color: '#FF70A6',
+      min: 10,
+      nextMin: 15,
+    };
+  }
+  if (s >= 6) {
+    return {
+      tier: 2,
+      dmgMult: 1.25,
+      ultChargeMult: 1.2,
+      cashEveryThree: false,
+      label: { id: 'MEMBARA II', en: 'BLAZING II' },
+      shortLabel: 'MEMBARA II',
+      color: '#FF9159',
+      min: 6,
+      nextMin: 10,
+    };
+  }
+  if (s >= 3) {
+    return {
+      tier: 1,
+      dmgMult: 1.12,
+      ultChargeMult: 1.1,
+      cashEveryThree: false,
+      label: { id: 'OVERCLOCK I', en: 'OVERCLOCK I' },
+      shortLabel: 'OVERCLOCK I',
+      color: '#57DCE0',
+      min: 3,
+      nextMin: 6,
+    };
+  }
+  return {
+    tier: 0,
+    dmgMult: 1.0,
+    ultChargeMult: 1.0,
+    cashEveryThree: false,
+    label: { id: 'BASE', en: 'BASE' },
+    shortLabel: 'BASE',
+    color: '#94A3B8',
+    min: 0,
+    nextMin: 3,
+  };
+}
+
 export interface ScoreBreakdown {
   baseChips: number;
   bonusChips: number;
@@ -66,6 +145,7 @@ export interface ScoreBreakdown {
   wpmEff: number;
   speedBonus: number;
   flowMod: number;
+  comboTier: number;
   finalDamage: number;
   guardGain: number;
   healHp: number;
@@ -187,8 +267,17 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
   const speedBonus = Math.min(0.35, rawSpeedBonus);
 
   const apBonus = allPerfect ? 0.15 : 0;
-  const streakBonus = allPerfect ? Math.min(0.15, cleanStreak * 0.03) : 0;
-  const flowMod = Math.min(1.5, 1.0 + speedBonus + apBonus + streakBonus);
+  const flowMod = Math.min(1.5, 1.0 + speedBonus + apBonus);
+
+  // 5-Tier Escalating Combo Momentum Bonus (DMG mult, Ult charge mult, +$1 every 3 clean words at 10x+)
+  const comboInfo = getComboTierInfo(allPerfect ? cleanStreak : 0);
+  if (allPerfect && comboInfo.tier > 0) {
+    xMultProduct *= comboInfo.dmgMult;
+    if (comboInfo.cashEveryThree && cleanStreak >= 10 && cleanStreak % 3 === 0) {
+      cashGain += 1;
+      notes.push(`${comboInfo.shortLabel} +$1`);
+    }
+  }
 
   // Keycap Enhancements
   if (card.enhancement === 'gold' && allPerfect) {
@@ -480,8 +569,10 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     }
   }
 
-  // Apply clamped multiplicative Jurus charge rate (max 1.60x), then additive clips/tape
-  overdriveGain = Math.round(overdriveGain * Math.min(1.6, jurusChargeMult));
+  // Apply clamped multiplicative Jurus charge rate from items (max 1.60x), then 5-tier combo momentum & additive clips/tape
+  overdriveGain = Math.round(
+    overdriveGain * Math.min(1.6, jurusChargeMult) * comboInfo.ultChargeMult
+  );
   if (card.clip === 'blue' && allPerfect) {
     overdriveGain += 15;
     notes.push(isId ? 'Klip Biru +15% Jurus' : 'Blue Clip +15% Ult');
@@ -525,6 +616,7 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     wpmEff: Math.round(wpmEff),
     speedBonus,
     flowMod,
+    comboTier: comboInfo.tier,
     finalDamage,
     guardGain,
     healHp,

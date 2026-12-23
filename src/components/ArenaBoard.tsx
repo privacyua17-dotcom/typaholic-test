@@ -62,7 +62,7 @@ import {
   getSiegeSpawnMs,
   pickSiegeEnemyPacket,
 } from '../engine/rivalAI';
-import { computeWordScore } from '../engine/scoring';
+import { computeWordScore, getComboTierInfo } from '../engine/scoring';
 import { ARENA_I18N } from '../data/i18n';
 import {
   ActiveDisruption,
@@ -1301,68 +1301,85 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
   const handleStreakMilestoneCheck = useCallback(
     (streak: number) => {
+      const info = getComboTierInfo(streak);
+      if (info.tier > maxStreakTierRef.current) {
+        maxStreakTierRef.current = info.tier;
+      }
+
+      if (streak === 3) {
+        soundEngine.playStreakMilestone(1);
+        setStreakBanner({
+          text:
+            lang === 'id'
+              ? '3× OVERCLOCK I! ×1.12 DMG · +10% ULT'
+              : '3× OVERCLOCK I! ×1.12 DMG · +10% ULT',
+          tier: 1,
+        });
+        pushFloating(
+          'player',
+          'OVERCLOCK I',
+          '#57DCE0',
+          '×1.12 DMG',
+          false
+        );
+        setTimeout(() => setStreakBanner(null), 1500);
+        return;
+      }
+
       if (streak === 6) {
         soundEngine.playStreakMilestone(2);
-        const label =
-          lang === 'id'
-            ? '6x MEMBARA! +20% BAR JURUS!'
-            : '6x ON FIRE! +20% ULT CHARGE!';
-        setStreakBanner({ text: label, tier: 2 });
+        setStreakBanner({
+          text:
+            lang === 'id'
+              ? '6× MEMBARA II! ×1.25 DMG · +20% ULT'
+              : '6× BLAZING II! ×1.25 DMG · +20% ULT',
+          tier: 2,
+        });
         setStreakPulseActive(true);
         pushFloating(
           'player',
-          lang === 'id' ? 'MEMBARA!' : 'ON FIRE!',
-          '#FF91B5',
-          lang === 'id' ? '+20% JRS' : '+20% ULT',
+          lang === 'id' ? 'MEMBARA II!' : 'BLAZING II!',
+          '#FF9159',
+          '×1.25 DMG',
           true
         );
         setTimeout(() => setStreakBanner(null), 1800);
         setTimeout(() => setStreakPulseActive(false), 1400);
+        return;
       }
-      if (streak >= 5 && streak % 5 === 0) {
-        const tier = Math.floor(streak / 5);
-        if (tier > maxStreakTierRef.current) {
-          maxStreakTierRef.current = tier;
-        }
-        const coinBonus = streak >= 10 ? 3 : 2;
+
+      if (streak === 10 || streak === 15 || (streak > 15 && streak % 5 === 0)) {
+        const tier = streak >= 15 ? 4 : 3;
+        const coinBonus = streak >= 15 ? 4 : 3;
         streakBonusCoinsRef.current += coinBonus;
         soundEngine.playStreakMilestone(tier);
-        const pctBonus = tier * 5;
         const label =
-          streak >= 10
+          streak === 10
             ? lang === 'id'
-              ? `${streak}x DEWA KETIK! +${coinBonus} KOIN!`
-              : `${streak}x GODLIKE! +${coinBonus} COINS!`
+              ? `10× APEX HYPER! ×1.38 DMG · +$${coinBonus}`
+              : `10× APEX HYPER! ×1.38 DMG · +$${coinBonus}`
+            : streak === 15
+            ? lang === 'id'
+              ? `15× SINGULARITY! ×1.52 DMG · +$${coinBonus}`
+              : `15× SINGULARITY! ×1.52 DMG · +$${coinBonus}`
             : lang === 'id'
-            ? `${streak}x STREAK MULUS! +${pctBonus}% KOIN`
-            : `${streak}x CLEAN STREAK! +${pctBonus}% COINS`;
+            ? `${streak}× SINGULARITY! ×1.52 DMG · +$${coinBonus}`
+            : `${streak}× SINGULARITY! ×1.52 DMG · +$${coinBonus}`;
         setStreakBanner({ text: label, tier });
         setStreakPulseActive(true);
-        if (streak >= 10) {
-          setMatchCash((c) => c + coinBonus);
-          soundEngine.playCashChime();
-          setScreenShake('light');
-          setTimeout(() => setScreenShake('none'), 220);
-        }
+        setMatchCash((c) => c + coinBonus);
+        soundEngine.playCashChime();
+        setScreenShake('light');
+        setTimeout(() => setScreenShake('none'), 220);
         pushFloating(
           'player',
-          streak >= 10
-            ? lang === 'id'
-              ? `${streak}x DEWA KETIK!`
-              : `${streak}x TYPING GOD!`
-            : `${streak}x STREAK!`,
-          '#F5C84C',
-          streak >= 10
-            ? lang === 'id'
-              ? `+$${coinBonus} KOIN!`
-              : `+$${coinBonus} COINS!`
-            : lang === 'id'
-            ? `+${pctBonus}% KOIN`
-            : `+${pctBonus}% COINS`,
+          streak >= 15 ? `${streak}× SINGULARITY!` : `${streak}× APEX HYPER!`,
+          streak >= 15 ? '#F5C84C' : '#FF70A6',
+          lang === 'id' ? `+$${coinBonus} KOIN!` : `+$${coinBonus} COINS!`,
           true
         );
-        setTimeout(() => setStreakBanner(null), 1800);
-        setTimeout(() => setStreakPulseActive(false), 1400);
+        setTimeout(() => setStreakBanner(null), 1850);
+        setTimeout(() => setStreakPulseActive(false), 1500);
       }
     },
     [lang, pushFloating]
@@ -1517,6 +1534,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     }
     return () => {
       soundEngine.setBgmPaused(false);
+      soundEngine.setComboTier(0);
     };
   }, [battleBgmScene, isPaused]);
 
@@ -4687,11 +4705,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       if (allPerfect) {
         cleanStreakRef.current += 1;
         setCleanStreak(cleanStreakRef.current);
+        soundEngine.setComboTier(getComboTierInfo(cleanStreakRef.current).tier);
         luckyCatStacksRef.current += 1;
         handleStreakMilestoneCheck(cleanStreakRef.current);
       } else {
         cleanStreakRef.current = 0;
         setCleanStreak(0);
+        soundEngine.setComboTier(0);
         luckyCatStacksRef.current = 0;
       }
 
@@ -4864,8 +4884,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       }
 
       if (Date.now() >= jurusCooldownUntilRef.current) {
-        const comboJurusMult = cleanStreakRef.current >= 6 ? 1.2 : 1.0;
-        const clampedJurusMult = Math.min(1.6, cmPkt.jurusGainMult * comboJurusMult);
+        const clampedJurusMult = Math.min(1.6, cmPkt.jurusGainMult);
         setOverdrive((od) =>
           Math.min(100, od + Math.round(breakdown.overdriveGain * clampedJurusMult))
         );
@@ -4960,11 +4979,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       if (allPerfect) {
         cleanStreakRef.current += 1;
         setCleanStreak(cleanStreakRef.current);
+        soundEngine.setComboTier(getComboTierInfo(cleanStreakRef.current).tier);
         luckyCatStacksRef.current += 1;
         handleStreakMilestoneCheck(cleanStreakRef.current);
       } else {
         cleanStreakRef.current = 0;
         setCleanStreak(0);
+        soundEngine.setComboTier(0);
         luckyCatStacksRef.current = 0;
       }
 
@@ -5038,8 +5059,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       statsRef.current.wpmSamples.push(breakdown.wpmRaw);
       setLiveWpm(breakdown.wpmRaw);
       if (Date.now() >= jurusCooldownUntilRef.current) {
-        const comboJurusMult = cleanStreakRef.current >= 6 ? 1.2 : 1.0;
-        const clampedJurusMult = Math.min(1.6, cmSerang.jurusGainMult * comboJurusMult);
+        const clampedJurusMult = Math.min(1.6, cmSerang.jurusGainMult);
         setOverdrive((od) =>
           Math.min(100, od + Math.round(breakdown.overdriveGain * clampedJurusMult))
         );
@@ -5200,12 +5220,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       if (allPerfect) {
         cleanStreakRef.current += 1;
         setCleanStreak(cleanStreakRef.current);
+        soundEngine.setComboTier(getComboTierInfo(cleanStreakRef.current).tier);
         luckyCatStacksRef.current += 1;
         lastCleanWordAtRef.current = nowPerf;
         handleStreakMilestoneCheck(cleanStreakRef.current);
       } else {
         cleanStreakRef.current = 0;
         setCleanStreak(0);
+        soundEngine.setComboTier(0);
         luckyCatStacksRef.current = 0;
       }
 
@@ -5399,11 +5421,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
       const nowMs = Date.now();
       if (nowMs >= jurusCooldownUntilRef.current) {
-        const comboJurusMult = cleanStreakRef.current >= 6 ? 1.2 : 1.0;
-        const clampedJurusMult = Math.min(
-          1.6,
-          contractModsRef.current.jurusGainMult * comboJurusMult
-        );
+        const clampedJurusMult = Math.min(1.6, contractModsRef.current.jurusGainMult);
         const odGain =
           Math.round(breakdown.overdriveGain * clampedJurusMult) +
           (isParry ? JURUS_GAUGE.parryBonus : 0);
@@ -5781,18 +5799,20 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             const brokenStreak = cleanStreakRef.current;
             cleanStreakRef.current = 0;
             setCleanStreak(0);
+            soundEngine.setComboTier(0);
             luckyCatStacksRef.current = 0;
             if (brokenStreak >= 3) {
               const csId = `cs_${nowMs}_${Math.random().toString(36).slice(2, 5)}`;
               setComboShatter({ id: csId, count: brokenStreak });
               setComboColdShatter(true);
-              soundEngine.playComboShatter();
+              soundEngine.playComboShatter(brokenStreak);
+              soundEngine.triggerComboBreakDip();
               setTimeout(() => {
                 setComboShatter((prev) => (prev?.id === csId ? null : prev));
-              }, 450);
+              }, 640);
               setTimeout(() => {
                 setComboColdShatter(false);
-              }, 300);
+              }, 360);
               pushFeed(
                 lang === 'id'
                   ? `Kombo ${brokenStreak}x pecah karena salah ketik!`
@@ -6434,26 +6454,36 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
   return (
     <div
-      className={`relative h-app-screen w-full overflow-hidden ${backgroundCssClass} px-1.5 py-1 sm:px-4 sm:py-2 flex flex-col gap-1 sm:gap-2`}
+      style={{
+        top: 'var(--vv-top, 0px)',
+        height: 'var(--app-height, 100dvh)',
+      }}
+      className={`fixed inset-x-0 overflow-hidden overscroll-none w-full ${backgroundCssClass} px-1.5 py-1 sm:px-4 sm:py-2 flex flex-col gap-1 sm:gap-2`}
     >
       <input {...mobileCombatTyping.inputProps} />
-      <DeskmatArtOverlay deskmatId={playerDeskmat.id} variant="stage" />
+      <div className="hidden lg:block pointer-events-none fixed inset-0 z-0">
+        <DeskmatArtOverlay deskmatId={playerDeskmat.id} variant="stage" />
+      </div>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-[#0B0D14]/45" />
 
-      {/* Combo Shatter cold-slate dim overlay */}
+      {/* Combo Shatter cold-desaturated stage edge flash */}
       {comboColdShatter && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-10 bg-slate-900/55 transition-opacity duration-150"
+          className="pointer-events-none fixed inset-0 z-20 bg-slate-900/45 backdrop-saturate-50 combo-cold-edge"
         />
       )}
 
-      {/* 5x / 10x Clean Streak Fever Edge Pulse Overlay */}
-      {cleanStreak >= 5 && (
+      {/* 6x / 10x / 15x Combo Tier Fever Edge Pulse Overlay */}
+      {cleanStreak >= 6 && (
         <div
           aria-hidden="true"
           className={`pointer-events-none fixed inset-0 z-20 ${
-            cleanStreak >= 10 ? 'fever-edge-10x' : 'fever-edge-5x'
+            cleanStreak >= 15
+              ? 'fever-edge-rainbow'
+              : cleanStreak >= 10
+              ? 'fever-edge-10x'
+              : 'fever-edge-membara'
           }`}
         />
       )}

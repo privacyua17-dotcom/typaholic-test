@@ -27,26 +27,48 @@ interface SettingsScreenProps {
   onBack: () => void;
 }
 
-const BGM_PRESETS: { id: BgmPreset; label: string; sub: Record<Language, string> }[] = [
+const BGM_PRESETS: { id: BgmPreset; label: string; bpm: string; sub: Record<Language, string> }[] = [
   {
     id: 'lofi_warnet',
     label: 'Lo-Fi Warnet',
+    bpm: '96',
     sub: { id: 'Hangat & santai temani ketikan', en: 'Warm & relaxed workshop groove' },
   },
   {
     id: 'arcade_16bit',
     label: '16-Bit Arcade',
-    sub: { id: 'Klasik chiptune berenergi', en: 'Energetic 16-bit chiptune pulse' },
+    bpm: '120',
+    sub: { id: 'Chiptune klasik penuh energi', en: 'Energetic 16-bit chiptune pulse' },
   },
   {
     id: 'synthwave_cyber',
     label: 'Synthwave',
+    bpm: '122',
     sub: { id: 'Synth retro berirama cepat', en: 'Driving retro synth pulse' },
+  },
+  {
+    id: 'cyber_breakbeat',
+    label: 'Breakbeat Bengkel',
+    bpm: '134',
+    sub: { id: 'Breakbeat sinkopasi & sub-bass FM', en: 'Syncopated breakbeat & FM lead' },
+  },
+  {
+    id: 'bossa_workshop',
+    label: 'Bossa Kafe Santai',
+    bpm: '96',
+    sub: { id: 'Kord Bossa Nova & bass akustik', en: 'Warm Bossa chords & walking bass' },
+  },
+  {
+    id: 'chiptune_jazz',
+    label: 'Jazz Fusion 8-Bit',
+    bpm: '118',
+    sub: { id: 'Bass slap 8-bit & riff kord 7th/9th', en: 'Slap-triangle bass & 7th/9th riffs' },
   },
   {
     id: 'asmr_only',
     label: 'ASMR Switch Only',
-    sub: { id: 'Matikan BGM, fokus suara ketikan', en: 'No BGM, pure mechanical switch audio' },
+    bpm: '—',
+    sub: { id: 'Matikan BGM, fokus bunyi switch', en: 'No BGM, pure mechanical switches' },
   },
 ];
 
@@ -285,38 +307,47 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 {lang === 'id' ? 'Tekan 2' : 'Press 2'}
               </span>
             </div>
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {BGM_PRESETS.map((preset) => {
                 const active = preset.id === bgmPreset;
                 const isAuditioning = auditioningPreset === preset.id && !muted;
+                const isFullSpan = preset.id === 'asmr_only';
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     onClick={() => auditionBgmPreset(preset.id)}
-                    className={`rounded-xl border-2 border-[#181822] p-3 text-left cursor-pointer ${
+                    className={`rounded-xl border-2 border-[#181822] p-2.5 text-left cursor-pointer transition-colors ${
+                      isFullSpan ? 'sm:col-span-2' : ''
+                    } ${
                       active
                         ? 'bg-[#A98BEF] text-[#181822]'
                         : 'bg-[#20202C] text-white hover:bg-[#272736]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm font-extrabold">{preset.label}</span>
-                      {active && preset.id !== 'asmr_only' && (
-                        <span className="rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold text-[#57DCE0]">
-                          {isAuditioning
-                            ? lang === 'id'
-                              ? '● PRATINJAU AKTIF'
-                              : '● LIVE PREVIEW'
-                            : lang === 'id'
-                            ? 'Klik untuk Dengar'
-                            : 'Click to Audition'}
-                        </span>
-                      )}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="font-display text-xs sm:text-[13px] font-extrabold leading-tight">
+                        {preset.label}
+                      </span>
+                      <span
+                        className={`rounded border px-1 py-[1px] font-mono-keeb text-[8px] font-extrabold shrink-0 ${
+                          active
+                            ? 'border-[#181822] bg-[#181822]/90 text-[#57DCE0]'
+                            : 'border-[#39415A] bg-[#171A26] text-[#F4EBDD]/65'
+                        }`}
+                      >
+                        {preset.id === 'asmr_only'
+                          ? lang === 'id'
+                            ? 'TANPA BGM'
+                            : 'NO BGM'
+                          : isAuditioning
+                          ? '● LIVE'
+                          : `${preset.bpm} BPM`}
+                      </span>
                     </div>
                     <div
-                      className={`font-mono-keeb text-[11px] mt-0.5 ${
-                        active ? 'text-[#181822]/85 font-semibold' : 'text-[#F4EBDD]/70'
+                      className={`font-mono-keeb text-[10px] mt-0.5 leading-snug ${
+                        active ? 'text-[#181822]/85 font-semibold' : 'text-[#F4EBDD]/68'
                       }`}
                     >
                       {preset.sub[lang]}

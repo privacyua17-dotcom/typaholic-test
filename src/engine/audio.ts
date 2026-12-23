@@ -21,7 +21,11 @@ interface ChordBar {
 }
 
 // =============================================================================
-// DISTINCT MUSICAL ARRANGEMENTS PER SCENE (4 bars x 16 steps = 64-step loops)
+// DISTINCT MUSICAL ARRANGEMENTS PER SCENE — 16-BAR (256-STEP) A-A'-B-TURNAROUND
+// Bars 0-3: Section A (Core Theme)
+// Bars 4-7: Section A' (Harmonic 3rd/5th layer, busier arp, bass bounce, Bar 7 fill)
+// Bars 8-11: Section B (Contrasting Bridge Progression & Counter-Melody)
+// Bars 12-15: Turnaround & Climax (Tension rebuild, Bar 15 tom/snare fill -> crash)
 // =============================================================================
 
 // MENU: Warm welcoming Major-7th theme (Fmaj7 -> Em7 -> Dm9 -> Cmaj7)
@@ -52,153 +56,321 @@ const MENU_BARS: ChordBar[] = [
   },
 ];
 
-// SHOP: Cozy "Workshop Lounge" (Bbmaj7 -> Am7 -> Gm9 -> C13sus4) — completely distinct from menu!
+// MENU Bridge (Am9 -> Fmaj7 -> Dm9 -> G13sus4)
+const MENU_BRIDGE_BARS: ChordBar[] = [
+  {
+    bass: 110.0,
+    chord: [164.81, 196.0, 246.94, 261.63],
+    arp: [261.63, 329.63, 392.0, 493.88],
+    lead: [392.0, 0, 440.0, 0, 493.88, 0, 523.25, 0, 493.88, 0, 392.0, 0, 329.63, 0, 0, 0],
+  },
+  {
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63, 329.63],
+    arp: [329.63, 392.0, 440.0, 523.25],
+    lead: [440.0, 0, 523.25, 0, 587.33, 0, 523.25, 0, 440.0, 0, 392.0, 0, 349.23, 0, 392.0, 0],
+  },
+  {
+    bass: 73.42,
+    chord: [146.83, 174.61, 220.0, 261.63],
+    arp: [261.63, 293.66, 349.23, 440.0],
+    lead: [349.23, 0, 440.0, 0, 493.88, 0, 440.0, 0, 392.0, 0, 349.23, 0, 329.63, 0, 0, 0],
+  },
+  {
+    bass: 98.0,
+    chord: [196.0, 261.63, 293.66, 329.63],
+    arp: [293.66, 329.63, 392.0, 493.88],
+    lead: [392.0, 0, 440.0, 0, 493.88, 0, 523.25, 0, 587.33, 0, 523.25, 0, 440.0, 0, 392.0, 0],
+  },
+];
+
+// SHOP: Cozy "Workshop Lounge" (Bbmaj7 -> Am7 -> Gm9 -> C9sus4)
 const SHOP_BARS: ChordBar[] = [
   {
-    bass: 116.54, // Bb2
-    chord: [174.61, 220.0, 293.66, 349.23], // Bbmaj7
+    bass: 116.54,
+    chord: [174.61, 220.0, 293.66, 349.23],
     arp: [293.66, 349.23, 440.0, 466.16],
     lead: [440.0, 0, 0, 392.0, 349.23, 0, 293.66, 0, 0, 349.23, 392.0, 0, 440.0, 0, 0, 0],
   },
   {
-    bass: 110.0, // A2
-    chord: [164.81, 196.0, 261.63, 329.63], // Am7
+    bass: 110.0,
+    chord: [164.81, 196.0, 261.63, 329.63],
     arp: [261.63, 329.63, 392.0, 440.0],
     lead: [392.0, 0, 0, 349.23, 329.63, 0, 261.63, 0, 0, 293.66, 329.63, 0, 392.0, 0, 0, 0],
   },
   {
-    bass: 98.0, // G2
-    chord: [146.83, 174.61, 220.0, 293.66], // Gm9
+    bass: 98.0,
+    chord: [146.83, 174.61, 220.0, 293.66],
     arp: [233.08, 293.66, 349.23, 440.0],
     lead: [349.23, 0, 0, 329.63, 293.66, 0, 233.08, 0, 261.63, 0, 293.66, 0, 349.23, 0, 0, 0],
   },
   {
-    bass: 65.41, // C2
-    chord: [130.81, 174.61, 233.08, 293.66], // C9sus4
+    bass: 65.41,
+    chord: [130.81, 174.61, 233.08, 293.66],
     arp: [261.63, 293.66, 349.23, 440.0],
     lead: [293.66, 0, 349.23, 0, 392.0, 0, 440.0, 0, 392.0, 0, 349.23, 0, 329.63, 0, 293.66, 0],
+  },
+];
+
+// SHOP Bridge (Dm9 -> Gm7 -> Ebmaj7 -> C9)
+const SHOP_BRIDGE_BARS: ChordBar[] = [
+  {
+    bass: 73.42,
+    chord: [174.61, 220.0, 261.63, 329.63],
+    arp: [261.63, 329.63, 349.23, 440.0],
+    lead: [349.23, 0, 392.0, 0, 440.0, 0, 523.25, 0, 440.0, 0, 392.0, 0, 349.23, 0, 0, 0],
+  },
+  {
+    bass: 98.0,
+    chord: [146.83, 174.61, 233.08, 293.66],
+    arp: [233.08, 261.63, 293.66, 349.23],
+    lead: [293.66, 0, 349.23, 0, 392.0, 0, 466.16, 0, 440.0, 0, 392.0, 0, 349.23, 0, 0, 0],
+  },
+  {
+    bass: 77.78,
+    chord: [155.56, 196.0, 233.08, 293.66],
+    arp: [233.08, 293.66, 311.13, 392.0],
+    lead: [392.0, 0, 466.16, 0, 523.25, 0, 466.16, 0, 392.0, 0, 349.23, 0, 311.13, 0, 0, 0],
+  },
+  {
+    bass: 65.41,
+    chord: [130.81, 164.81, 233.08, 293.66],
+    arp: [233.08, 293.66, 329.63, 392.0],
+    lead: [329.63, 0, 349.23, 0, 392.0, 0, 466.16, 0, 440.0, 0, 392.0, 0, 349.23, 0, 329.63, 0],
   },
 ];
 
 // FACEOFF: Rising pre-duel tension pulse (Am -> Bb -> Bdim -> E7)
 const FACEOFF_BARS: ChordBar[] = [
   {
-    bass: 110.0, // A2
+    bass: 110.0,
     chord: [220.0, 261.63, 329.63],
     arp: [220.0, 329.63, 440.0, 329.63],
     lead: [440.0, 0, 0, 0, 440.0, 0, 0, 0, 493.88, 0, 0, 0, 523.25, 0, 0, 0],
   },
   {
-    bass: 116.54, // Bb2
+    bass: 116.54,
     chord: [233.08, 293.66, 349.23],
     arp: [233.08, 349.23, 466.16, 349.23],
     lead: [466.16, 0, 0, 0, 466.16, 0, 0, 0, 523.25, 0, 0, 0, 587.33, 0, 0, 0],
   },
   {
-    bass: 123.47, // B2
+    bass: 123.47,
     chord: [246.94, 293.66, 349.23],
     arp: [246.94, 349.23, 493.88, 349.23],
     lead: [493.88, 0, 493.88, 0, 523.25, 0, 523.25, 0, 587.33, 0, 587.33, 0, 622.25, 0, 659.25, 0],
   },
   {
-    bass: 82.41, // E2
+    bass: 82.41,
     chord: [164.81, 207.65, 246.94, 293.66],
     arp: [329.63, 415.3, 493.88, 659.25],
     lead: [659.25, 0, 622.25, 0, 659.25, 0, 739.99, 0, 830.61, 0, 880.0, 0, 987.77, 0, 0, 0],
   },
 ];
 
+// FACEOFF Bridge (F -> Dm -> Esus4 -> E7)
+const FACEOFF_BRIDGE_BARS: ChordBar[] = [
+  {
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63],
+    arp: [261.63, 349.23, 440.0, 523.25],
+    lead: [523.25, 0, 440.0, 0, 523.25, 0, 587.33, 0, 523.25, 0, 440.0, 0, 392.0, 0, 0, 0],
+  },
+  {
+    bass: 73.42,
+    chord: [146.83, 174.61, 220.0],
+    arp: [220.0, 293.66, 349.23, 440.0],
+    lead: [440.0, 0, 523.25, 0, 587.33, 0, 659.25, 0, 587.33, 0, 523.25, 0, 440.0, 0, 0, 0],
+  },
+  {
+    bass: 82.41,
+    chord: [164.81, 220.0, 246.94, 329.63],
+    arp: [246.94, 329.63, 440.0, 493.88],
+    lead: [493.88, 0, 493.88, 0, 587.33, 0, 659.25, 0, 659.25, 0, 587.33, 0, 493.88, 0, 0, 0],
+  },
+  {
+    bass: 82.41,
+    chord: [164.81, 207.65, 246.94, 329.63],
+    arp: [329.63, 415.3, 493.88, 622.25],
+    lead: [622.25, 0, 659.25, 0, 739.99, 0, 830.61, 0, 830.61, 0, 739.99, 0, 659.25, 0, 523.25, 0],
+  },
+];
+
 // BATTLE KROCO: Playful upbeat arcade groove (C -> G/B -> Am -> F)
 const BATTLE_KROCO_BARS: ChordBar[] = [
   {
-    bass: 130.81, // C3
+    bass: 130.81,
     chord: [261.63, 329.63, 392.0],
     arp: [261.63, 329.63, 392.0, 523.25],
     lead: [523.25, 0, 659.25, 0, 783.99, 0, 659.25, 587.33, 523.25, 0, 392.0, 0, 440.0, 523.25, 659.25, 0],
   },
   {
-    bass: 123.47, // B2
+    bass: 123.47,
     chord: [246.94, 293.66, 392.0],
     arp: [246.94, 392.0, 493.88, 587.33],
     lead: [587.33, 0, 493.88, 0, 392.0, 0, 493.88, 587.33, 659.25, 0, 587.33, 0, 493.88, 440.0, 392.0, 0],
   },
   {
-    bass: 110.0, // A2
+    bass: 110.0,
     chord: [220.0, 261.63, 329.63],
     arp: [220.0, 261.63, 329.63, 440.0],
     lead: [440.0, 0, 523.25, 0, 659.25, 0, 523.25, 493.88, 440.0, 0, 392.0, 0, 329.63, 392.0, 440.0, 0],
   },
   {
-    bass: 87.31, // F2
+    bass: 87.31,
     chord: [174.61, 220.0, 261.63, 349.23],
     arp: [261.63, 349.23, 440.0, 523.25],
     lead: [523.25, 0, 440.0, 0, 349.23, 0, 440.0, 523.25, 587.33, 0, 659.25, 0, 783.99, 0, 659.25, 0],
   },
 ];
 
+// BATTLE KROCO Bridge (Fmaj7 -> Em7 -> Dm7 -> G7)
+const BATTLE_KROCO_BRIDGE_BARS: ChordBar[] = [
+  {
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63, 329.63],
+    arp: [349.23, 440.0, 523.25, 659.25],
+    lead: [659.25, 0, 587.33, 0, 523.25, 0, 659.25, 0, 698.46, 0, 659.25, 0, 587.33, 523.25, 440.0, 0],
+  },
+  {
+    bass: 82.41,
+    chord: [164.81, 196.0, 246.94, 293.66],
+    arp: [329.63, 392.0, 493.88, 587.33],
+    lead: [587.33, 0, 523.25, 0, 493.88, 0, 587.33, 0, 659.25, 0, 587.33, 0, 493.88, 440.0, 392.0, 0],
+  },
+  {
+    bass: 73.42,
+    chord: [146.83, 174.61, 220.0, 261.63],
+    arp: [293.66, 349.23, 440.0, 523.25],
+    lead: [523.25, 0, 440.0, 0, 392.0, 0, 440.0, 523.25, 587.33, 0, 523.25, 0, 440.0, 392.0, 349.23, 0],
+  },
+  {
+    bass: 98.0,
+    chord: [196.0, 246.94, 293.66, 349.23],
+    arp: [293.66, 349.23, 493.88, 587.33],
+    lead: [587.33, 0, 659.25, 0, 783.99, 0, 659.25, 0, 783.99, 0, 880.0, 0, 783.99, 659.25, 587.33, 0],
+  },
+];
+
 // BATTLE ELITE: Faster driving tactical groove (Dm -> Bb -> C -> A7)
 const BATTLE_ELITE_BARS: ChordBar[] = [
   {
-    bass: 73.42, // D2
+    bass: 73.42,
     chord: [146.83, 174.61, 220.0],
     arp: [293.66, 349.23, 440.0, 587.33],
     lead: [587.33, 0, 523.25, 587.33, 659.25, 0, 587.33, 0, 440.0, 0, 523.25, 0, 440.0, 392.0, 349.23, 0],
   },
   {
-    bass: 58.27, // Bb1
+    bass: 58.27,
     chord: [116.54, 146.83, 174.61],
     arp: [233.08, 293.66, 349.23, 466.16],
     lead: [466.16, 0, 440.0, 466.16, 587.33, 0, 466.16, 0, 349.23, 0, 440.0, 0, 466.16, 523.25, 587.33, 0],
   },
   {
-    bass: 65.41, // C2
+    bass: 65.41,
     chord: [130.81, 164.81, 196.0],
     arp: [261.63, 329.63, 392.0, 523.25],
     lead: [659.25, 0, 587.33, 523.25, 587.33, 0, 523.25, 0, 392.0, 0, 523.25, 0, 659.25, 587.33, 523.25, 0],
   },
   {
-    bass: 55.0, // A1
+    bass: 55.0,
     chord: [110.0, 138.59, 164.81, 196.0],
     arp: [220.0, 277.18, 329.63, 440.0],
     lead: [554.37, 0, 440.0, 554.37, 659.25, 0, 554.37, 0, 440.0, 0, 392.0, 0, 440.0, 554.37, 659.25, 0],
   },
 ];
 
+// BATTLE ELITE Bridge (Gm7 -> F -> Eb -> A7sus4)
+const BATTLE_ELITE_BRIDGE_BARS: ChordBar[] = [
+  {
+    bass: 98.0,
+    chord: [196.0, 233.08, 293.66, 349.23],
+    arp: [293.66, 349.23, 466.16, 587.33],
+    lead: [698.46, 0, 659.25, 0, 587.33, 0, 466.16, 0, 523.25, 0, 587.33, 0, 659.25, 587.33, 523.25, 0],
+  },
+  {
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63],
+    arp: [261.63, 349.23, 440.0, 523.25],
+    lead: [523.25, 0, 587.33, 0, 659.25, 0, 587.33, 0, 523.25, 0, 440.0, 0, 523.25, 587.33, 659.25, 0],
+  },
+  {
+    bass: 77.78,
+    chord: [155.56, 196.0, 233.08],
+    arp: [233.08, 311.13, 392.0, 466.16],
+    lead: [622.25, 0, 587.33, 0, 466.16, 0, 392.0, 0, 466.16, 0, 587.33, 0, 622.25, 0, 587.33, 0],
+  },
+  {
+    bass: 55.0,
+    chord: [110.0, 146.83, 164.81, 220.0],
+    arp: [220.0, 293.66, 329.63, 440.0],
+    lead: [440.0, 0, 554.37, 0, 587.33, 0, 659.25, 0, 783.99, 0, 659.25, 0, 587.33, 554.37, 440.0, 0],
+  },
+];
+
 // BATTLE BOSS: Dramatic Phrygian / Harmonic Minor Boss Theme (Em -> F -> Dm -> B7)
 const BATTLE_BOSS_BARS: ChordBar[] = [
   {
-    bass: 82.41, // E2
-    chord: [164.81, 196.0, 246.94], // Em
+    bass: 82.41,
+    chord: [164.81, 196.0, 246.94],
     arp: [329.63, 392.0, 493.88, 659.25],
     lead: [659.25, 659.25, 0, 587.33, 659.25, 0, 783.99, 0, 659.25, 0, 523.25, 493.88, 440.0, 493.88, 523.25, 0],
   },
   {
-    bass: 87.31, // F2 (Phrygian bII)
-    chord: [174.61, 220.0, 261.63], // F
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63],
     arp: [349.23, 440.0, 523.25, 698.46],
     lead: [698.46, 698.46, 0, 659.25, 698.46, 0, 783.99, 0, 698.46, 0, 659.25, 587.33, 523.25, 493.88, 440.0, 0],
   },
   {
-    bass: 73.42, // D2
-    chord: [146.83, 174.61, 220.0], // Dm
+    bass: 73.42,
+    chord: [146.83, 174.61, 220.0],
     arp: [293.66, 349.23, 440.0, 587.33],
     lead: [587.33, 0, 659.25, 587.33, 523.25, 0, 493.88, 440.0, 523.25, 0, 587.33, 0, 659.25, 587.33, 523.25, 0],
   },
   {
-    bass: 61.74, // B1
-    chord: [123.47, 155.56, 185.0, 220.0], // B7 (D# leading tone)
+    bass: 61.74,
+    chord: [123.47, 155.56, 185.0, 220.0],
     arp: [246.94, 311.13, 369.99, 493.88],
     lead: [622.25, 0, 493.88, 622.25, 739.99, 0, 622.25, 0, 493.88, 0, 622.25, 739.99, 987.77, 0, 880.0, 0],
   },
 ];
 
-// VICTORY / DEFEAT soft ambient loop (should someone ever start them as BGM directly)
+// BATTLE BOSS Bridge (Cm -> Am -> F#dim -> B7)
+const BATTLE_BOSS_BRIDGE_BARS: ChordBar[] = [
+  {
+    bass: 65.41,
+    chord: [130.81, 155.56, 196.0],
+    arp: [261.63, 311.13, 392.0, 523.25],
+    lead: [523.25, 0, 622.25, 0, 783.99, 0, 622.25, 587.33, 523.25, 0, 466.16, 0, 392.0, 466.16, 523.25, 0],
+  },
+  {
+    bass: 110.0,
+    chord: [220.0, 261.63, 329.63],
+    arp: [261.63, 329.63, 440.0, 523.25],
+    lead: [659.25, 0, 587.33, 0, 523.25, 0, 440.0, 0, 523.25, 0, 587.33, 0, 659.25, 0, 587.33, 0],
+  },
+  {
+    bass: 92.5,
+    chord: [185.0, 220.0, 261.63, 311.13],
+    arp: [261.63, 311.13, 369.99, 440.0],
+    lead: [622.25, 0, 523.25, 0, 440.0, 0, 369.99, 0, 440.0, 0, 523.25, 0, 622.25, 739.99, 622.25, 0],
+  },
+  {
+    bass: 61.74,
+    chord: [123.47, 155.56, 185.0, 246.94],
+    arp: [246.94, 311.13, 369.99, 493.88],
+    lead: [739.99, 0, 622.25, 739.99, 880.0, 0, 739.99, 0, 622.25, 0, 739.99, 880.0, 987.77, 880.0, 739.99, 0],
+  },
+];
+
+// VICTORY / DEFEAT soft ambient loops
 const VICTORY_BARS: ChordBar[] = [
   {
     bass: 130.81,
     chord: [261.63, 329.63, 392.0, 493.88],
     arp: [523.25, 659.25, 783.99, 659.25],
-    lead: [523.25, 0, 659.25, 0, 783.99, 0, 1046.5, 0, 783.99, 0, 659.25, 0, 523.25, 0, 0, 0],
+    lead: [523.25, 0, 659.25, 0, 783.99, 0, 987.77, 0, 783.99, 0, 659.25, 0, 523.25, 0, 0, 0],
   },
   {
     bass: 87.31,
@@ -215,8 +387,8 @@ const VICTORY_BARS: ChordBar[] = [
   {
     bass: 130.81,
     chord: [261.63, 329.63, 392.0, 493.88],
-    arp: [523.25, 659.25, 783.99, 1046.5],
-    lead: [1046.5, 0, 0, 0, 783.99, 0, 0, 0, 659.25, 0, 0, 0, 523.25, 0, 0, 0],
+    arp: [523.25, 659.25, 783.99, 987.77],
+    lead: [987.77, 0, 0, 0, 783.99, 0, 0, 0, 659.25, 0, 0, 0, 523.25, 0, 0, 0],
   },
 ];
 
@@ -250,28 +422,56 @@ const DEFEAT_BARS: ChordBar[] = [
 // PRACTICE: Warm Lo-Fi / marimba electric-piano focus groove (Cmaj9 -> Am9 -> Fmaj7 -> G6)
 const PRACTICE_BARS: ChordBar[] = [
   {
-    bass: 130.81, // C3
-    chord: [196.0, 246.94, 293.66, 329.63], // Cmaj9
+    bass: 130.81,
+    chord: [196.0, 246.94, 293.66, 329.63],
     arp: [329.63, 392.0, 493.88, 587.33],
     lead: [587.33, 0, 523.25, 0, 493.88, 0, 392.0, 0, 0, 440.0, 493.88, 0, 523.25, 0, 392.0, 0],
   },
   {
-    bass: 110.0, // A2
-    chord: [164.81, 246.94, 261.63, 329.63], // Am9
+    bass: 110.0,
+    chord: [164.81, 246.94, 261.63, 329.63],
     arp: [293.66, 329.63, 392.0, 493.88],
     lead: [523.25, 0, 493.88, 0, 392.0, 0, 329.63, 0, 0, 392.0, 440.0, 0, 493.88, 0, 329.63, 0],
   },
   {
-    bass: 87.31, // F2
-    chord: [174.61, 220.0, 261.63, 329.63], // Fmaj7
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63, 329.63],
     arp: [261.63, 329.63, 349.23, 440.0],
     lead: [440.0, 0, 392.0, 0, 349.23, 0, 329.63, 0, 293.66, 0, 329.63, 0, 392.0, 0, 440.0, 0],
   },
   {
-    bass: 98.0, // G2
-    chord: [196.0, 246.94, 293.66, 329.63], // G6
+    bass: 98.0,
+    chord: [196.0, 246.94, 293.66, 329.63],
     arp: [293.66, 329.63, 392.0, 493.88],
     lead: [392.0, 0, 440.0, 0, 493.88, 0, 587.33, 0, 493.88, 0, 440.0, 0, 392.0, 0, 329.63, 0],
+  },
+];
+
+// PRACTICE Bridge (Em7 -> Dm9 -> Fmaj7 -> G9sus4)
+const PRACTICE_BRIDGE_BARS: ChordBar[] = [
+  {
+    bass: 82.41,
+    chord: [164.81, 196.0, 246.94, 293.66],
+    arp: [293.66, 329.63, 392.0, 493.88],
+    lead: [493.88, 0, 523.25, 0, 587.33, 0, 493.88, 0, 440.0, 0, 392.0, 0, 329.63, 0, 0, 0],
+  },
+  {
+    bass: 73.42,
+    chord: [146.83, 174.61, 220.0, 261.63],
+    arp: [261.63, 293.66, 349.23, 440.0],
+    lead: [440.0, 0, 493.88, 0, 523.25, 0, 440.0, 0, 392.0, 0, 349.23, 0, 293.66, 0, 0, 0],
+  },
+  {
+    bass: 87.31,
+    chord: [174.61, 220.0, 261.63, 329.63],
+    arp: [261.63, 329.63, 349.23, 440.0],
+    lead: [392.0, 0, 440.0, 0, 523.25, 0, 440.0, 0, 392.0, 0, 349.23, 0, 329.63, 0, 0, 0],
+  },
+  {
+    bass: 98.0,
+    chord: [196.0, 261.63, 293.66, 349.23],
+    arp: [293.66, 349.23, 392.0, 493.88],
+    lead: [440.0, 0, 493.88, 0, 523.25, 0, 587.33, 0, 523.25, 0, 493.88, 0, 440.0, 0, 392.0, 0],
   },
 ];
 
@@ -299,7 +499,58 @@ function getSceneBars(scene: BgmScene): ChordBar[] {
   }
 }
 
+function getSceneBridgeBars(scene: BgmScene): ChordBar[] {
+  switch (scene) {
+    case 'shop':
+      return SHOP_BRIDGE_BARS;
+    case 'practice':
+      return PRACTICE_BRIDGE_BARS;
+    case 'faceoff':
+      return FACEOFF_BRIDGE_BARS;
+    case 'battle_kroco':
+      return BATTLE_KROCO_BRIDGE_BARS;
+    case 'battle_elite':
+      return BATTLE_ELITE_BRIDGE_BARS;
+    case 'battle_boss':
+      return BATTLE_BOSS_BRIDGE_BARS;
+    case 'victory':
+      return VICTORY_BARS;
+    case 'defeat':
+      return DEFEAT_BARS;
+    case 'menu':
+    default:
+      return MENU_BRIDGE_BARS;
+  }
+}
+
+function getSceneCutoff(scene: BgmScene): number {
+  if (scene === 'shop') return 640;
+  if (scene === 'menu') return 880;
+  if (scene === 'practice') return 820;
+  if (scene === 'battle_boss') return 1120;
+  return 1040;
+}
+
 function getSceneBpm(scene: BgmScene, preset: BgmPreset, intensity: number): number {
+  if (preset === 'cyber_breakbeat') {
+    if (scene === 'shop' || scene === 'defeat') return 116;
+    if (scene === 'menu' || scene === 'practice') return 124;
+    if (scene === 'battle_boss') return 140;
+    return 134;
+  }
+  if (preset === 'bossa_workshop') {
+    if (scene === 'battle_boss') return 108;
+    if (scene === 'battle_elite') return 102;
+    if (scene === 'shop') return 92;
+    return 96;
+  }
+  if (preset === 'chiptune_jazz') {
+    if (scene === 'shop') return 106;
+    if (scene === 'menu' || scene === 'practice') return 112;
+    if (scene === 'battle_boss') return 126;
+    return 118;
+  }
+
   const presetOffset =
     preset === 'arcade_16bit' ? 4 : preset === 'synthwave_cyber' ? 2 : -2;
   switch (scene) {
@@ -328,20 +579,25 @@ function getSceneBpm(scene: BgmScene, preset: BgmPreset, intensity: number): num
 
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD_SEC = 0.1;
+const SONG_TOTAL_STEPS = 256; // 16 bars x 16 sixteenth notes
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private bgmMasterGain: GainNode | null = null;
+  private bgmMasterFilter: BiquadFilterNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
   private switchProfile: SwitchSoundProfile = 'tactile_brown';
 
-  // Sample-accurate Web Audio lookahead sequencer (64 steps = 4 bars x 16 sixteenth notes)
+  // Sample-accurate Web Audio lookahead sequencer (256 steps = 16 bars: A - A' - B - Turnaround)
   private bgmScene: BgmScene | null = null;
   private bgmIntensity = 0.25; // 0.0 -> 1.0
+  private comboTier = 0; // 0..4
   private bgmPaused = false;
   private bgmStep = 0;
+  private loopCycle = 0;
+  private activeSceneCutoff = 1040;
   private nextNoteTime = 0;
   private schedulerIntervalId: ReturnType<typeof setInterval> | null = null;
   private bgmPreset: BgmPreset = 'lofi_warnet';
@@ -394,6 +650,7 @@ class SoundEngine {
     }
     if (changed && this.ctx) {
       this.bgmStep = 0;
+      this.loopCycle = 0;
       this.nextNoteTime = this.ctx.currentTime + 0.04;
     }
     if (this.bgmScene && !this.muted && !this.bgmPaused) {
@@ -431,17 +688,30 @@ class SoundEngine {
     const changed = this.bgmScene !== scene;
     this.bgmScene = scene;
     this.bgmIntensity = Math.max(0, Math.min(1, intensity));
+    this.activeSceneCutoff = getSceneCutoff(scene);
 
     if (this.muted || this.bgmPaused || this.bgmPreset === 'asmr_only' || this.bgmVolume <= 0) {
-      if (changed) this.bgmStep = 0;
+      if (changed) {
+        this.bgmStep = 0;
+        this.loopCycle = 0;
+      }
       return;
     }
 
     const ctx = this.ensureContext();
     if (!ctx) return;
 
+    if (this.bgmMasterFilter) {
+      const now = ctx.currentTime;
+      const f = this.bgmMasterFilter.frequency;
+      f.cancelScheduledValues(now);
+      f.setValueAtTime(Math.max(220, Math.min(1150, f.value || this.activeSceneCutoff)), now);
+      f.exponentialRampToValueAtTime(this.activeSceneCutoff, now + 0.18);
+    }
+
     if (changed) {
       this.bgmStep = 0;
+      this.loopCycle = 0;
       this.nextNoteTime = ctx.currentTime + 0.065;
       if (this.bgmMasterGain) {
         const now = ctx.currentTime;
@@ -462,6 +732,42 @@ class SoundEngine {
 
   public setBgmIntensity(intensity: number) {
     this.bgmIntensity = Math.max(0, Math.min(1, intensity));
+  }
+
+  public setComboTier(tier: number) {
+    this.comboTier = Math.max(0, Math.min(4, Math.floor(tier)));
+  }
+
+  public getComboTier(): number {
+    return this.comboTier;
+  }
+
+  public triggerComboBreakDip() {
+    if (!this.ctx || !this.bgmMasterFilter) return;
+    const now = this.ctx.currentTime;
+    const f = this.bgmMasterFilter.frequency;
+    const q = this.bgmMasterFilter.Q;
+    const recoverCutoff = Math.min(1150, Math.max(600, this.activeSceneCutoff));
+    // 380ms low-pass 220Hz tape-stop dip on BGM master filter that ramps back to scene cutoff
+    f.cancelScheduledValues(now);
+    f.setValueAtTime(Math.max(220, f.value), now);
+    f.exponentialRampToValueAtTime(220, now + 0.04);
+    f.setValueAtTime(220, now + 0.14);
+    f.exponentialRampToValueAtTime(recoverCutoff, now + 0.38);
+
+    q.cancelScheduledValues(now);
+    q.setValueAtTime(Math.max(0.7, q.value), now);
+    q.linearRampToValueAtTime(2.8, now + 0.05);
+    q.linearRampToValueAtTime(0.7, now + 0.38);
+
+    if (this.bgmMasterGain && !this.muted && !this.bgmPaused && this.bgmPreset !== 'asmr_only') {
+      const g = this.bgmMasterGain.gain;
+      const targetVol = Math.max(0.0001, this.bgmVolume);
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(Math.max(0.0001, g.value), now);
+      g.linearRampToValueAtTime(Math.max(0.0001, targetVol * 0.48), now + 0.045);
+      g.linearRampToValueAtTime(targetVol, now + 0.38);
+    }
   }
 
   public setBgmPaused(paused: boolean) {
@@ -548,13 +854,19 @@ class SoundEngine {
     while (this.nextNoteTime < ctx.currentTime + SCHEDULE_AHEAD_SEC) {
       this.scheduleBgmStep(scene, this.bgmStep, this.nextNoteTime, sixteenthSec);
 
-      // Gentle swing pocket on Lo-Fi Warnet & Shop Lounge; straight grid on battles/faceoff
+      // Genre-authentic rhythmic feel: gentle swing for Lo-Fi / Jazz / Bossa; straight grid for Breakbeat / Arcade / Synthwave
       const isSwung =
-        preset === 'lofi_warnet' && (scene === 'menu' || scene === 'shop' || scene === 'battle_kroco');
-      const swingFactor = isSwung ? (this.bgmStep % 2 === 0 ? 1.14 : 0.86) : 1.0;
+        (preset === 'lofi_warnet' && (scene === 'menu' || scene === 'shop' || scene === 'battle_kroco')) ||
+        preset === 'chiptune_jazz';
+      const swingFactor = isSwung ? (this.bgmStep % 2 === 0 ? 1.13 : 0.87) : 1.0;
 
       this.nextNoteTime += sixteenthSec * swingFactor;
-      this.bgmStep = (this.bgmStep + 1) % 64;
+      if (this.bgmStep + 1 >= SONG_TOTAL_STEPS) {
+        this.bgmStep = 0;
+        this.loopCycle += 1;
+      } else {
+        this.bgmStep += 1;
+      }
     }
   }
 
@@ -568,44 +880,58 @@ class SoundEngine {
     const ctx = this.ctx;
     const out = this.getBgmOutputNode(ctx);
     const preset = this.bgmPreset;
-    const bars = getSceneBars(scene);
-    const barIdx = Math.floor(step / 16) % bars.length;
+
+    const bar16 = Math.floor(step / 16) % 16;
     const stepInBar = step % 16;
-    const bar = bars[barIdx];
+    const phraseIdx = bar16 % 4;
+    // Song Form: 0-3 = A, 4-7 = A', 8-11 = B (Bridge), 12-15 = Turnaround & Climax
+    const section: 'A' | 'A_PRIME' | 'B' | 'TURN' =
+      bar16 < 4 ? 'A' : bar16 < 8 ? 'A_PRIME' : bar16 < 12 ? 'B' : 'TURN';
+    const altCycle = this.loopCycle % 2 === 1;
+    const isBar7Fill = bar16 === 7 && stepInBar >= 12;
+    const isBar15Fill = bar16 === 15 && stepInBar >= 12;
+
+    const barsA = getSceneBars(scene);
+    const barsB = getSceneBridgeBars(scene);
+    const bar = section === 'B' ? barsB[phraseIdx] : barsA[phraseIdx];
 
     // Keep melodic BGM sculpted cleanly below 1.15 kHz so 1.5–4 kHz mechanical switches always pop
-    const sceneCutoff =
-      scene === 'shop'
-        ? 620
-        : scene === 'menu'
-        ? 860
-        : scene === 'battle_boss'
-        ? 1120
-        : 1040;
+    const sceneCutoff = getSceneCutoff(scene);
+    const sectionLift = section === 'TURN' ? 60 : section === 'A_PRIME' ? 30 : 0;
+    const comboLift = this.comboTier >= 4 ? 90 : this.comboTier >= 2 ? 45 : 0;
+    const dynCutoff = Math.min(1150, sceneCutoff + sectionLift + comboLift);
 
     // Timbre adaptation per preset
     const chordWave: OscillatorType =
-      preset === 'arcade_16bit'
+      preset === 'arcade_16bit' || preset === 'chiptune_jazz'
         ? 'triangle'
         : preset === 'synthwave_cyber'
         ? 'sawtooth'
         : 'sine';
     const bassWave: OscillatorType =
-      preset === 'arcade_16bit'
+      preset === 'arcade_16bit' || preset === 'chiptune_jazz'
         ? 'triangle'
         : preset === 'synthwave_cyber'
         ? 'sawtooth'
         : 'sine';
     const leadWave: OscillatorType =
-      preset === 'arcade_16bit'
+      preset === 'arcade_16bit' || preset === 'chiptune_jazz'
         ? 'square'
         : preset === 'synthwave_cyber'
         ? 'sawtooth'
+        : preset === 'cyber_breakbeat'
+        ? 'triangle'
         : scene === 'battle_boss'
         ? 'triangle'
         : 'sine';
     const detuneAmount =
-      preset === 'synthwave_cyber' ? 8 : preset === 'lofi_warnet' ? 5 : 3;
+      preset === 'synthwave_cyber'
+        ? 8
+        : preset === 'cyber_breakbeat'
+        ? 6
+        : preset === 'lofi_warnet' || preset === 'bossa_workshop'
+        ? 4
+        : 3;
 
     const triggerTone = (
       freq: number,
@@ -613,10 +939,10 @@ class SoundEngine {
       vol: number,
       dur: number,
       detuneCents = 0,
-      cutoff = sceneCutoff
+      cutoff = dynCutoff
     ) => {
       if (freq <= 0) return;
-      const clampedFreq = Math.min(freq, 980);
+      const clampedFreq = Math.min(freq, 990);
       const clampedCutoff = Math.min(1150, cutoff);
       const scaledVol = Math.max(0.0005, vol);
 
@@ -651,6 +977,41 @@ class SoundEngine {
       gain.connect(out);
     };
 
+    // Crisp FM-style lead pluck (2-op sine->carrier) for cyber_breakbeat & high-tier accents
+    const triggerFmLead = (freq: number, vol: number, dur: number, modIndex = 2.2) => {
+      if (freq <= 0) return;
+      const clampedFreq = Math.min(freq, 960);
+      const carrier = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const lp = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      carrier.type = 'sine';
+      carrier.frequency.setValueAtTime(clampedFreq, when);
+      mod.type = 'triangle';
+      mod.frequency.setValueAtTime(clampedFreq * 2, when);
+      modGain.gain.setValueAtTime(clampedFreq * modIndex * 0.45, when);
+      modGain.gain.exponentialRampToValueAtTime(12, when + Math.max(0.05, dur * 0.7));
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(Math.min(1140, dynCutoff), when);
+
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.linearRampToValueAtTime(Math.max(0.0005, vol), when + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0006, when + Math.max(0.05, dur));
+
+      mod.connect(modGain);
+      modGain.connect(carrier.frequency);
+      carrier.connect(lp);
+      lp.connect(gain);
+      gain.connect(out);
+      mod.start(when);
+      carrier.start(when);
+      mod.stop(when + dur + 0.03);
+      carrier.stop(when + dur + 0.03);
+    };
+
     const triggerKick = (punchVol: number, startHz: number, dur = 0.12) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -659,6 +1020,20 @@ class SoundEngine {
       osc.frequency.exponentialRampToValueAtTime(42, when + dur);
       gain.gain.setValueAtTime(Math.max(0.0005, punchVol), when);
       gain.gain.exponentialRampToValueAtTime(0.0007, when + dur);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(when);
+      osc.stop(when + dur + 0.02);
+    };
+
+    const triggerTom = (pitchHz: number, vol: number, dur = 0.1) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(pitchHz, when);
+      osc.frequency.exponentialRampToValueAtTime(pitchHz * 0.56, when + dur);
+      gain.gain.setValueAtTime(Math.max(0.0005, vol), when);
+      gain.gain.exponentialRampToValueAtTime(0.0006, when + dur);
       osc.connect(gain);
       gain.connect(out);
       osc.start(when);
@@ -689,23 +1064,199 @@ class SoundEngine {
       noise.stop(when + dur + 0.02);
     };
 
-    // ── 1. MENU: Warm welcoming Major-7th theme, light arp, no heavy drums ──
+    // Soft filtered crash cymbal on Bar 0 beat 1 of looping cycles
+    if (bar16 === 0 && stepInBar === 0 && this.loopCycle > 0) {
+      triggerNoisePerc(0.018, 'bandpass', 1100, 0.21, 0.75);
+      triggerTone(bar.bass * 2, 'triangle', 0.016, sixteenthSec * 6, 4, 920);
+    }
+
+    // Shared musical fill helpers: Bar 7 -> Section B, Bar 15 -> Turnaround crash
+    if (isBar7Fill) {
+      const fillPitch = [220, 195, 175, 155][stepInBar - 12];
+      triggerTom(fillPitch, 0.022, 0.085);
+      if (stepInBar === 14 || stepInBar === 15) {
+        triggerNoisePerc(0.018, 'bandpass', 1060, 0.055, 1.0);
+      }
+    } else if (isBar15Fill) {
+      const tomPitch = [260, 220, 185, 150][stepInBar - 12];
+      triggerTom(tomPitch, 0.028, 0.095);
+      triggerNoisePerc(stepInBar >= 14 ? 0.026 : 0.019, 'bandpass', 1120, 0.06, 0.9);
+      if (stepInBar === 15) {
+        triggerKick(0.055, 145, 0.09);
+      }
+    }
+
+    // ── GENRE A: Breakbeat Bengkel (cyber_breakbeat — 134 BPM syncopated breakbeat + sub-bass + FM lead) ──
+    if (preset === 'cyber_breakbeat') {
+      // Deep sub-bass following syncopated breakbeat pocket
+      if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10 || (section !== 'A' && stepInBar === 14)) {
+        const oct = section === 'A_PRIME' && stepInBar === 10 ? 2.0 : section === 'TURN' && stepInBar === 14 ? 1.5 : 1.0;
+        triggerTone(bar.bass * oct, 'sine', 0.048, sixteenthSec * 2.2, 0, 320);
+      }
+      if (stepInBar === 0 || stepInBar === 8 || (section === 'B' && stepInBar === 12)) {
+        bar.chord.forEach((hz) => triggerTone(hz, 'triangle', 0.012, sixteenthSec * 3.2, 6, 860));
+      }
+      // FM-style lead melody with loopCycle ornament
+      const leadRaw = bar.lead[stepInBar];
+      const leadHz =
+        leadRaw > 0 && altCycle && stepInBar === 14 ? leadRaw * 1.122 : leadRaw;
+      if (leadHz > 0) {
+        triggerFmLead(leadHz, section === 'TURN' ? 0.021 : 0.018, sixteenthSec * 1.9, section === 'B' ? 1.7 : 2.3);
+        if (section === 'A_PRIME' || section === 'TURN') {
+          triggerTone(leadHz * 1.5, 'sine', 0.008, sixteenthSec * 1.3, 3, 1120);
+        }
+      }
+      // High-sparkle arp density in A' / B / comboTier >= 2
+      if (
+        (section === 'A_PRIME' && stepInBar % 2 === 1) ||
+        (section === 'TURN' && stepInBar % 2 === 0) ||
+        (this.comboTier >= 2 && stepInBar % 2 === 1)
+      ) {
+        const arpHz = bar.arp[(stepInBar + phraseIdx) % bar.arp.length];
+        triggerTone(arpHz, 'triangle', this.comboTier >= 2 ? 0.012 : 0.009, sixteenthSec * 0.9, 4, 1080);
+      }
+      // Authentic syncopated breakbeat kick & snare (Amen-inspired)
+      if (stepInBar === 0 || stepInBar === 10 || (section !== 'A' && stepInBar === 2)) {
+        triggerKick(0.058, 148, 0.11);
+      }
+      if (!isBar7Fill && !isBar15Fill && (stepInBar === 4 || stepInBar === 12 || stepInBar === 7 || (section === 'TURN' && stepInBar === 15))) {
+        const ghost = stepInBar === 7 || stepInBar === 15;
+        triggerNoisePerc(ghost ? 0.012 : 0.024, 'bandpass', ghost ? 980 : 1090, ghost ? 0.04 : 0.075, 1.0);
+        if (!ghost) triggerTone(205, 'triangle', 0.018, 0.05, 0, 740);
+      }
+      if (stepInBar % 2 === 1 || this.comboTier >= 2) {
+        triggerNoisePerc(this.comboTier >= 4 ? 0.012 : 0.008, 'bandpass', 1130, 0.022, 1.5);
+      }
+      return;
+    }
+
+    // ── GENRE B: Bossa Kafe Santai (bossa_workshop — 96 BPM syncopated comping + walking root-fifth bass) ──
+    if (preset === 'bossa_workshop') {
+      // Classic Bossa Nova clave chord comping (0, 3, 6, 10, 12)
+      const isBossaComp =
+        stepInBar === 0 ||
+        stepInBar === 3 ||
+        stepInBar === 6 ||
+        stepInBar === 10 ||
+        (section !== 'A' && stepInBar === 12);
+      if (isBossaComp) {
+        bar.chord.forEach((hz) => {
+          triggerTone(hz, 'sine', 0.014, sixteenthSec * 2.4, 3, Math.min(820, dynCutoff));
+        });
+      }
+      // Walking root-fifth acoustic bassline (beat 1 root, beat 3 fifth, pickup in A'/TURN)
+      if (stepInBar === 0) {
+        triggerTone(bar.bass, 'sine', 0.036, sixteenthSec * 4.5, 0, 380);
+      } else if (stepInBar === 8) {
+        const fifthMult = section === 'B' ? 1.335 : 1.498;
+        triggerTone(bar.bass * fifthMult, 'sine', 0.034, sixteenthSec * 4.0, 0, 400);
+      } else if ((section === 'A_PRIME' || section === 'TURN') && stepInBar === 14) {
+        triggerTone(bar.bass * (altCycle ? 1.122 : 1.25), 'sine', 0.024, sixteenthSec * 2.0, 0, 390);
+      }
+      // Warm nylon-guitar style melody + harmonic 3rd in A'
+      const bossaLead = bar.lead[stepInBar];
+      if (bossaLead > 0) {
+        triggerTone(bossaLead, 'triangle', 0.015, sixteenthSec * 2.6, 2, Math.min(920, dynCutoff));
+        if (section === 'A_PRIME' || section === 'TURN') {
+          triggerTone(bossaLead * 1.25, 'sine', 0.008, sixteenthSec * 1.8, 2, 1020);
+        }
+      }
+      if (this.comboTier >= 2 && stepInBar % 2 === 1) {
+        const arpHz = bar.arp[stepInBar % bar.arp.length];
+        triggerTone(arpHz, 'sine', 0.009, sixteenthSec * 1.1, 2, 1060);
+      }
+      // Soft Bossa rim-click & shaker groove
+      if (stepInBar === 0 || stepInBar === 8) {
+        triggerKick(0.032, 108, 0.12);
+      }
+      if (!isBar7Fill && !isBar15Fill && (stepInBar === 0 || stepInBar === 3 || stepInBar === 6 || stepInBar === 10 || stepInBar === 13)) {
+        triggerNoisePerc(0.009, 'bandpass', 940, 0.024, 2.6);
+      }
+      if (this.comboTier >= 2 && stepInBar % 2 === 0) {
+        triggerNoisePerc(0.006, 'bandpass', 1100, 0.02, 1.8);
+      }
+      return;
+    }
+
+    // ── GENRE C: Jazz Fusion 8-Bit (chiptune_jazz — 118 BPM slap-triangle bass + 7th/9th chiptune riffs) ──
+    if (preset === 'chiptune_jazz') {
+      // Bouncy slap-triangle bassline with chromatic octaves
+      const bassStep =
+        stepInBar === 0 ||
+        stepInBar === 3 ||
+        stepInBar === 6 ||
+        stepInBar === 8 ||
+        stepInBar === 11 ||
+        stepInBar === 14;
+      if (bassStep) {
+        const mult =
+          stepInBar === 6
+            ? 1.498
+            : stepInBar === 11
+            ? section === 'B'
+              ? 1.782
+              : 2.0
+            : stepInBar === 14
+            ? 1.25
+            : 1.0;
+        triggerTone(bar.bass * mult, 'triangle', 0.038, sixteenthSec * 1.35, 0, 620);
+      }
+      // Extended 7th/9th jazz stab chords
+      if (stepInBar === 0 || stepInBar === 6 || (section !== 'A' && stepInBar === 12)) {
+        bar.chord.forEach((hz) => triggerTone(hz, 'triangle', 0.013, sixteenthSec * 2.1, 3, dynCutoff));
+        if (bar.chord[0]) {
+          // Jazzy 9th shimmer note capped below 1kHz
+          triggerTone(Math.min(920, bar.chord[0] * 2.245), 'sine', 0.008, sixteenthSec * 1.8, 2, 1080);
+        }
+      }
+      // Syncopated 8-bit jazz riffing
+      const jazzLead = bar.lead[stepInBar];
+      if (jazzLead > 0) {
+        const riffMult = altCycle && section === 'TURN' && stepInBar === 8 ? 1.122 : 1.0;
+        triggerTone(jazzLead * riffMult, 'square', 0.013, sixteenthSec * 1.5, 2, Math.min(1080, dynCutoff));
+        if (section === 'A_PRIME' || this.comboTier >= 2) {
+          triggerTone(jazzLead * 1.5, 'triangle', 0.008, sixteenthSec * 1.1, 3, 1120);
+        }
+      }
+      if (section !== 'A' && stepInBar % 2 === 1) {
+        const arpHz = bar.arp[(stepInBar + bar16) % bar.arp.length];
+        triggerTone(arpHz, 'triangle', this.comboTier >= 2 ? 0.012 : 0.009, sixteenthSec * 0.9, 3, 1060);
+      }
+      // Tight jazz-fusion drums
+      if (stepInBar === 0 || stepInBar === 8 || stepInBar === 10) {
+        triggerKick(0.048, 134, 0.1);
+      }
+      if (!isBar7Fill && !isBar15Fill && (stepInBar === 4 || stepInBar === 12)) {
+        triggerNoisePerc(0.019, 'bandpass', 1050, 0.058, 1.1);
+        triggerTone(198, 'triangle', 0.014, 0.045, 0, 720);
+      }
+      if (stepInBar % 2 === 0 || this.comboTier >= 2) {
+        triggerNoisePerc(this.comboTier >= 4 ? 0.012 : 0.007, 'bandpass', 1120, 0.022, 1.6);
+      }
+      return;
+    }
+
+    // ── 1. MENU: Warm welcoming Major-7th theme (A-A'-B-Turnaround) ──
     if (scene === 'menu') {
       if (stepInBar === 0) {
         bar.chord.forEach((hz) => {
-          triggerTone(hz, chordWave, 0.017, sixteenthSec * 12, detuneAmount, 820);
+          triggerTone(hz, chordWave, 0.017, sixteenthSec * 12, detuneAmount, 820 + sectionLift);
         });
       }
-      if (stepInBar === 0 || stepInBar === 8) {
-        triggerTone(bar.bass, bassWave, 0.03, sixteenthSec * 4, 0, 420);
+      if (stepInBar === 0 || stepInBar === 8 || (section === 'A_PRIME' && stepInBar === 12)) {
+        const oct = section === 'A_PRIME' && stepInBar === 12 ? 2.0 : 1.0;
+        triggerTone(bar.bass * oct, bassWave, 0.03, sixteenthSec * 4, 0, 420);
       }
-      if (stepInBar % 2 === 0) {
-        const arpHz = bar.arp[(stepInBar / 2) % bar.arp.length];
+      if (stepInBar % 2 === 0 || (section !== 'A' && stepInBar % 4 === 3)) {
+        const arpHz = bar.arp[(stepInBar + phraseIdx) % bar.arp.length];
         triggerTone(arpHz, preset === 'arcade_16bit' ? 'triangle' : 'sine', 0.012, sixteenthSec * 2.2, 3, 880);
       }
       const leadHz = bar.lead[stepInBar];
       if (leadHz > 0) {
         triggerTone(leadHz, leadWave, 0.016, sixteenthSec * 3, detuneAmount, 920);
+        if (section === 'A_PRIME' || (altCycle && section === 'TURN')) {
+          triggerTone(leadHz * 1.25, 'sine', 0.008, sixteenthSec * 2.0, 2, 980);
+        }
       }
       if (stepInBar % 4 === 2) {
         triggerNoisePerc(0.005, 'bandpass', 950, 0.03, 1.2);
@@ -713,25 +1264,26 @@ class SoundEngine {
       return;
     }
 
-    // ── 2. SHOP: Cozy "Workshop Lounge" groove, swung pluck bass, relaxing melody ──
+    // ── 2. SHOP: Cozy "Workshop Lounge" groove (A-A'-B-Turnaround) ──
     if (scene === 'shop') {
       if (stepInBar === 0 || stepInBar === 10) {
         const dur = stepInBar === 0 ? sixteenthSec * 7 : sixteenthSec * 4;
         bar.chord.forEach((hz) => {
-          triggerTone(hz, chordWave, 0.014, dur, 4, 580);
+          triggerTone(hz, chordWave, 0.014, dur, 4, 580 + sectionLift * 0.6);
         });
       }
-      // Swung lounge bass pluck (steps 0, 6, 10, 14)
       if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10 || stepInBar === 14) {
-        const mult = stepInBar === 10 ? 1.5 : stepInBar === 14 ? 1.25 : 1.0;
+        const mult = stepInBar === 10 ? 1.5 : stepInBar === 14 ? (section === 'A_PRIME' ? 2.0 : 1.25) : 1.0;
         triggerTone(bar.bass * mult, 'sine', 0.032, sixteenthSec * 2.4, 0, 380);
       }
       const leadHz = bar.lead[stepInBar];
       if (leadHz > 0) {
-        triggerTone(leadHz, preset === 'arcade_16bit' ? 'triangle' : 'sine', 0.015, sixteenthSec * 3.2, 4, 620);
+        triggerTone(leadHz, preset === 'arcade_16bit' ? 'triangle' : 'sine', 0.015, sixteenthSec * 3.2, 4, 640);
+        if (section === 'B' || altCycle) {
+          triggerTone(leadHz * 1.5, 'sine', 0.006, sixteenthSec * 2.2, 2, 720);
+        }
       }
-      // Soft jazz brush on beat 2 & 4
-      if (stepInBar === 4 || stepInBar === 12) {
+      if (!isBar7Fill && !isBar15Fill && (stepInBar === 4 || stepInBar === 12)) {
         triggerNoisePerc(0.008, 'bandpass', 880, 0.045, 1.4);
       }
       return;
@@ -741,14 +1293,15 @@ class SoundEngine {
     if (scene === 'practice') {
       if (stepInBar === 0 || stepInBar === 8) {
         bar.chord.forEach((hz) => {
-          triggerTone(hz, 'sine', 0.014, sixteenthSec * 6.5, 3, 680);
+          triggerTone(hz, 'sine', 0.014, sixteenthSec * 6.5, 3, 680 + sectionLift * 0.8);
         });
       }
       if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10) {
-        triggerTone(bar.bass, 'triangle', 0.028, sixteenthSec * 2.8, 0, 400);
+        const oct = section === 'A_PRIME' && stepInBar === 10 ? 2.0 : 1.0;
+        triggerTone(bar.bass * oct, 'triangle', 0.028, sixteenthSec * 2.8, 0, 400);
       }
-      if (stepInBar % 4 === 2) {
-        const arpHz = bar.arp[(stepInBar / 4 + barIdx) % bar.arp.length];
+      if (stepInBar % 4 === 2 || (section !== 'A' && stepInBar === 15)) {
+        const arpHz = bar.arp[(stepInBar / 2 + phraseIdx) % bar.arp.length];
         triggerTone(arpHz, 'sine', 0.013, sixteenthSec * 2.2, 2, 760);
       }
       const leadHz = bar.lead[stepInBar];
@@ -764,7 +1317,8 @@ class SoundEngine {
     // ── 3. FACEOFF: Rising 124 BPM tension pulse + snare build-up ──
     if (scene === 'faceoff') {
       if (stepInBar % 2 === 0) {
-        triggerTone(bar.bass, bassWave, 0.038, sixteenthSec * 1.4, 0, 640);
+        const oct = section !== 'A' && stepInBar % 4 === 2 ? 2.0 : 1.0;
+        triggerTone(bar.bass * oct, bassWave, 0.038, sixteenthSec * 1.4, 0, 640);
       }
       if (stepInBar === 0 || stepInBar === 8) {
         bar.chord.forEach((hz) => triggerTone(hz, chordWave, 0.015, sixteenthSec * 4, detuneAmount, 900));
@@ -776,46 +1330,67 @@ class SoundEngine {
       if (stepInBar % 4 === 0) {
         triggerKick(0.052, 130, 0.1);
       }
-      // Escalating snare roll in bars 3 & 4
-      if ((barIdx >= 2 && stepInBar % 2 === 0) || (barIdx === 3 && stepInBar >= 8) || stepInBar === 4 || stepInBar === 12) {
-        const rollVol = barIdx === 3 && stepInBar >= 8 ? 0.022 : 0.014;
+      if (
+        !isBar7Fill &&
+        !isBar15Fill &&
+        ((phraseIdx >= 2 && stepInBar % 2 === 0) ||
+          (section === 'TURN' && stepInBar >= 8) ||
+          stepInBar === 4 ||
+          stepInBar === 12)
+      ) {
+        const rollVol = section === 'TURN' && stepInBar >= 8 ? 0.022 : 0.014;
         triggerNoisePerc(rollVol, 'bandpass', 1050, 0.055, 1.1);
       }
       return;
     }
 
-    // ── 4. BATTLE KROCO: Upbeat playful arcade groove ──
+    // ── 4. BATTLE KROCO: Upbeat arcade groove (A-A'-B-Turnaround) ──
     if (scene === 'battle_kroco') {
       if (stepInBar % 2 === 0) {
-        const oct = stepInBar % 4 === 2 ? 2.0 : 1.0;
+        const oct =
+          stepInBar % 4 === 2 && (section !== 'A' || phraseIdx >= 2) ? 2.0 : 1.0;
         triggerTone(bar.bass * oct, bassWave, 0.036, sixteenthSec * 1.6, 0, 620);
       }
       if (stepInBar === 0 || stepInBar === 6) {
-        bar.chord.forEach((hz) => triggerTone(hz, chordWave, 0.014, sixteenthSec * 3.5, detuneAmount, 880));
+        bar.chord.forEach((hz) => triggerTone(hz, chordWave, 0.014, sixteenthSec * 3.5, detuneAmount, dynCutoff));
       }
-      if (stepInBar % 2 === 1 && this.bgmIntensity > 0.45) {
-        const arpHz = bar.arp[stepInBar % bar.arp.length];
-        triggerTone(arpHz, chordWave, 0.011, sixteenthSec * 1.2, 3, 960);
+      if (
+        (stepInBar % 2 === 1 && (this.bgmIntensity > 0.45 || section !== 'A' || this.comboTier >= 2)) ||
+        (section === 'TURN' && stepInBar % 2 === 0)
+      ) {
+        const arpHz = bar.arp[(stepInBar + phraseIdx) % bar.arp.length];
+        triggerTone(arpHz, chordWave, this.comboTier >= 2 ? 0.014 : 0.011, sixteenthSec * 1.2, 3, Math.min(1120, dynCutoff));
       }
-      const leadHz = bar.lead[stepInBar];
+      const leadRaw = bar.lead[stepInBar];
+      const leadHz = leadRaw > 0 && altCycle && section === 'A_PRIME' && stepInBar === 14 ? leadRaw * 1.122 : leadRaw;
       if (leadHz > 0) {
-        triggerTone(leadHz, leadWave, 0.019, sixteenthSec * 1.9, detuneAmount, 1040);
+        triggerTone(leadHz, leadWave, 0.019, sixteenthSec * 1.9, detuneAmount, Math.min(1120, dynCutoff));
+        if (section === 'A_PRIME' || section === 'TURN' || this.comboTier >= 2) {
+          triggerTone(leadHz * 1.5, 'triangle', 0.009, sixteenthSec * 1.4, 4, 1140);
+        }
+        if (this.comboTier >= 4) {
+          triggerTone(leadHz * 2, 'sine', 0.009, sixteenthSec * 1.2, 6, 1150);
+        }
       }
       if (stepInBar === 0 || stepInBar === 8 || stepInBar === 10) {
         triggerKick(0.05, 132, 0.11);
       }
-      if (stepInBar === 4 || stepInBar === 12) {
+      if (!isBar7Fill && !isBar15Fill && (stepInBar === 4 || stepInBar === 12)) {
         triggerTone(210, 'triangle', 0.018, 0.05, 0, 720);
         triggerNoisePerc(0.018, 'bandpass', 1020, 0.06, 1.0);
+      }
+      if (this.comboTier >= 2 && stepInBar % 2 === 1) {
+        triggerNoisePerc(this.comboTier >= 4 ? 0.012 : 0.008, 'bandpass', 1120, 0.022, 1.5);
       }
       return;
     }
 
-    // ── 5. BATTLE ELITE: Faster driving groove + 16th hi-hats & counter-arps ──
+    // ── 5. BATTLE ELITE: Driving tactical groove (A-A'-B-Turnaround) ──
     if (scene === 'battle_elite') {
       const bassAccent = stepInBar % 4 === 0;
+      const bounceOct = section === 'A_PRIME' || section === 'TURN' ? (stepInBar % 4 === 2 ? 2.0 : 1.0) : 1.0;
       triggerTone(
-        bar.bass * (stepInBar % 4 === 2 ? 2.0 : 1.0),
+        bar.bass * bounceOct,
         bassWave,
         bassAccent ? 0.042 : 0.026,
         sixteenthSec * 0.9,
@@ -823,36 +1398,53 @@ class SoundEngine {
         bassAccent ? 720 : 500
       );
       if (stepInBar === 0 || stepInBar === 8) {
-        bar.chord.forEach((hz) => triggerTone(hz, chordWave, 0.014, sixteenthSec * 4, detuneAmount, 920));
+        bar.chord.forEach((hz) => triggerTone(hz, chordWave, 0.014, sixteenthSec * 4, detuneAmount, dynCutoff));
       }
-      // Constant counter-arpeggio
-      const arpHz = bar.arp[(stepInBar + barIdx) % bar.arp.length];
-      triggerTone(arpHz, preset === 'arcade_16bit' ? 'square' : 'triangle', 0.012, sixteenthSec * 0.9, 4, 980);
+      const arpHz = bar.arp[(stepInBar + bar16) % bar.arp.length];
+      triggerTone(
+        arpHz,
+        preset === 'arcade_16bit' ? 'square' : 'triangle',
+        this.comboTier >= 2 ? 0.015 : 0.011,
+        sixteenthSec * 0.9,
+        4,
+        Math.min(1120, dynCutoff)
+      );
 
-      const leadHz = bar.lead[stepInBar];
+      const leadRaw = bar.lead[stepInBar];
+      const leadHz = leadRaw > 0 && altCycle && stepInBar === 12 ? leadRaw * 1.122 : leadRaw;
       if (leadHz > 0) {
-        triggerTone(leadHz, leadWave, 0.02, sixteenthSec * 1.7, detuneAmount, 1080);
+        triggerTone(leadHz, leadWave, 0.02, sixteenthSec * 1.7, detuneAmount, Math.min(1120, dynCutoff));
+        if (section === 'A_PRIME' || section === 'TURN' || this.comboTier >= 2) {
+          triggerTone(leadHz * 1.5, 'triangle', 0.01, sixteenthSec * 1.35, 5, 1140);
+        }
+        if (this.comboTier >= 4) {
+          triggerTone(leadHz * 2, 'sine', 0.01, sixteenthSec * 1.15, 7, 1150);
+        }
       }
       if (stepInBar % 4 === 0 || stepInBar === 14) {
         triggerKick(0.056, 138, 0.1);
       }
-      if (stepInBar === 4 || stepInBar === 12) {
+      if (!isBar7Fill && !isBar15Fill && (stepInBar === 4 || stepInBar === 12)) {
         triggerTone(195, 'triangle', 0.02, 0.065, 0, 740);
         triggerNoisePerc(0.022, 'bandpass', 1080, 0.075, 0.95);
       }
-      // 16th-note driving hi-hat ticks
-      if (stepInBar % 2 === 1) {
-        triggerNoisePerc(0.01, 'bandpass', 1140, 0.024, 1.6);
+      if (stepInBar % 2 === 1 || (section === 'TURN' && this.comboTier >= 2)) {
+        triggerNoisePerc(this.comboTier >= 4 ? 0.014 : 0.01, 'bandpass', 1140, 0.024, 1.6);
       }
       return;
     }
 
-    // ── 6. BATTLE BOSS: Dramatic Phrygian / Harmonic Minor, double-kick, octave lead ──
+    // ── 6. BATTLE BOSS: Dramatic Phrygian / Harmonic Minor (A-A'-B-Turnaround) ──
     if (scene === 'battle_boss') {
-      // Aggressive 16th driving bass with octave jumps
-      const isDouble = stepInBar === 0 || stepInBar === 2 || stepInBar === 6 || stepInBar === 8 || stepInBar === 10 || stepInBar === 14;
+      const isDouble =
+        stepInBar === 0 ||
+        stepInBar === 2 ||
+        stepInBar === 6 ||
+        stepInBar === 8 ||
+        stepInBar === 10 ||
+        stepInBar === 14;
       triggerTone(
-        bar.bass * (stepInBar % 4 === 3 ? 2.0 : 1.0),
+        bar.bass * (stepInBar % 4 === 3 && section !== 'A' ? 2.0 : 1.0),
         preset === 'lofi_warnet' ? 'sawtooth' : bassWave,
         isDouble ? 0.046 : 0.028,
         sixteenthSec * 0.9,
@@ -864,24 +1456,29 @@ class SoundEngine {
           triggerTone(hz, preset === 'lofi_warnet' ? 'sawtooth' : chordWave, 0.016, sixteenthSec * 3.5, 9, 980)
         );
       }
-      const arpHz = bar.arp[stepInBar % bar.arp.length];
-      triggerTone(arpHz, 'square', 0.013, sixteenthSec * 0.85, 5, 1060);
+      const arpHz = bar.arp[(stepInBar + phraseIdx) % bar.arp.length];
+      triggerTone(arpHz, 'square', this.comboTier >= 2 ? 0.016 : 0.012, sixteenthSec * 0.85, 5, 1080);
 
       const leadHz = bar.lead[stepInBar];
       if (leadHz > 0) {
         triggerTone(leadHz, preset === 'lofi_warnet' ? 'sawtooth' : leadWave, 0.022, sixteenthSec * 1.8, 8, 1120);
         triggerTone(leadHz * 0.5, 'triangle', 0.014, sixteenthSec * 1.8, 0, 880);
+        if (section === 'A_PRIME' || section === 'TURN' || this.comboTier >= 2) {
+          triggerTone(leadHz * 1.5, 'sawtooth', 0.009, sixteenthSec * 1.3, 6, 1140);
+        }
+        if (this.comboTier >= 4) {
+          triggerTone(leadHz * 2, 'triangle', 0.01, sixteenthSec * 1.15, 7, 1150);
+        }
       }
-      // Double-kick pattern
       if (isDouble) {
         triggerKick(0.064, 152, 0.095);
       }
-      if (stepInBar === 4 || stepInBar === 12) {
+      if (!isBar7Fill && !isBar15Fill && (stepInBar === 4 || stepInBar === 12)) {
         triggerTone(215, 'triangle', 0.024, 0.075, 0, 780);
         triggerNoisePerc(0.026, 'bandpass', 1120, 0.085, 0.9);
       }
       if (stepInBar % 2 === 1) {
-        triggerNoisePerc(0.012, 'bandpass', 1140, 0.026, 1.4);
+        triggerNoisePerc(this.comboTier >= 4 ? 0.016 : 0.012, 'bandpass', 1140, 0.026, 1.4);
       }
       return;
     }
@@ -919,8 +1516,14 @@ class SoundEngine {
         this.muted || this.bgmPaused || this.bgmPreset === 'asmr_only' ? 0.0001 : Math.max(0.0001, this.bgmVolume),
         this.ctx.currentTime
       );
-      bgmGain.connect(this.compressor || this.ctx.destination);
+      const bgmFilter = this.ctx.createBiquadFilter();
+      bgmFilter.type = 'lowpass';
+      bgmFilter.frequency.setValueAtTime(18000, this.ctx.currentTime);
+      bgmFilter.Q.setValueAtTime(0.7, this.ctx.currentTime);
+      bgmGain.connect(bgmFilter);
+      bgmFilter.connect(this.compressor || this.ctx.destination);
       this.bgmMasterGain = bgmGain;
+      this.bgmMasterFilter = bgmFilter;
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -1011,11 +1614,13 @@ class SoundEngine {
         : profile === 'typewriter_classic'
         ? 240
         : 190;
-    const ladderHz = PENTATONIC_HZ[streakStep % PENTATONIC_HZ.length];
+    const tierStepOffset = this.comboTier * 1;
+    const tierPitchMult = 1 + this.comboTier * 0.045;
+    const ladderHz = PENTATONIC_HZ[(streakStep + tierStepOffset) % PENTATONIC_HZ.length];
     const blendedHz =
       (profile === 'typewriter_classic'
-        ? baseHz
-        : baseHz * 0.72 + ladderHz * 0.28) * pitchJitter;
+        ? baseHz * (1 + this.comboTier * 0.025)
+        : (baseHz * 0.72 + ladderHz * 0.28) * tierPitchMult) * pitchJitter;
 
     osc.type =
       profile === 'typewriter_classic'
@@ -1033,6 +1638,21 @@ class SoundEngine {
     oscGain.connect(this.getOutputNode(ctx));
     osc.start(now);
     osc.stop(now + 0.062);
+
+    // 3. Subtle rising harmonic chime on high combo tiers (6x+ and 15x+)
+    if (this.comboTier >= 2) {
+      const chime = ctx.createOscillator();
+      const cGain = ctx.createGain();
+      chime.type = this.comboTier >= 4 ? 'triangle' : 'sine';
+      const chimeHz = ladderHz * (this.comboTier >= 4 ? 3.0 : 2.0) * pitchJitter;
+      chime.frequency.setValueAtTime(chimeHz, now);
+      cGain.gain.setValueAtTime((this.comboTier >= 4 ? 0.06 : 0.038) * sfx, now);
+      cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      chime.connect(cGain);
+      cGain.connect(this.getOutputNode(ctx));
+      chime.start(now);
+      chime.stop(now + 0.072);
+    }
   }
 
   public playCarriageDing() {
@@ -1593,7 +2213,7 @@ class SoundEngine {
     });
   }
 
-  public playComboShatter() {
+  public playComboShatter(lostStreak = 3) {
     if (this.sfxVolume <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -1601,19 +2221,132 @@ class SoundEngine {
     const sfx = this.sfxVolume;
     const now = ctx.currentTime;
 
-    [420, 310, 195].forEach((startHz, idx) => {
+    if (lostStreak >= 12) {
+      // 12x+: Heavy power-down pitch drop + sub-bass thud + multi-shard crystal burst
+      const dive = ctx.createOscillator();
+      const diveGain = ctx.createGain();
+      dive.type = 'sawtooth';
+      const diveLp = ctx.createBiquadFilter();
+      diveLp.type = 'lowpass';
+      diveLp.frequency.setValueAtTime(1600, now);
+      diveLp.frequency.exponentialRampToValueAtTime(180, now + 0.42);
+      dive.frequency.setValueAtTime(520, now);
+      dive.frequency.exponentialRampToValueAtTime(38, now + 0.42);
+      diveGain.gain.setValueAtTime(0.22 * sfx, now);
+      diveGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      dive.connect(diveLp);
+      diveLp.connect(diveGain);
+      diveGain.connect(out);
+      dive.start(now);
+      dive.stop(now + 0.47);
+
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(145, now);
+      sub.frequency.exponentialRampToValueAtTime(28, now + 0.36);
+      subGain.gain.setValueAtTime(0.32 * sfx, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      sub.connect(subGain);
+      subGain.connect(out);
+      sub.start(now);
+      sub.stop(now + 0.4);
+
+      [2850, 2240, 1890, 3420, 1520].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t0 = now + i * 0.022;
+        osc.type = i % 2 === 0 ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(360, freq * 0.25), t0 + 0.22);
+        gain.gain.setValueAtTime(0.11 * sfx, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t0);
+        osc.stop(t0 + 0.26);
+      });
+
+      if (this.noiseBuffer) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'highpass';
+        bp.frequency.setValueAtTime(1800, now);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.26 * sfx, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(out);
+        noise.start(now);
+        noise.stop(now + 0.2);
+      }
+      return;
+    }
+
+    if (lostStreak >= 6) {
+      // 6–11x: Multi-layer glass shatter + descending crackle
+      [520, 360, 220].forEach((startHz, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 2 ? 'sawtooth' : 'triangle';
+        const t0 = now + idx * 0.038;
+        osc.frequency.setValueAtTime(startHz, t0);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(52, startHz * 0.28), t0 + 0.22);
+        gain.gain.setValueAtTime(0.16 * sfx, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t0);
+        osc.stop(t0 + 0.25);
+      });
+      [2600, 1980, 3150].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t0 = now + i * 0.025;
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.frequency.exponentialRampToValueAtTime(480, t0 + 0.16);
+        gain.gain.setValueAtTime(0.09 * sfx, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t0);
+        osc.stop(t0 + 0.19);
+      });
+      if (this.noiseBuffer) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2200, now);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.22 * sfx, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(out);
+        noise.start(now);
+        noise.stop(now + 0.15);
+      }
+      return;
+    }
+
+    // 3–5x: Sharp glitch crack
+    [420, 295].forEach((startHz, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = idx === 2 ? 'sawtooth' : 'triangle';
-      const t0 = now + idx * 0.045;
+      osc.type = idx === 1 ? 'square' : 'triangle';
+      const t0 = now + idx * 0.032;
       osc.frequency.setValueAtTime(startHz, t0);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(55, startHz * 0.34), t0 + 0.16);
-      gain.gain.setValueAtTime(0.15 * sfx, t0);
-      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(60, startHz * 0.32), t0 + 0.14);
+      gain.gain.setValueAtTime(0.14 * sfx, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
       osc.connect(gain);
       gain.connect(out);
       osc.start(t0);
-      osc.stop(t0 + 0.19);
+      osc.stop(t0 + 0.17);
     });
 
     if (this.noiseBuffer) {
@@ -1621,7 +2354,7 @@ class SoundEngine {
       noise.buffer = this.noiseBuffer;
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1400, now);
+      bp.frequency.setValueAtTime(1500, now);
       const nGain = ctx.createGain();
       nGain.gain.setValueAtTime(0.18 * sfx, now);
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
