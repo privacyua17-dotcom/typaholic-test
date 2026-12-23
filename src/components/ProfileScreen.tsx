@@ -501,7 +501,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 py-6 sm:px-8 flex flex-col items-center`}
+      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 pt-6 pb-20 sm:px-8 lg:pb-6 flex flex-col items-center`}
     >
       {/* Live Equipped Deskmat Backdrop */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">

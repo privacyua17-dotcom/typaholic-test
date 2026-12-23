@@ -340,8 +340,8 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
         <div className="absolute inset-0 bg-black/25" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[980px] rounded-2xl border-[3px] border-[#181822] bg-[#1E2130]/95 p-3 sm:p-7 keeb-shadow-lg space-y-3 sm:space-y-5">
-        <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b-2 border-[#343B52] pb-2.5 sm:pb-3.5">
+      <div className="relative z-10 w-full max-w-[980px] rounded-2xl border-[3px] border-[#181822] bg-[#1E2130]/95 p-2.5 sm:p-6 lg:p-7 keeb-shadow-lg space-y-2 sm:space-y-4 lg:space-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b-2 border-[#343B52] pb-2 sm:pb-3.5">
           <TypaholicLogoPixel version="RANKED 1V1 // LIVE QUEUE" lang={lang} />
           <div className="flex items-center gap-2 flex-wrap">
             <div
@@ -366,7 +366,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                   : 'Offline · Bot Ready'}
               </span>
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#8CCF8A]/45 bg-[#15281F] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#8CCF8A]">
+            <div className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#8CCF8A]/45 bg-[#15281F] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#8CCF8A]">
               <Shield className="w-3.5 h-3.5" />
               <span>
                 {lang === 'id' ? '0% Efek Skin & Deskmat' : '0% Skin & Deskmat Stats'}
@@ -385,76 +385,91 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
           </div>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-11 gap-2.5 sm:gap-4 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-11 gap-2 sm:gap-3 lg:gap-4 items-stretch">
           {/* LEFT: PLAYER PROFILE CARD */}
           <div
-            className={`relative lg:col-span-5 rounded-2xl border-[3px] border-[#181822] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden ${activeDeskmat.cssClass}`}
+            className={`relative lg:col-span-5 rounded-2xl border-[3px] border-[#181822] p-2.5 sm:p-4 keeb-shadow flex flex-col justify-between gap-1.5 sm:gap-3 overflow-hidden ${activeDeskmat.cssClass}`}
           >
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
               <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="card" />
               <div className="absolute inset-0 bg-[#0E111B]/50" />
             </div>
 
-            <div className="relative z-10 flex items-start justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <AvatarWithFrame
                   avatarId={playerAvatar}
                   customPhotoUrl={profile.customAvatarDataUrl}
                   frameId={playerFrame}
                   bgColor={playerBgColor}
                   rankPoints={effectiveRp}
-                  size={48}
+                  size={40}
                 />
                 <div className="min-w-0">
-                  <div className="font-pixel text-[9px] text-[#57DCE0]">
-                    {lang === 'id' ? 'PROFIL PENANTANG · KAMU' : 'YOUR PROFILE'}
+                  <div className="font-pixel text-[8px] sm:text-[9px] text-[#57DCE0]">
+                    {lang === 'id' ? 'PROFIL · KAMU' : 'YOUR PROFILE'}
                   </div>
-                  <div className="font-display text-xl font-extrabold text-white truncate leading-tight">
+                  <div className="font-display text-base sm:text-xl font-extrabold text-white truncate leading-tight">
                     {playerUsername}
                   </div>
-                  <div className="font-mono-keeb text-[11px] text-[#F5C84C] font-bold truncate">
+                  <div className="font-mono-keeb text-[10px] sm:text-[11px] text-[#F5C84C] font-bold truncate">
                     Lv.{profile.level} · {playerTitle}
                   </div>
                 </div>
               </div>
 
               <span
-                className="inline-flex items-center gap-1.5 rounded-lg border-2 px-2 py-1 font-pixel text-[9px] shrink-0"
+                className="inline-flex items-center gap-1 rounded-lg border-2 px-1.5 sm:px-2 py-0.5 sm:py-1 font-pixel text-[8px] sm:text-[9px] shrink-0"
                 style={{
                   backgroundColor: playerTier.bgColor,
                   color: playerTier.color,
                   borderColor: playerTier.borderColor,
                 }}
               >
-                <RankEmblemArt tierId={playerTier.id} size={16} />
+                <RankEmblemArt tierId={playerTier.id} size={14} />
                 <span>
                   {playerTier.shortLabel} · {effectiveRp} RP
                 </span>
               </span>
             </div>
 
-            <div className="relative z-10 w-full max-w-[210px] sm:max-w-[280px] mx-auto rounded-xl border border-[#181822] bg-[#111520]/85 p-1.5 sm:p-2">
-              <KeyboardVisual
-                shape={playerChar.shape}
-                skin={playerSkin}
-                wpm={profile.bestWpm}
-                compact
-              />
-            </div>
+            <div className="relative z-10 flex lg:flex-col items-center gap-2">
+              <div className="w-full max-w-[140px] lg:max-w-[280px] shrink-0 mx-auto rounded-xl border border-[#181822] bg-[#111520]/85 p-1 sm:p-2">
+                <KeyboardVisual
+                  shape={playerChar.shape}
+                  skin={playerSkin}
+                  wpm={profile.bestWpm}
+                  compact
+                />
+              </div>
 
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#181822] bg-[#141724]/90 px-3 py-2 font-mono-keeb text-[11px] tabular-nums">
-              <span className="text-[#F4EBDD]/90 truncate">
-                <strong className="text-white">{playerChar.name}</strong> · {playerSkin.name}
-              </span>
-              <span className="text-[#57DCE0] font-bold shrink-0">
-                {lang === 'id' ? 'Rekor' : 'Best'} {profile.bestWpm || 0} WPM
-              </span>
+              <div className="flex-1 min-w-0 lg:w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border border-[#181822] bg-[#141724]/90 px-2.5 py-1.5 sm:px-3 sm:py-2 font-mono-keeb text-[10px] sm:text-[11px] tabular-nums">
+                <span className="text-[#F4EBDD]/90 truncate">
+                  <strong className="text-white">{playerChar.name}</strong> · {playerSkin.name}
+                </span>
+                <span className="text-[#57DCE0] font-bold shrink-0">
+                  {lang === 'id' ? 'Rekor' : 'Best'} {profile.bestWpm || 0} WPM
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* CENTER: RADAR / VS BADGE */}
-          <div className="lg:col-span-1 flex flex-col items-center justify-center gap-1.5 sm:gap-2 py-0.5 sm:py-1">
-            <div className="relative h-14 w-14 sm:h-20 sm:w-20 rounded-full border-[3px] border-[#57DCE0]/70 bg-[#0F131E] flex items-center justify-center overflow-hidden shadow-[0_0_24px_rgba(87,220,224,0.22)]">
+          {/* CENTER: SLIM DIVIDER ON MOBILE / RADAR ON DESKTOP */}
+          <div className="lg:col-span-1 flex lg:flex-col items-center justify-center gap-2 py-0 lg:py-1">
+            <div className="flex lg:hidden w-full h-8 items-center justify-center gap-2 px-2">
+              <div className="flex-1 h-px bg-[#57DCE0]/40" />
+              <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#57DCE0]/70 bg-[#0F131E] px-2.5 py-0.5 font-pixel text-[9px] text-[#57DCE0]">
+                {locked ? (
+                  <Swords className="w-3.5 h-3.5 text-[#F5C84C]" />
+                ) : (
+                  <Radar className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '2s' }} />
+                )}
+                <span className="text-white tabular-nums">{locked ? 'LOCKED' : `${timerSec}s`}</span>
+              </div>
+              <div className="flex-1 h-px bg-[#57DCE0]/40" />
+            </div>
+
+            <div className="hidden lg:flex relative h-20 w-20 rounded-full border-[3px] border-[#57DCE0]/70 bg-[#0F131E] items-center justify-center overflow-hidden shadow-[0_0_24px_rgba(87,220,224,0.22)]">
               <div className="absolute inset-3 rounded-full border border-[#57DCE0]/30" />
               <div className="absolute inset-x-0 top-1/2 h-px bg-[#57DCE0]/25" />
               <div className="absolute inset-y-0 left-1/2 w-px bg-[#57DCE0]/25" />
@@ -478,7 +493,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                 )}
               </div>
             </div>
-            <span className="font-mono-keeb text-[11px] font-extrabold text-white tabular-nums">
+            <span className="hidden lg:inline font-mono-keeb text-[11px] font-extrabold text-white tabular-nums">
               {timerSec}s
             </span>
           </div>
@@ -554,7 +569,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               </div>
             ) : (
               <div
-                className={`relative flex-1 rounded-2xl border-[3px] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden animate-slide-up-fade ${oppDeskmat.cssClass} ${
+                className={`relative flex-1 rounded-2xl border-[3px] p-2.5 sm:p-4 keeb-shadow flex flex-col justify-between gap-1.5 sm:gap-3 overflow-hidden animate-slide-up-fade ${oppDeskmat.cssClass} ${
                   isLiveMatch ? 'border-[#57DCE0]' : 'border-[#F5C84C]'
                 }`}
               >
@@ -563,19 +578,19 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                   <div className="absolute inset-0 bg-[#0F1B17]/55" />
                 </div>
 
-                <div className="relative z-10 flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <AvatarWithFrame
                       avatarId={liveOpponentMeta?.avatarId || 'penguin_king'}
                       customPhotoUrl={liveOpponentMeta?.customAvatarDataUrl}
                       frameId={liveOpponentMeta?.avatarFrameId}
                       bgColor={liveOpponentMeta?.avatarBgColor}
                       rankPoints={lockedOpponent.rp}
-                      size={48}
+                      size={40}
                     />
                     <div className="min-w-0">
                       <div
-                        className={`inline-flex items-center gap-1 font-pixel text-[9px] ${
+                        className={`inline-flex items-center gap-1 font-pixel text-[8px] sm:text-[9px] ${
                           isLiveMatch ? 'text-[#57DCE0]' : 'text-[#F5C84C]'
                         }`}
                       >
@@ -586,10 +601,10 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                             : 'BOT KALIBRASI'}
                         </span>
                       </div>
-                      <div className="font-display text-xl font-extrabold text-white truncate leading-tight">
+                      <div className="font-display text-base sm:text-xl font-extrabold text-white truncate leading-tight">
                         {lockedOpponent.name}
                       </div>
-                      <div className="font-mono-keeb text-[11px] text-[#F4EBDD]/85 truncate">
+                      <div className="font-mono-keeb text-[10px] sm:text-[11px] text-[#F4EBDD]/85 truncate">
                         {isLiveMatch && liveOpponentMeta
                           ? `Lv.${liveOpponentMeta.level} · ${getTitleLabelById(liveOpponentMeta.title, lang)}`
                           : `${oppChar.name} · ${oppSkin.name}`}
@@ -597,39 +612,41 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                     </div>
                   </div>
                   <span
-                    className="inline-flex items-center gap-1 rounded-lg border-2 px-2 py-1 font-pixel text-[9px] shrink-0"
+                    className="inline-flex items-center gap-1 rounded-lg border-2 px-1.5 sm:px-2 py-0.5 sm:py-1 font-pixel text-[8px] sm:text-[9px] shrink-0"
                     style={{
                       backgroundColor: oppTier.bgColor,
                       color: oppTier.color,
                       borderColor: oppTier.borderColor,
                     }}
                   >
-                    <RankEmblemArt tierId={oppTier.id} size={16} />
+                    <RankEmblemArt tierId={oppTier.id} size={14} />
                     <span>
                       {oppTier.shortLabel} · {lockedOpponent.rp} RP
                     </span>
                   </span>
                 </div>
 
-                <div className="relative z-10 w-full max-w-[210px] sm:max-w-[280px] mx-auto rounded-xl border border-[#181822] bg-[#12161E]/85 p-1.5 sm:p-2">
-                  <KeyboardVisual
-                    shape={oppChar.shape}
-                    skin={oppSkin}
-                    isRival
-                    wpm={lockedOpponent.targetWpm}
-                    compact
-                  />
-                </div>
+                <div className="relative z-10 flex lg:flex-col items-center gap-2">
+                  <div className="w-full max-w-[140px] lg:max-w-[280px] shrink-0 mx-auto rounded-xl border border-[#181822] bg-[#12161E]/85 p-1 sm:p-2">
+                    <KeyboardVisual
+                      shape={oppChar.shape}
+                      skin={oppSkin}
+                      isRival
+                      wpm={lockedOpponent.targetWpm}
+                      compact
+                    />
+                  </div>
 
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#181822] bg-[#141724]/90 px-3 py-2 font-mono-keeb text-[11px] tabular-nums">
-                  <span style={{ color: oppDeskmat.accentColor }} className="font-bold truncate">
-                    Deskmat: {oppDeskmat.name[lang]}
-                  </span>
-                  <span className="text-[#FF9159] font-bold shrink-0">
-                    {isLiveMatch
-                      ? `${oppChar.name} · ${oppSkin.name}`
-                      : `Target ${lockedOpponent.targetWpm} WPM`}
-                  </span>
+                  <div className="flex-1 min-w-0 lg:w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border border-[#181822] bg-[#141724]/90 px-2.5 py-1.5 sm:px-3 sm:py-2 font-mono-keeb text-[10px] sm:text-[11px] tabular-nums">
+                    <span style={{ color: oppDeskmat.accentColor }} className="font-bold truncate">
+                      {oppDeskmat.name[lang]}
+                    </span>
+                    <span className="text-[#FF9159] font-bold shrink-0">
+                      {isLiveMatch
+                        ? `${oppChar.name} · ${oppSkin.name}`
+                        : `Target ${lockedOpponent.targetWpm} WPM`}
+                    </span>
+                  </div>
                 </div>
               </div>
             )}

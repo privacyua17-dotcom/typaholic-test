@@ -497,9 +497,9 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
     <div
       className={`min-h-screen w-full ${playerDeskmat.cssClass} px-2.5 py-3 sm:px-4 sm:py-6 flex items-center justify-center`}
     >
-      <div className="w-full max-w-[1140px] rounded-2xl border-[3px] border-[#181822] bg-[#1D1D28]/95 p-3 sm:p-6 keeb-shadow-lg space-y-3 sm:space-y-4">
+      <div className="w-full max-w-[1140px] rounded-2xl border-[3px] border-[#181822] bg-[#1D1D28]/95 p-2.5 sm:p-5 lg:p-6 keeb-shadow-lg space-y-2 sm:space-y-4">
         {/* Top Stage Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b-2 border-[#323246] pb-2.5 sm:pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b-2 border-[#323246] pb-2 sm:pb-3">
           <TypaholicLogoPixel version="v0.7.0 // KEYCAP SIEGE" lang={lang} />
           <div className="text-right space-y-1">
             <div className="inline-block rounded-md border-2 border-[#181822] bg-[#F5C84C] px-2.5 sm:px-3 py-0.5 sm:py-1 font-pixel text-[10px] sm:text-xs text-[#181822]">
@@ -543,7 +543,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
                 {/* Player 1 Individual Card */}
                 <div
                   className={`relative rounded-xl border-2 border-[#181822] p-3 flex flex-col gap-2 overflow-hidden ${playerDeskmat.cssClass}`}
@@ -711,12 +711,20 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
               </div>
             </div>
 
-            {/* Center VS Emblem */}
-            <div className="lg:col-span-1 flex flex-col items-center justify-center py-1 gap-1.5">
-              <div className="h-12 w-12 rounded-xl border-[3px] border-[#181822] bg-[#F5C84C] flex items-center justify-center keeb-shadow-sm">
+            {/* Center VS Emblem (slim divider bar on mobile) */}
+            <div className="lg:col-span-1 flex lg:flex-col items-center justify-center py-0 lg:py-1 gap-1.5">
+              <div className="flex lg:hidden w-full h-8 items-center justify-center gap-2 px-2">
+                <div className="flex-1 h-px bg-[#F5C84C]/50" />
+                <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#181822] bg-[#F5C84C] px-3 py-0.5 font-pixel text-[10px] text-[#181822]">
+                  <Swords className="w-3.5 h-3.5" />
+                  2V2
+                </span>
+                <div className="flex-1 h-px bg-[#F5C84C]/50" />
+              </div>
+              <div className="hidden lg:flex h-12 w-12 rounded-xl border-[3px] border-[#181822] bg-[#F5C84C] items-center justify-center keeb-shadow-sm">
                 <Swords className="w-6 h-6 text-[#181822]" />
               </div>
-              <span className="font-pixel text-xs text-[#F5C84C]">2V2</span>
+              <span className="hidden lg:inline font-pixel text-xs text-[#F5C84C]">2V2</span>
             </div>
 
             {/* TIM CORAL (Rival 1 + Rival 2) */}
@@ -748,7 +756,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
                 {/* Rival 1 Individual Card */}
                 <div
                   className={`relative rounded-xl border-2 border-[#181822] p-3 flex flex-col gap-2 overflow-hidden ${rivalDeskmat.cssClass}`}
@@ -918,10 +926,10 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-11 gap-2.5 sm:gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-11 gap-2 sm:gap-3 lg:gap-4 items-stretch">
             {/* Player 1 Card (Uses Player's Equipped Deskmat) */}
             <div
-              className={`relative lg:col-span-5 animate-faceoff-left rounded-2xl border-[3px] border-[#181822] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 ${playerDeskmat.cssClass}`}
+              className={`relative lg:col-span-5 animate-faceoff-left rounded-2xl border-[3px] border-[#181822] p-2.5 sm:p-4 keeb-shadow flex flex-col justify-between gap-1.5 sm:gap-3 ${playerDeskmat.cssClass}`}
               style={{ boxShadow: `4px 4px 0 #181822, inset 0 0 0 2px ${playerDeskmat.stitchColor}` }}
             >
               <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
@@ -995,52 +1003,54 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
               {renderStatStrip(profile.bestWpm || 0, profile.totalWins || 0, discoveredCount)}
 
-              <div className="relative z-10 w-full max-w-[210px] sm:max-w-[350px] mx-auto">
-                <KeyboardVisual
-                  shape={playerChar.shape}
-                  skin={skin}
-                  blocks={{
-                    left: p1Side,
-                    leftMax: p1Side,
-                    main: p1MainAdjusted,
-                    mainMax: p1MainAdjusted,
-                    right: p1Side,
-                    rightMax: p1Side,
-                  }}
-                  wpm={profile.bestWpm}
-                  compact
-                />
-              </div>
-
-              {/* Loadout & Passive + Deskmat Material Effect */}
-              <div className="relative z-10 rounded-xl border border-[#181822] bg-[#121622]/90 px-3 py-2 font-mono-keeb text-[11px] space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-white truncate">
-                    {playerChar.name} · <span className="text-[#57DCE0]">{skin.name}</span>
-                  </span>
-                  <span className="text-[#F5C84C] font-bold shrink-0">
-                    {playerChar.traitTitle[lang]}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 text-[10px]">
-                  <span
-                    className="rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
-                    style={{
-                      backgroundColor: getDeskmatMaterialBadgeStyle(playerDeskmat.material).bg,
-                      color: getDeskmatMaterialBadgeStyle(playerDeskmat.material).text,
-                      borderColor: getDeskmatMaterialBadgeStyle(playerDeskmat.material).border,
+              <div className="relative z-10 flex lg:flex-col items-center gap-2">
+                <div className="w-full max-w-[140px] lg:max-w-[350px] shrink-0 mx-auto">
+                  <KeyboardVisual
+                    shape={playerChar.shape}
+                    skin={skin}
+                    blocks={{
+                      left: p1Side,
+                      leftMax: p1Side,
+                      main: p1MainAdjusted,
+                      mainMax: p1MainAdjusted,
+                      right: p1Side,
+                      rightMax: p1Side,
                     }}
-                  >
-                    {playerDeskmat.materialLabel[lang]}
-                  </span>
-                  <span className="text-[#F4EBDD]/80 truncate">
-                    {playerDeskmat.materialEffect[lang]}
-                  </span>
+                    wpm={profile.bestWpm}
+                    compact
+                  />
+                </div>
+
+                {/* Loadout & Passive + Deskmat Material Effect */}
+                <div className="flex-1 min-w-0 lg:w-full rounded-xl border border-[#181822] bg-[#121622]/90 px-2.5 py-1.5 sm:px-3 sm:py-2 font-mono-keeb text-[10px] sm:text-[11px] space-y-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-bold text-white truncate">
+                      {playerChar.name} · <span className="text-[#57DCE0]">{skin.name}</span>
+                    </span>
+                    <span className="hidden sm:inline text-[#F5C84C] font-bold shrink-0">
+                      {playerChar.traitTitle[lang]}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1.5 text-[9px] sm:text-[10px]">
+                    <span
+                      className="rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                      style={{
+                        backgroundColor: getDeskmatMaterialBadgeStyle(playerDeskmat.material).bg,
+                        color: getDeskmatMaterialBadgeStyle(playerDeskmat.material).text,
+                        borderColor: getDeskmatMaterialBadgeStyle(playerDeskmat.material).border,
+                      }}
+                    >
+                      {playerDeskmat.materialLabel[lang]}
+                    </span>
+                    <span className="text-[#F4EBDD]/80 truncate">
+                      {playerDeskmat.materialEffect[lang]}
+                    </span>
+                  </div>
                 </div>
               </div>
 
               {/* Player Skill Squad */}
-              <div className="relative z-10 rounded-xl border-2 border-[#181822] bg-[#181822]/90 p-2.5 flex items-center justify-between gap-2">
+              <div className="hidden sm:flex relative z-10 rounded-xl border-2 border-[#181822] bg-[#181822]/90 p-2.5 items-center justify-between gap-2">
                 <span className="font-pixel text-[10px] text-[#F5C84C] shrink-0">
                   {lang === 'id' ? 'MOD BENGKEL:' : 'SKILL SQUAD:'}
                 </span>
@@ -1060,17 +1070,25 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
               </div>
             </div>
 
-            {/* Center VS Emblem */}
-            <div className="lg:col-span-1 flex flex-col items-center justify-center py-1 gap-1.5">
-              <div className="h-12 w-12 rounded-xl border-[3px] border-[#181822] bg-[#F5C84C] flex items-center justify-center keeb-shadow-sm">
+            {/* Center VS Emblem (slim divider bar on mobile) */}
+            <div className="lg:col-span-1 flex lg:flex-col items-center justify-center py-0 lg:py-1 gap-1.5">
+              <div className="flex lg:hidden w-full h-8 items-center justify-center gap-2 px-2">
+                <div className="flex-1 h-px bg-[#F5C84C]/50" />
+                <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#181822] bg-[#F5C84C] px-3 py-0.5 font-pixel text-[10px] text-[#181822]">
+                  <Swords className="w-3.5 h-3.5" />
+                  VS
+                </span>
+                <div className="flex-1 h-px bg-[#F5C84C]/50" />
+              </div>
+              <div className="hidden lg:flex h-12 w-12 rounded-xl border-[3px] border-[#181822] bg-[#F5C84C] items-center justify-center keeb-shadow-sm">
                 <Swords className="w-6 h-6 text-[#181822]" />
               </div>
-              <span className="font-pixel text-xs text-[#F5C84C]">VS</span>
+              <span className="hidden lg:inline font-pixel text-xs text-[#F5C84C]">VS</span>
             </div>
 
             {/* Player 2 / Rival Card (Uses Rival's Deskmat) */}
             <div
-              className={`relative lg:col-span-5 animate-faceoff-right rounded-2xl border-[3px] border-[#181822] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 ${rivalDeskmat.cssClass}`}
+              className={`relative lg:col-span-5 animate-faceoff-right rounded-2xl border-[3px] border-[#181822] p-2.5 sm:p-4 keeb-shadow flex flex-col justify-between gap-1.5 sm:gap-3 ${rivalDeskmat.cssClass}`}
               style={{ boxShadow: `4px 4px 0 #181822, inset 0 0 0 2px ${rivalDeskmat.stitchColor}` }}
             >
               <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
@@ -1162,53 +1180,55 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
               {renderStatStrip(rival1Wpm, rival1Wins, rival1Codex)}
 
-              <div className="relative z-10 w-full max-w-[210px] sm:max-w-[350px] mx-auto">
-                <KeyboardVisual
-                  shape={rivalChar.shape}
-                  skin={rivalSkin}
-                  isRival
-                  blocks={{
-                    left: p2Side,
-                    leftMax: p2Side,
-                    main: p2Main,
-                    mainMax: p2Main,
-                    right: p2Side,
-                    rightMax: p2Side,
-                  }}
-                  wpm={isLan ? 0 : rivalAi.baseWpm}
-                  compact
-                />
-              </div>
-
-              {/* Loadout & Passive + Deskmat Material Effect */}
-              <div className="relative z-10 rounded-xl border border-[#181822] bg-[#121622]/90 px-3 py-2 font-mono-keeb text-[11px] space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-white truncate">
-                    {rivalChar.name} · <span className="text-[#FF91B5]">{rivalSkin.name}</span>
-                  </span>
-                  <span className="text-[#F5C84C] font-bold shrink-0">
-                    {rivalChar.traitTitle[lang]}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 text-[10px]">
-                  <span
-                    className="rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
-                    style={{
-                      backgroundColor: getDeskmatMaterialBadgeStyle(rivalDeskmat.material).bg,
-                      color: getDeskmatMaterialBadgeStyle(rivalDeskmat.material).text,
-                      borderColor: getDeskmatMaterialBadgeStyle(rivalDeskmat.material).border,
+              <div className="relative z-10 flex lg:flex-col items-center gap-2">
+                <div className="w-full max-w-[140px] lg:max-w-[350px] shrink-0 mx-auto">
+                  <KeyboardVisual
+                    shape={rivalChar.shape}
+                    skin={rivalSkin}
+                    isRival
+                    blocks={{
+                      left: p2Side,
+                      leftMax: p2Side,
+                      main: p2Main,
+                      mainMax: p2Main,
+                      right: p2Side,
+                      rightMax: p2Side,
                     }}
-                  >
-                    {rivalDeskmat.materialLabel[lang]}
-                  </span>
-                  <span className="text-[#F4EBDD]/80 truncate">
-                    {rivalDeskmat.materialEffect[lang]}
-                  </span>
+                    wpm={isLan ? 0 : rivalAi.baseWpm}
+                    compact
+                  />
+                </div>
+
+                {/* Loadout & Passive + Deskmat Material Effect */}
+                <div className="flex-1 min-w-0 lg:w-full rounded-xl border border-[#181822] bg-[#121622]/90 px-2.5 py-1.5 sm:px-3 sm:py-2 font-mono-keeb text-[10px] sm:text-[11px] space-y-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-bold text-white truncate">
+                      {rivalChar.name} · <span className="text-[#FF91B5]">{rivalSkin.name}</span>
+                    </span>
+                    <span className="hidden sm:inline text-[#F5C84C] font-bold shrink-0">
+                      {rivalChar.traitTitle[lang]}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1.5 text-[9px] sm:text-[10px]">
+                    <span
+                      className="rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                      style={{
+                        backgroundColor: getDeskmatMaterialBadgeStyle(rivalDeskmat.material).bg,
+                        color: getDeskmatMaterialBadgeStyle(rivalDeskmat.material).text,
+                        borderColor: getDeskmatMaterialBadgeStyle(rivalDeskmat.material).border,
+                      }}
+                    >
+                      {rivalDeskmat.materialLabel[lang]}
+                    </span>
+                    <span className="text-[#F4EBDD]/80 truncate">
+                      {rivalDeskmat.materialEffect[lang]}
+                    </span>
+                  </div>
                 </div>
               </div>
 
               {/* Rival Skill Squad */}
-              <div className="relative z-10 rounded-xl border-2 border-[#181822] bg-[#181822]/90 p-2.5 flex items-center justify-between gap-2">
+              <div className="hidden sm:flex relative z-10 rounded-xl border-2 border-[#181822] bg-[#181822]/90 p-2.5 items-center justify-between gap-2">
                 <span className="font-pixel text-[10px] text-[#FF5559] shrink-0">
                   {lang === 'id' ? 'MOD LAWAN:' : 'RIVAL MODS:'}
                 </span>

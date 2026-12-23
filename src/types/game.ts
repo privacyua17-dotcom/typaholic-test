@@ -313,6 +313,7 @@ export interface PlayerProfile {
   totalWins: number;
   lang?: Language;
   layoutMode?: LayoutMode;
+  mobileKeyboardMode?: 'web_pad' | 'device_keyboard';
   bgmPreset: BgmPreset;
   bgmVolume: number; // 0..100
   sfxVolume: number; // 0..100

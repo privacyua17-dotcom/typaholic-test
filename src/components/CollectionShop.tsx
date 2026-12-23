@@ -306,7 +306,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 py-6 sm:px-8 overflow-x-hidden`}
+      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 pt-6 pb-20 sm:px-8 lg:pb-6 overflow-x-hidden`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />

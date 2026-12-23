@@ -289,7 +289,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
   return (
     <div
-      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 py-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center overflow-x-hidden`}
+      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-3 pt-3 pb-20 sm:px-6 lg:px-8 lg:py-4 flex flex-col items-center justify-start lg:justify-center overflow-x-hidden overflow-y-auto`}
     >
       <input {...mobileSoundTest.inputProps} />
       {/* Live Equipped Deskmat Edge Art Backdrop + Soft Readability Veil */}
@@ -299,8 +299,80 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       </div>
 
       <div className="relative z-10 w-full max-w-[1180px] space-y-3.5">
-        {/* Top Strip: Clickable Profile Pill + Koin Bengkel + Best Endless */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#3A3A4E]/80 pb-2.5">
+        {/* Mobile Compact Top Strip (< lg) */}
+        <header className="flex lg:hidden items-center justify-between gap-2 border-b-2 border-[#3A3A4E]/80 pb-2">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="flex items-center gap-2 rounded-xl border-2 border-[#181822] bg-[#20202C]/95 px-2.5 py-1.5 keeb-shadow-sm cursor-pointer min-w-0 flex-1"
+          >
+            <AvatarWithFrame
+              avatarId={avatarVariant}
+              customPhotoUrl={profile.customAvatarDataUrl}
+              frameId={profile.avatarFrameId}
+              bgColor={profile.avatarBgColor}
+              rankPoints={rankPoints}
+              size={32}
+            />
+            <div className="text-left min-w-0">
+              <div className="font-display text-xs font-extrabold text-white truncate leading-tight">
+                {username}
+              </div>
+              <div className="flex items-center gap-1.5 font-mono-keeb text-[9px] tabular-nums leading-tight">
+                <span className="font-pixel text-[#57DCE0]">Lv.{profile.level}</span>
+                <span className="font-extrabold text-[#F5C84C]">🪙 {profile.keebCoins}</span>
+                <span
+                  className={`inline-flex items-center gap-1 font-bold ${
+                    serverStats.connected ? 'text-[#8CCF8A]' : 'text-[#F4EBDD]/55'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-1.5 w-1.5 rounded-full ${
+                      serverStats.connected ? 'bg-[#8CCF8A] animate-pulse' : 'bg-[#64748B]'
+                    }`}
+                  />
+                  {serverStats.connected
+                    ? `${Math.max(1, serverStats.onlineCount)} Online`
+                    : lang === 'id'
+                    ? 'Lokal'
+                    : 'Local'}
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playKeystroke(2);
+                onOpenCompendium();
+              }}
+              aria-label={lang === 'id' ? 'Buku Montir' : 'Compendium'}
+              title={lang === 'id' ? 'Buku Montir & FAQ' : 'Compendium & FAQ'}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#181822] bg-[#2A2C3E] text-[#F5C84C] keeb-shadow-sm cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playKeystroke(5);
+                onOpenSettings();
+              }}
+              aria-label={lang === 'id' ? 'Pengaturan' : 'Settings'}
+              title={lang === 'id' ? 'Pengaturan' : 'Settings'}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#181822] bg-[#20202C] text-[#F4EBDD] keeb-shadow-sm cursor-pointer"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        {/* Desktop Top Strip (>= lg) */}
+        <header className="hidden lg:flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#3A3A4E]/80 pb-2.5">
           <button
             type="button"
             onClick={onOpenProfile}
@@ -402,8 +474,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
         </header>
 
-        {/* Asymmetric Bento Row 1: Primary Play Anchors (5 / 4 / 3 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        {/* Asymmetric Bento Row 1: Primary Play Anchors (5 / 4 / 3 cols; 1 + 2-col on mobile) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:gap-3.5 items-stretch">
           {/* [1] RANKED 1v1 (5 cols — Featured Anchor with Emblem + RP Progress Bar) */}
           <button
             type="button"
@@ -412,7 +484,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               soundEngine.playKeystroke(1);
               onOpenRanked();
             }}
-            className="lg:col-span-5 rounded-2xl border-[3px] px-4 py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2.5"
+            className="lg:col-span-5 rounded-2xl border-[3px] px-3.5 py-3 lg:px-4 lg:py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2 lg:gap-2.5"
             style={{
               backgroundColor: rankTier.bgColor,
               borderColor: rankTier.borderColor,
@@ -420,8 +492,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="h-14 w-14 rounded-xl border-2 border-[#181822] bg-[#141622]/90 flex items-center justify-center shrink-0">
-                  <RankEmblemArt tierId={rankTier.id} size={46} />
+                <div className="h-12 w-12 lg:h-14 lg:w-14 rounded-xl border-2 border-[#181822] bg-[#141622]/90 flex items-center justify-center shrink-0">
+                  <RankEmblemArt tierId={rankTier.id} size={42} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -472,69 +544,73 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </div>
           </button>
 
-          {/* [2] PETUALANGAN & LATIHAN (4 cols — Solo & Practice Setup) */}
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playKeystroke(2);
-              onOpenSoloSetup();
-            }}
-            className="lg:col-span-4 rounded-2xl border-[3px] border-[#181822] bg-[#F5C84C] text-[#181822] px-4 py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2.5"
-          >
-            <div className="flex items-start justify-end md:justify-between gap-2">
-              <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#F5C84C] shrink-0">
-                2
-              </span>
-              <Play className="w-5 h-5 shrink-0 mt-0.5" />
-            </div>
-            <div>
-              <div className="font-pixel text-xs sm:text-[13px] leading-snug">
-                {lang === 'id' ? 'PETUALANGAN & LATIHAN' : 'ADVENTURE & PRACTICE'}
+          <div className="grid grid-cols-2 gap-2.5 lg:contents">
+            {/* [2] PETUALANGAN & LATIHAN (4 cols — Solo & Practice Setup) */}
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playKeystroke(2);
+                onOpenSoloSetup();
+              }}
+              className="lg:col-span-4 rounded-2xl border-[3px] border-[#181822] bg-[#F5C84C] text-[#181822] px-3 py-3 lg:px-4 lg:py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2 lg:gap-2.5"
+            >
+              <div className="flex items-start justify-end md:justify-between gap-2">
+                <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#F5C84C] shrink-0">
+                  2
+                </span>
+                <Play className="w-5 h-5 shrink-0 mt-0.5" />
               </div>
-              <div className="text-[11px] font-bold opacity-85 mt-1 leading-snug">
-                {lang === 'id'
-                  ? 'Endless Bengkel · Duel Bot 1v1 · Tim 2v2 · Run Harian'
-                  : 'Endless Workshop · 1v1 Bot Duel · 2v2 Squad · Daily Run'}
+              <div>
+                <div className="font-pixel text-[11px] sm:text-xs lg:text-[13px] leading-snug">
+                  {lang === 'id' ? 'PETUALANGAN & LATIHAN' : 'ADVENTURE & PRACTICE'}
+                </div>
+                <div className="text-[10px] lg:text-[11px] font-bold opacity-85 mt-1 leading-snug line-clamp-2">
+                  {lang === 'id'
+                    ? 'Endless · Duel Bot · 2v2 · Run Harian'
+                    : 'Endless · Bot Duel · 2v2 · Daily'}
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
 
-          {/* [3] MAIN BARENG (3 cols — Online/LAN 1v1 & 2v2) */}
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playKeystroke(3);
-              onOpenLanLobby();
-            }}
-            className="lg:col-span-3 rounded-2xl border-[3px] border-[#181822] bg-[#57DCE0] text-[#181822] px-4 py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2.5"
-          >
-            <div className="flex items-start justify-end md:justify-between gap-2">
-              <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#57DCE0] shrink-0">
-                3
-              </span>
-              <Wifi className="w-5 h-5 shrink-0 mt-0.5" />
-            </div>
-            <div>
-              <div className="font-pixel text-xs sm:text-[13px] leading-snug">
-                {lang === 'id' ? 'MAIN BARENG' : 'MULTIPLAYER'}
+            {/* [3] MAIN BARENG (3 cols — Online/LAN 1v1 & 2v2) */}
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playKeystroke(3);
+                onOpenLanLobby();
+              }}
+              className="lg:col-span-3 rounded-2xl border-[3px] border-[#181822] bg-[#57DCE0] text-[#181822] px-3 py-3 lg:px-4 lg:py-3.5 text-left keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer flex flex-col justify-between gap-2 lg:gap-2.5"
+            >
+              <div className="flex items-start justify-end md:justify-between gap-2">
+                <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#181822] bg-[#181822] font-pixel text-xs text-[#57DCE0] shrink-0">
+                  3
+                </span>
+                <Wifi className="w-5 h-5 shrink-0 mt-0.5" />
               </div>
-              <div className="text-[11px] font-bold opacity-85 mt-1 leading-snug">
-                {lang === 'id'
-                  ? 'Online/LAN 1v1 & 2v2 · Kode Room'
-                  : 'Online/LAN 1v1 & 2v2 · Room Code'}
+              <div>
+                <div className="font-pixel text-[11px] sm:text-xs lg:text-[13px] leading-snug">
+                  {lang === 'id' ? 'MAIN BARENG' : 'MULTIPLAYER'}
+                </div>
+                <div className="text-[10px] lg:text-[11px] font-bold opacity-85 mt-1 leading-snug line-clamp-2">
+                  {lang === 'id'
+                    ? 'Online/LAN 1v1 & 2v2 · Room'
+                    : 'Online/LAN 1v1 & 2v2 · Room'}
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          </div>
         </div>
 
         {/* Asymmetric Bento Row 2: Equal-Height Split (7 cols Showcase / 5 cols Utilities + Summary) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
           {/* Left (7 cols): Live Deskmat + Large Interactive Showcase Keyboard + Quick Cycler Arrows */}
-          <div className="order-2 lg:order-none lg:col-span-7 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3.5 sm:p-5 keeb-shadow-lg flex flex-col justify-between gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <TypaholicLogoPixel version="v0.7.0 // KEYCAP SIEGE" lang={lang} />
+          <div className="order-1 lg:order-none lg:col-span-7 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3 sm:p-4 lg:p-5 keeb-shadow-lg flex flex-col justify-between gap-2.5 lg:gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 lg:gap-3">
+              <div className="hidden sm:block">
+                <TypaholicLogoPixel version="v0.7.0 // KEYCAP SIEGE" lang={lang} />
+              </div>
 
               {/* Quick Cycle Owned Characters & Deskmats */}
               <div className="flex flex-col gap-1.5 font-mono-keeb text-[10px]">
@@ -701,9 +777,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
 
           {/* Right (5 cols): Tight 2x2 Utility Grid + Practice Strip + Daily Missions */}
-          <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:gap-3">
-            {/* Tight 2x2 Utility Grid [4..7] */}
-            <div className="order-1 lg:order-none grid grid-cols-2 gap-2.5">
+          <div className="order-2 lg:order-none lg:col-span-5 flex flex-col justify-between gap-2.5 lg:gap-3">
+            {/* Desktop Tight 2x2 Utility Grid [4..7] (hidden on mobile — lives in Bottom Nav + Header) */}
+            <div className="hidden lg:grid grid-cols-2 gap-2.5">
               {[
                 {
                   key: '4',
@@ -796,8 +872,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               })}
             </div>
 
-            {/* Dedicated Typing Practice, Evaluation & Global Leaderboard Strip */}
-            <div className={`order-2 lg:order-none grid gap-2 ${onOpenLeaderboard ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {/* Desktop Practice, Evaluation & Global Leaderboard Strip (hidden on mobile — in Bottom Nav) */}
+            <div className={`hidden lg:grid gap-2 ${onOpenLeaderboard ? 'grid-cols-3' : 'grid-cols-2'}`}>
               <button
                 type="button"
                 onClick={() => {
@@ -862,7 +938,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </div>
 
             {/* Compact Daily Missions & WPM Sparkline Summary Card */}
-            <div className="order-3 lg:order-none flex-1 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3.5 keeb-shadow-lg flex flex-col justify-between gap-2.5">
+            <div className="flex-1 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/94 p-3 lg:p-3.5 keeb-shadow-lg flex flex-col justify-between gap-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <CalendarCheck className="w-4 h-4 text-[#8CCF8A]" />
@@ -956,6 +1032,38 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               {/* Compact 10-Match WPM Sparkline */}
               <div className="pt-0.5">
                 <WpmSparkline entries={matchHistory} lang={lang} height={46} />
+              </div>
+
+              {/* Mobile Quick Links (Tutorial & Error History) */}
+              <div className="grid grid-cols-2 gap-2 lg:hidden pt-1 border-t border-[#2E3246]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(5);
+                    onOpenTutorial();
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#1D3025] px-2.5 py-2 font-pixel text-[9px] text-[#8CCF8A] cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {lang === 'id' ? 'Cara Main / Tutorial' : 'How to Play'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(2);
+                    onOpenHistory();
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#182635] px-2.5 py-2 font-pixel text-[9px] text-[#57DCE0] cursor-pointer"
+                >
+                  <History className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {lang === 'id' ? 'Riwayat & Typo' : 'History & Typos'}
+                  </span>
+                </button>
               </div>
             </div>
           </div>

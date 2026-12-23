@@ -11,6 +11,7 @@ import {
   VolumeX,
   Music,
   Sliders,
+  Smartphone,
 } from 'lucide-react';
 
 interface SettingsScreenProps {
@@ -23,6 +24,8 @@ interface SettingsScreenProps {
   onChangeBgmVolume: (v: number) => void;
   sfxVolume: number;
   onChangeSfxVolume: (v: number) => void;
+  mobileKeyboardMode?: 'web_pad' | 'device_keyboard';
+  onChangeMobileKeyboardMode?: (mode: 'web_pad' | 'device_keyboard') => void;
   onOpenWelcome?: () => void;
   onBack: () => void;
 }
@@ -82,6 +85,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onChangeBgmVolume,
   sfxVolume,
   onChangeSfxVolume,
+  mobileKeyboardMode = 'web_pad',
+  onChangeMobileKeyboardMode,
   onOpenWelcome,
   onBack,
 }) => {
@@ -294,6 +299,61 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </div>
               </div>
             </div>
+
+            {onChangeMobileKeyboardMode && (
+              <div className="space-y-2 pt-3 border-t border-[#3E3E54]">
+                <div className="font-pixel text-xs text-[#8CCF8A] inline-flex items-center gap-1.5">
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>
+                    {lang === 'id' ? 'KEYBOARD HP / SENTUH' : 'MOBILE / TOUCH KEYBOARD'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playKeystroke(2);
+                      onChangeMobileKeyboardMode('web_pad');
+                    }}
+                    className={`rounded-xl border-2 border-[#181822] px-2.5 py-2 text-left cursor-pointer transition-colors ${
+                      mobileKeyboardMode === 'web_pad'
+                        ? 'bg-[#57DCE0] text-[#181822]'
+                        : 'bg-[#20202C] text-[#F4EBDD] hover:bg-[#272736]'
+                    }`}
+                  >
+                    <div className="font-pixel text-[10px]">
+                      {lang === 'id' ? 'Pad Web' : 'Web Pad'}
+                    </div>
+                    <div className="font-mono-keeb text-[9px] opacity-80 mt-0.5 leading-snug">
+                      {lang === 'id'
+                        ? 'Keycap arcade bawaan'
+                        : 'Built-in arcade keycaps'}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playKeystroke(2);
+                      onChangeMobileKeyboardMode('device_keyboard');
+                    }}
+                    className={`rounded-xl border-2 border-[#181822] px-2.5 py-2 text-left cursor-pointer transition-colors ${
+                      mobileKeyboardMode === 'device_keyboard'
+                        ? 'bg-[#F5C84C] text-[#181822]'
+                        : 'bg-[#20202C] text-[#F4EBDD] hover:bg-[#272736]'
+                    }`}
+                  >
+                    <div className="font-pixel text-[10px]">
+                      {lang === 'id' ? 'Keyboard HP' : 'Device Keyboard'}
+                    </div>
+                    <div className="font-mono-keeb text-[9px] opacity-80 mt-0.5 leading-snug">
+                      {lang === 'id'
+                        ? 'Gboard / Samsung / iOS'
+                        : 'Gboard / Samsung / iOS'}
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* [2] BGM Preset Selector */}

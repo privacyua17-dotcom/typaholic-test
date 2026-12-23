@@ -46,6 +46,7 @@ import { MainMenu } from './components/MainMenu';
 import { MatchHistoryPage } from './components/MatchHistoryPage';
 import { MatchResult } from './components/MatchResult';
 import { MatchmakingLoading } from './components/MatchmakingLoading';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { PlaySetup } from './components/PlaySetup';
 import { ProfileScreen } from './components/ProfileScreen';
 import { SettingsScreen } from './components/SettingsScreen';
@@ -1000,6 +1001,18 @@ export default function App() {
           onClose={() => setCompendiumOpen(false)}
         />
       )}
+      <MobileBottomNav
+        lang={lang}
+        activeState={gameState}
+        onNavigate={(target) => {
+          if (target === 'STATE_COLLECTION') {
+            setCollectionTab('characters');
+          } else if (target === 'STATE_TYPING_PRACTICE') {
+            setPracticeSeed(null);
+          }
+          setGameState(target);
+        }}
+      />
     </>
   );
 
@@ -1233,6 +1246,10 @@ export default function App() {
           skin={activeSkin}
           backgroundId={backgroundId}
           initialSeed={practiceSeed}
+          mobileKeyboardMode={profile.mobileKeyboardMode || 'web_pad'}
+          onChangeMobileKeyboardMode={(nextMode) =>
+            updateProfile((prev) => ({ ...prev, mobileKeyboardMode: nextMode }))
+          }
           onCompleteSession={(rewardDailyCoins) => {
             if (rewardDailyCoins) {
               const today = getTodayDateKey();
@@ -1292,6 +1309,10 @@ export default function App() {
           sfxVolume={profile.sfxVolume}
           onChangeSfxVolume={(v: number) =>
             updateProfile((prev) => ({ ...prev, sfxVolume: v }))
+          }
+          mobileKeyboardMode={profile.mobileKeyboardMode || 'web_pad'}
+          onChangeMobileKeyboardMode={(nextMode) =>
+            updateProfile((prev) => ({ ...prev, mobileKeyboardMode: nextMode }))
           }
           onOpenWelcome={() => {
             soundEngine.unlock();
@@ -1540,6 +1561,10 @@ export default function App() {
           discoveredMerges={profile.discoveredMerges}
           profile={profile}
           skinId={skinId}
+          mobileKeyboardMode={profile.mobileKeyboardMode || 'web_pad'}
+          onChangeMobileKeyboardMode={(nextMode) =>
+            updateProfile((prev) => ({ ...prev, mobileKeyboardMode: nextMode }))
+          }
           onEquipCharacter={(id) => equipCharacter(id, false)}
           onEquipSkin={equipSkin}
           onEquipBackground={equipBackground}

@@ -159,6 +159,8 @@ interface ArenaBoardProps {
   discoveredMerges?: string[];
   profile?: PlayerProfile;
   skinId?: SkinId;
+  mobileKeyboardMode?: 'web_pad' | 'device_keyboard';
+  onChangeMobileKeyboardMode?: (mode: 'web_pad' | 'device_keyboard') => void;
   onEquipCharacter?: (id: KeyboardCharacterId) => void;
   onEquipSkin?: (id: SkinId) => void;
   onEquipBackground?: (id: ArenaBackgroundId) => void;
@@ -305,6 +307,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   discoveredMerges = [],
   profile,
   skinId,
+  mobileKeyboardMode,
+  onChangeMobileKeyboardMode,
   onEquipCharacter,
   onEquipSkin,
   onEquipBackground,
@@ -321,7 +325,6 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   onStageAdvance,
   onMatchFinish,
 }) => {
-  useVisualViewportHeight();
   const dailyRunRngRef = useRef<() => number>(
     dailySeed ? createSeededRng(`${dailySeed}_arena_${league}_${lang}`) : Math.random
   );
@@ -893,7 +896,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   );
   const [viewportNoticeDismissed, setViewportNoticeDismissed] = useState(false);
 
+  useVisualViewportHeight({
+    lockScroll: stageMode === 'combat' && !isBuyPhase && !isPaused,
+  });
+
   const [mobileInputMode, setMobileInputMode] = useState<'arcade' | 'os'>(() => {
+    const propMode = mobileKeyboardMode ?? profile?.mobileKeyboardMode;
+    if (propMode === 'device_keyboard') return 'os';
+    if (propMode === 'web_pad') return 'arcade';
     try {
       const saved = window.localStorage.getItem('typaholic_mobile_input_mode');
       return saved === 'os' ? 'os' : 'arcade';
@@ -901,6 +911,15 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       return 'arcade';
     }
   });
+  useEffect(() => {
+    const propMode = mobileKeyboardMode ?? profile?.mobileKeyboardMode;
+    if (propMode === 'device_keyboard') {
+      setMobileInputMode('os');
+    } else if (propMode === 'web_pad') {
+      setMobileInputMode('arcade');
+    }
+  }, [mobileKeyboardMode, profile?.mobileKeyboardMode]);
+
   const handleToggleMobileInputMode = useCallback(() => {
     setMobileInputMode((prev) => {
       const next = prev === 'arcade' ? 'os' : 'arcade';
@@ -909,9 +928,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
       } catch {
         // ignore storage errors
       }
+      onChangeMobileKeyboardMode?.(next === 'os' ? 'device_keyboard' : 'web_pad');
       return next;
     });
-  }, []);
+  }, [onChangeMobileKeyboardMode]);
 
   const [skillPulseEvent, setSkillPulseEvent] = useState<{
     id: number;

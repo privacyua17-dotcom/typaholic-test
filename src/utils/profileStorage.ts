@@ -67,6 +67,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   sfxVolume: 85,
   lang: 'id',
   layoutMode: 'horizontal',
+  mobileKeyboardMode: 'web_pad',
   dailyMissionsDate: '',
   dailyMissions: [],
   dailyRerollsLeft: 1,
@@ -379,6 +380,8 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     titleId: safeTitle,
     lang: parsed.lang === 'en' ? 'en' : 'id',
     layoutMode: 'horizontal',
+    mobileKeyboardMode:
+      parsed.mobileKeyboardMode === 'device_keyboard' ? 'device_keyboard' : 'web_pad',
     hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding),
     dailyPracticeBonusDate:
       typeof parsed.dailyPracticeBonusDate === 'string' ? parsed.dailyPracticeBonusDate : '',
@@ -720,6 +723,12 @@ export function mergePlayerProfiles(
       guest.dailyPracticeBonusDate === today || cloud.dailyPracticeBonusDate === today
         ? today
         : primary.dailyPracticeBonusDate || '',
+    mobileKeyboardMode:
+      primary.mobileKeyboardMode === 'device_keyboard'
+        ? 'device_keyboard'
+        : secondary.mobileKeyboardMode === 'device_keyboard'
+        ? 'device_keyboard'
+        : 'web_pad',
     hasCompletedOnboarding: Boolean(
       guest.hasCompletedOnboarding || cloud.hasCompletedOnboarding
     ),

@@ -37,7 +37,7 @@
 
 .min-h-app-screen {
   min-height: var(--app-height, 100dvh);
-  overscroll-behavior: none;
+  overscroll-behavior-y: auto;
 }
 
 .pixelated {

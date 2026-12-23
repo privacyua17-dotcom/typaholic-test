@@ -598,7 +598,7 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
 
   return (
     <div
-      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 py-5 sm:px-8 flex flex-col items-center`}
+      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 pt-5 pb-20 sm:px-8 lg:pb-6 flex flex-col items-center`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />

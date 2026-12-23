@@ -168,7 +168,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full overflow-x-hidden ${deskmat.cssClass} px-3 py-4 sm:px-6 sm:py-6`}
+      className={`relative min-h-screen w-full overflow-x-hidden ${deskmat.cssClass} px-3 pt-4 pb-20 sm:px-6 sm:pt-6 lg:pb-6`}
     >
       <div className="pointer-events-none fixed inset-0 overflow-hidden opacity-60">
         <DeskmatArtOverlay deskmatId={deskmat.id} variant="stage" />

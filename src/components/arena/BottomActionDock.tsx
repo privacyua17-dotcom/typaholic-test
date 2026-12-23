@@ -384,7 +384,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             </button>
           )}
 
-          {isTouchDevice && mobileInputMode === 'os' && onToggleMobileInputMode && (
+          {isTouchDevice && onToggleMobileInputMode && (
             <button
               type="button"
               onClick={() => {
@@ -392,9 +392,21 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 onToggleMobileInputMode();
               }}
               {...preventBlurProps}
-              className="inline-flex items-center gap-1 rounded-xl border-2 border-[#57DCE0] bg-[#122936] px-2 py-1 font-pixel text-[9px] text-[#57DCE0] min-h-[30px] cursor-pointer whitespace-nowrap shrink-0"
+              className={`inline-flex items-center gap-1 rounded-xl border-2 px-2 py-1 font-pixel text-[9px] min-h-[30px] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                mobileInputMode === 'os'
+                  ? 'border-[#57DCE0] bg-[#122936] text-[#57DCE0]'
+                  : 'border-[#F5C84C] bg-[#312814] text-[#F5C84C]'
+              }`}
             >
-              <span>🎹 {lang === 'id' ? 'ARCADE DECK' : 'ARCADE DECK'}</span>
+              <span>
+                {mobileInputMode === 'os'
+                  ? lang === 'id'
+                    ? '⌨️ Pad Web'
+                    : '⌨️ Web Pad'
+                  : lang === 'id'
+                  ? '⌨️ Keyboard Sendiri (HP)'
+                  : '⌨️ Phone Keyboard'}
+              </span>
             </button>
           )}
 

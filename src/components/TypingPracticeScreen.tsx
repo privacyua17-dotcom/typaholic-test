@@ -64,6 +64,8 @@ interface TypingPracticeScreenProps {
   skin: KeyboardSkin;
   backgroundId: ArenaBackgroundId;
   initialSeed?: PracticeSeed | null;
+  mobileKeyboardMode?: 'web_pad' | 'device_keyboard';
+  onChangeMobileKeyboardMode?: (mode: 'web_pad' | 'device_keyboard') => void;
   onCompleteSession: (rewardDailyCoins: boolean) => void;
   onClaimVocabQuizBonus?: (masteredWords: string[], grantCoinBonus: boolean) => void;
   onBack: () => void;
@@ -357,6 +359,8 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   skin,
   backgroundId,
   initialSeed,
+  mobileKeyboardMode,
+  onChangeMobileKeyboardMode,
   onCompleteSession,
   onClaimVocabQuizBonus,
   onBack,
@@ -443,6 +447,9 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   const quizBonusClaimedRef = useRef(false);
 
   const [mobileInputMode, setMobileInputMode] = useState<'arcade' | 'os'>(() => {
+    const propMode = mobileKeyboardMode ?? profile.mobileKeyboardMode;
+    if (propMode === 'device_keyboard') return 'os';
+    if (propMode === 'web_pad') return 'arcade';
     try {
       const saved = window.localStorage.getItem('typaholic_mobile_input_mode');
       return saved === 'os' ? 'os' : 'arcade';
@@ -450,6 +457,15 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       return 'arcade';
     }
   });
+  useEffect(() => {
+    const propMode = mobileKeyboardMode ?? profile.mobileKeyboardMode;
+    if (propMode === 'device_keyboard') {
+      setMobileInputMode('os');
+    } else if (propMode === 'web_pad') {
+      setMobileInputMode('arcade');
+    }
+  }, [mobileKeyboardMode, profile.mobileKeyboardMode]);
+
   const handleToggleMobileInputMode = useCallback(() => {
     setMobileInputMode((prev) => {
       const next = prev === 'arcade' ? 'os' : 'arcade';
@@ -458,9 +474,10 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       } catch {
         // ignore storage errors
       }
+      onChangeMobileKeyboardMode?.(next === 'os' ? 'device_keyboard' : 'web_pad');
       return next;
     });
-  }, []);
+  }, [onChangeMobileKeyboardMode]);
 
   const [vocabQuiz, setVocabQuiz] = useState<VocabQuizQuestion[]>([]);
   const [vocabQuizAnswers, setVocabQuizAnswers] = useState<Record<number, number>>({});
@@ -894,7 +911,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
 
   return (
     <div
-      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 py-4 sm:px-8 flex flex-col items-center`}
+      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 pt-4 pb-20 sm:px-8 lg:pb-6 flex flex-col items-center`}
     >
       <input {...mobileTyping.inputProps} />
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
@@ -1307,27 +1324,47 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
             )}
 
             {/* Touch Keyboard Mode: Built-in Compact Mechanical Arcade Deck OR OS Keyboard */}
-            {mobileTyping.isTouchDevice && mobileInputMode === 'os' && (
+            {mobileTyping.isTouchDevice && (
               <div className="flex flex-wrap items-center justify-center gap-2">
+                {mobileInputMode === 'os' && (
+                  <button
+                    type="button"
+                    onClick={() => mobileTyping.focusMobileInput()}
+                    className="inline-flex items-center gap-2 rounded-xl border-2 border-[#57DCE0] bg-[#152A33] px-3.5 py-2 font-pixel text-[10px] text-[#57DCE0] cursor-pointer"
+                  >
+                    <Smartphone className="w-4 h-4" />
+                    <span>
+                      {lang === 'id'
+                        ? 'Buka Keyboard HP'
+                        : 'Open Phone Keyboard'}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => mobileTyping.focusMobileInput()}
-                  className="inline-flex items-center gap-2 rounded-xl border-2 border-[#57DCE0] bg-[#152A33] px-4 py-2 font-pixel text-[10px] text-[#57DCE0] cursor-pointer"
-                >
-                  <Smartphone className="w-4 h-4" />
-                  <span>
-                    {lang === 'id'
-                      ? 'Ketuk untuk Munculkan Keyboard HP'
-                      : 'Tap to Open Phone Keyboard'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleToggleMobileInputMode}
-                  className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F5C84C] bg-[#302815] px-3 py-2 font-pixel text-[10px] text-[#F5C84C] cursor-pointer"
+                  onClick={() => {
+                    const switchingToOs = mobileInputMode === 'arcade';
+                    handleToggleMobileInputMode();
+                    if (!switchingToOs) {
+                      mobileTyping.blurMobileInput();
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 font-pixel text-[10px] cursor-pointer transition-colors ${
+                    mobileInputMode === 'os'
+                      ? 'border-[#57DCE0] bg-[#122936] text-[#57DCE0]'
+                      : 'border-[#F5C84C] bg-[#302815] text-[#F5C84C]'
+                  }`}
                 >
                   <Keyboard className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'Arcade Deck' : 'Arcade Deck'}</span>
+                  <span>
+                    {mobileInputMode === 'os'
+                      ? lang === 'id'
+                        ? '⌨️ Pad Web'
+                        : '⌨️ Web Pad'
+                      : lang === 'id'
+                      ? '⌨️ Keyboard Sendiri (HP)'
+                      : '⌨️ Phone Keyboard'}
+                  </span>
                 </button>
               </div>
             )}

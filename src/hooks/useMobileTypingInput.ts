@@ -38,15 +38,21 @@ function detectTouchCapable(): boolean {
   );
 }
 
+export interface UseVisualViewportHeightOptions {
+  lockScroll?: boolean;
+}
+
 /**
  * Keeps `--app-height` synced to `window.visualViewport.height` so
  * Android/iOS soft keyboards compress the battle stage cleanly above the keyboard.
+ * Scroll locking is strictly opt-in (`lockScroll: true`) for active combat only.
  */
-export function useVisualViewportHeight(): {
+export function useVisualViewportHeight(options?: UseVisualViewportHeightOptions): {
   viewportHeight: number;
   isTouchDevice: boolean;
   isVirtualKeyboardOpen: boolean;
 } {
+  const lockScroll = Boolean(options?.lockScroll);
   const [viewportHeight, setViewportHeight] = useState<number>(() =>
     typeof window !== 'undefined'
       ? Math.round(window.visualViewport?.height || window.innerHeight)
@@ -60,6 +66,12 @@ export function useVisualViewportHeight(): {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    const lockWindowTop = () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
 
     const update = () => {
       const touch = detectTouchCapable();
@@ -75,25 +87,38 @@ export function useVisualViewportHeight(): {
       }
       setIsTouchDevice(touch);
       setIsVirtualKeyboardOpen(touch && refH - nextH > 140);
+      if (lockScroll) {
+        lockWindowTop();
+      }
     };
 
     update();
     window.addEventListener('resize', update);
+    if (lockScroll) {
+      window.addEventListener('scroll', lockWindowTop, { passive: true });
+    }
     const vv = window.visualViewport;
     if (vv) {
       vv.addEventListener('resize', update);
-      vv.addEventListener('scroll', update);
+      if (lockScroll) {
+        vv.addEventListener('scroll', update);
+      }
     }
 
     return () => {
       window.removeEventListener('resize', update);
+      if (lockScroll) {
+        window.removeEventListener('scroll', lockWindowTop);
+      }
       if (vv) {
         vv.removeEventListener('resize', update);
-        vv.removeEventListener('scroll', update);
+        if (lockScroll) {
+          vv.removeEventListener('scroll', update);
+        }
       }
       document.documentElement.style.removeProperty('--app-height');
     };
-  }, []);
+  }, [lockScroll]);
 
   return { viewportHeight, isTouchDevice, isVirtualKeyboardOpen };
 }
@@ -328,7 +353,7 @@ export function useMobileTypingInput({
 
   const hiddenStyle: React.CSSProperties = {
     position: 'fixed',
-    bottom: '12px',
+    top: '16px',
     left: '50%',
     width: '2px',
     height: '2px',
