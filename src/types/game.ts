@@ -12,7 +12,8 @@ export type GameState =
   | 'STATE_LAN_LOBBY'
   | 'STATE_PROFILE'
   | 'STATE_MATCH_HISTORY'
-  | 'STATE_TYPING_PRACTICE';
+  | 'STATE_TYPING_PRACTICE'
+  | 'STATE_LEADERBOARD';
 
 export type GameMode =
   | 'pvp_duel'
@@ -56,6 +57,30 @@ export interface LanTeamBlockSnapshot {
 export type LeagueId = 'beginner' | 'standard' | 'pro';
 
 export type Language = 'id' | 'en';
+
+export type AvatarId =
+  | 'cat_cool'
+  | 'cat_happy'
+  | 'penguin_king'
+  | 'duck_code'
+  | 'shiba_thock'
+  | 'fox_cyber'
+  | 'owl_night'
+  | 'bot_solder'
+  | 'cat_glitch'
+  | 'dragon_switch'
+  | 'knight_cherry'
+  | 'crown_endgame';
+
+export type AvatarFrameId =
+  | 'frame_basic'
+  | 'frame_cyan_led'
+  | 'frame_brass_pcb'
+  | 'frame_cat_ears'
+  | 'frame_sakura_blossom'
+  | 'frame_cyber_glitch'
+  | 'frame_rank_sync'
+  | 'frame_endgame_prismatic';
 
 export type BgmPreset =
   | 'lofi_warnet'
@@ -300,14 +325,20 @@ export interface PlayerProfile {
   dailyBestWpm?: number;
   rankPoints?: number;
   username?: string;
-  avatarId?: 'cat_cool' | 'cat_happy' | 'penguin_king' | 'cat_sad';
-  avatarVariant?: 'cat_cool' | 'cat_happy' | 'penguin_king' | 'cat_sad';
+  avatarId?: AvatarId;
+  avatarVariant?: AvatarId;
+  unlockedAvatars?: AvatarId[];
+  avatarFrameId?: AvatarFrameId;
+  unlockedAvatarFrames?: AvatarFrameId[];
+  avatarBgColor?: string;
+  customAvatarDataUrl?: string | null;
   title?: string;
   titleId?: string;
   rankedWins?: number;
   rankedLosses?: number;
   matchesPlayed?: number;
   ownerUserId?: string | null;
+  guestLeaderboardId?: string;
   hasCompletedOnboarding?: boolean;
   dailyPracticeBonusDate?: string;
   masteredWords?: string[];
@@ -673,13 +704,16 @@ export const LAN_EMOTES: LanEmoteDef[] = [
   },
 ];
 
-export type LanAvatarId = 'cat_cool' | 'cat_happy' | 'penguin_king' | 'cat_sad';
+export type LanAvatarId = AvatarId;
 
 export interface LanRoomParticipant {
   id: string;
   name: string;
   username?: string;
   avatarId?: LanAvatarId;
+  avatarFrameId?: AvatarFrameId;
+  avatarBgColor?: string;
+  customAvatarDataUrl?: string | null;
   title?: string;
   level?: number;
   rankPoints?: number;
@@ -697,6 +731,7 @@ export interface LanRoomConfig {
   roomCode: string;
   role: 'host' | 'guest';
   teamMode?: '1v1' | '2v2';
+  isRanked?: boolean;
   myTeam?: 'aqua' | 'coral';
   mySlotIndex?: number;
   league: LeagueId;
@@ -704,6 +739,9 @@ export interface LanRoomConfig {
   totalRounds: RoundOption;
   opponentName: string;
   opponentAvatarId?: LanAvatarId;
+  opponentAvatarFrameId?: AvatarFrameId;
+  opponentAvatarBgColor?: string;
+  opponentCustomAvatarDataUrl?: string | null;
   opponentTitle?: string;
   opponentLevel?: number;
   opponentRankPoints?: number;
@@ -714,6 +752,9 @@ export interface LanRoomConfig {
   opponentBackgroundId?: ArenaBackgroundId;
   partnerName?: string;
   partnerAvatarId?: LanAvatarId;
+  partnerAvatarFrameId?: AvatarFrameId;
+  partnerAvatarBgColor?: string;
+  partnerCustomAvatarDataUrl?: string | null;
   partnerTitle?: string;
   partnerLevel?: number;
   partnerRankPoints?: number;
@@ -724,6 +765,9 @@ export interface LanRoomConfig {
   partnerBackgroundId?: ArenaBackgroundId;
   rival2Name?: string;
   rival2AvatarId?: LanAvatarId;
+  rival2AvatarFrameId?: AvatarFrameId;
+  rival2AvatarBgColor?: string;
+  rival2CustomAvatarDataUrl?: string | null;
   rival2Title?: string;
   rival2Level?: number;
   rival2RankPoints?: number;

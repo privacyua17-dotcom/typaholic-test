@@ -18,10 +18,20 @@ import {
   signUpWithEmail,
 } from '../services/cloudSave';
 import {
+  AVATAR_BG_COLORS,
+  AVATAR_CATALOG,
+  AVATAR_FRAMES,
+  STARTER_AVATAR_IDS,
+  STARTER_FRAME_IDS,
+} from '../data/avatars';
+import {
   ArenaBackgroundId,
+  AvatarFrameId,
+  AvatarId,
   Language,
   PlayerProfile,
 } from '../types/game';
+import { processProfilePhotoFile } from '../utils/avatarImage';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import {
   buildProfileBackupJson,
@@ -30,13 +40,14 @@ import {
   encodePortableSaveCode,
   parseProfileJsonBackup,
 } from '../utils/profileStorage';
-import { MascotPixel } from './BrandAndVfxAssets';
+import { AvatarWithFrame } from './AvatarWithFrame';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { WpmSparkline } from './WpmSparkline';
 import { RankEmblemArt } from './assets/RankEmblemArt';
 import {
   ArrowLeft,
   Award,
+  Camera,
   Check,
   Cloud,
   CloudOff,
@@ -49,6 +60,7 @@ import {
   RefreshCw,
   Sparkles,
   Swords,
+  Trash2,
   Trophy,
   Upload,
   Zap,
@@ -61,11 +73,16 @@ interface ProfileScreenProps {
   cloudSession: CloudUserSession | null;
   onUpdateIdentity: (patch: {
     username?: string;
-    avatarId?: PlayerProfile['avatarId'];
-    avatarVariant?: PlayerProfile['avatarVariant'];
+    avatarId?: AvatarId;
+    avatarVariant?: AvatarId;
+    avatarFrameId?: AvatarFrameId;
+    avatarBgColor?: string;
+    customAvatarDataUrl?: string | null;
     title?: string;
     titleId?: string;
   }) => void;
+  onPurchaseAvatar?: (id: AvatarId, cost: number) => void;
+  onPurchaseAvatarFrame?: (id: AvatarFrameId, cost: number) => void;
   onRestoreProfile: (restored: PlayerProfile) => void;
   onCloudSessionChange: (
     nextSession: CloudUserSession | null,
@@ -73,18 +90,9 @@ interface ProfileScreenProps {
   ) => void;
   onManualCloudSync: () => Promise<boolean>;
   onOpenHistory?: () => void;
+  onOpenLeaderboard?: () => void;
   onBack: () => void;
 }
-
-const AVATAR_OPTIONS: {
-  id: NonNullable<PlayerProfile['avatarVariant']>;
-  label: Record<Language, string>;
-}[] = [
-  { id: 'cat_cool', label: { id: 'Kucing Kacamata', en: 'Cool Cat' } },
-  { id: 'cat_happy', label: { id: 'Kucing Bengkel', en: 'Happy Cat' } },
-  { id: 'penguin_king', label: { id: 'Penguin Pro', en: 'Pro Penguin' } },
-  { id: 'cat_sad', label: { id: 'Kucing Fokus', en: 'Focused Cat' } },
-];
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   lang,
@@ -92,14 +100,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   backgroundId,
   cloudSession,
   onUpdateIdentity,
+  onPurchaseAvatar,
+  onPurchaseAvatarFrame,
   onRestoreProfile,
   onCloudSessionChange,
   onManualCloudSync,
   onOpenHistory,
+  onOpenLeaderboard,
   onBack,
 }) => {
   const [nameDraft, setNameDraft] = useState(profile.username || 'Montir Keeb');
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Avatar Photo Studio state
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingPhotoFile, setPendingPhotoFile] = useState<File | null>(null);
+  const [photoZoom, setPhotoZoom] = useState(1.0);
+  const [photoOffsetX, setPhotoOffsetX] = useState(0);
+  const [photoOffsetY, setPhotoOffsetY] = useState(0);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   // Portable Save & Transfer state
   const [importCodeInput, setImportCodeInput] = useState('');
@@ -148,11 +169,55 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   const titles = getUnlockableTitles(profile);
 
-  const selectedAvatar = profile.avatarId || profile.avatarVariant || 'cat_cool';
+  const selectedAvatar: AvatarId = profile.avatarId || profile.avatarVariant || 'cat_cool';
+  const selectedFrame: AvatarFrameId = profile.avatarFrameId || 'frame_basic';
+  const selectedBgColor = profile.avatarBgColor || '#1B2030';
+  const unlockedAvatars = Array.from(
+    new Set<AvatarId>([...STARTER_AVATAR_IDS, ...(profile.unlockedAvatars || [])])
+  );
+  const unlockedFrames = Array.from(
+    new Set<AvatarFrameId>([...STARTER_FRAME_IDS, ...(profile.unlockedAvatarFrames || [])])
+  );
   const selectedTitleId = profile.title || profile.titleId || 'montir_baru';
   const selectedTitleObj =
     titles.find((t) => t.id === selectedTitleId) || titles[0];
   const matchHistory = profile.matchHistory || [];
+
+  useEffect(() => {
+    if (!pendingPhotoFile) {
+      setPhotoPreviewUrl(null);
+      return;
+    }
+    let cancelled = false;
+    setPhotoBusy(true);
+    setPhotoError(null);
+    void processProfilePhotoFile(pendingPhotoFile, {
+      zoom: photoZoom,
+      offsetX: photoOffsetX,
+      offsetY: photoOffsetY,
+    })
+      .then((dataUrl) => {
+        if (!cancelled) {
+          setPhotoPreviewUrl(dataUrl);
+          setPhotoBusy(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setPhotoBusy(false);
+          setPhotoPreviewUrl(null);
+          const msg = err instanceof Error ? err.message : '';
+          setPhotoError(
+            lang === 'id'
+              ? msg || 'Foto gagal diproses. Gunakan PNG/JPG/WebP ≤ 8 MB.'
+              : msg || 'Failed to process photo. Use PNG/JPG/WebP ≤ 8 MB.'
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, pendingPhotoFile, photoOffsetX, photoOffsetY, photoZoom]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -471,10 +536,25 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-xl border-2 border-[#181822] bg-[#20202C]/95 px-4 py-2 font-mono-keeb text-sm font-extrabold text-[#F5C84C] tabular-nums">
-            <span>🪙 {profile.keebCoins}</span>
-            <span className="text-[#F4EBDD]/30">·</span>
-            <span className="text-[#57DCE0]">Lv.{profile.level}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenLeaderboard && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playKeystroke(3);
+                  onOpenLeaderboard();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#312814] px-3 py-2 font-pixel text-[10px] text-[#F5C84C] hover:border-[#F5C84C] cursor-pointer"
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'Peringkat' : 'Leaderboard'}</span>
+              </button>
+            )}
+            <div className="flex items-center gap-2.5 rounded-xl border-2 border-[#181822] bg-[#20202C]/95 px-4 py-2 font-mono-keeb text-sm font-extrabold text-[#F5C84C] tabular-nums">
+              <span>🪙 {profile.keebCoins}</span>
+              <span className="text-[#F4EBDD]/30">·</span>
+              <span className="text-[#57DCE0]">Lv.{profile.level}</span>
+            </div>
           </div>
         </header>
 
@@ -483,8 +563,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           {/* Left Column: Identity Card + Avatar & Title Picker */}
           <div className="lg:col-span-5 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/95 p-5 keeb-shadow-lg space-y-4">
             <div className="flex items-center gap-4 border-b border-[#34344A] pb-4">
-              <div className="h-16 w-16 rounded-2xl border-[3px] border-[#181822] bg-[#161722] flex items-center justify-center shrink-0">
-                <MascotPixel variant={selectedAvatar} size={48} />
+              <div className="shrink-0 p-1">
+                <AvatarWithFrame
+                  avatarId={selectedAvatar}
+                  customPhotoUrl={photoPreviewUrl ?? profile.customAvatarDataUrl}
+                  frameId={selectedFrame}
+                  bgColor={selectedBgColor}
+                  rankPoints={rankPoints}
+                  size={80}
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="font-display text-xl font-extrabold text-white truncate">
@@ -494,7 +581,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <Award className="w-3 h-3" />
                   <span>{selectedTitleObj.label[lang]}</span>
                 </div>
-                <div className="font-mono-keeb text-[11px] text-[#57DCE0] mt-1">
+                <div className="font-mono-keeb text-[11px] text-[#57DCE0] mt-1 truncate">
                   {activeChar.name} · {activeDeskmat.name[lang]}
                 </div>
               </div>
@@ -554,33 +641,329 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             </form>
 
-            {/* Avatar Mascot Picker */}
-            <div className="space-y-2">
-              <div className="font-pixel text-[10px] text-[#F5C84C]">
-                {lang === 'id' ? 'PILIH MASKOT AVATAR' : 'SELECT AVATAR MASCOT'}
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {AVATAR_OPTIONS.map((av) => {
-                  const active = selectedAvatar === av.id;
-                  return (
+            {/* Profile Photo Studio */}
+            <div className="rounded-xl border-2 border-[#181822] bg-[#151724] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="font-pixel text-[10px] text-[#57DCE0]">
+                  {lang === 'id' ? 'FOTO PROFIL KUSTOM' : 'CUSTOM PROFILE PHOTO'}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setPhotoZoom(1.0);
+                      setPhotoOffsetX(0);
+                      setPhotoOffsetY(0);
+                      setPhotoError(null);
+                      setPendingPhotoFile(f);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#57DCE0]/60 bg-[#142934] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#57DCE0] hover:bg-[#1B3746] cursor-pointer"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{lang === 'id' ? 'Unggah Foto Profil' : 'Upload Photo'}</span>
+                  </button>
+                  {(profile.customAvatarDataUrl || pendingPhotoFile) && (
                     <button
-                      key={av.id}
                       type="button"
                       onClick={() => {
-                        soundEngine.playKeystroke(2);
-                        onUpdateIdentity({ avatarId: av.id, avatarVariant: av.id });
+                        soundEngine.playKeystroke(0);
+                        setPendingPhotoFile(null);
+                        setPhotoPreviewUrl(null);
+                        setPhotoError(null);
+                        onUpdateIdentity({ customAvatarDataUrl: null });
                       }}
-                      className={`rounded-xl border-2 p-2 flex flex-col items-center gap-1 cursor-pointer transition-transform ${
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#FF5559]/50 bg-[#36232B] px-2 py-1 font-mono-keeb text-[10px] font-bold text-[#FF5559] hover:bg-[#492D38] cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>{lang === 'id' ? 'Hapus Foto' : 'Remove'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {photoError && (
+                <div className="rounded-lg border border-[#FF5559]/60 bg-[#36232B] px-2.5 py-1.5 text-[10px] font-mono-keeb text-[#FF9EA0]">
+                  {photoError}
+                </div>
+              )}
+
+              {pendingPhotoFile && (
+                <div className="space-y-2 border-t border-[#2A2F42] pt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono-keeb text-[10px] text-[#F4EBDD]/80">
+                    <label className="space-y-1">
+                      <div className="flex justify-between">
+                        <span>Zoom</span>
+                        <span className="text-[#F5C84C] tabular-nums">{photoZoom.toFixed(1)}×</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={2.2}
+                        step={0.05}
+                        value={photoZoom}
+                        onChange={(e) => setPhotoZoom(Number(e.target.value))}
+                        className="w-full accent-[#57DCE0]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <div className="flex justify-between">
+                        <span>{lang === 'id' ? 'Geser X' : 'Pan X'}</span>
+                        <span className="text-[#57DCE0] tabular-nums">{Math.round(photoOffsetX * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={-1}
+                        max={1}
+                        step={0.05}
+                        value={photoOffsetX}
+                        onChange={(e) => setPhotoOffsetX(Number(e.target.value))}
+                        className="w-full accent-[#57DCE0]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <div className="flex justify-between">
+                        <span>{lang === 'id' ? 'Geser Y' : 'Pan Y'}</span>
+                        <span className="text-[#57DCE0] tabular-nums">{Math.round(photoOffsetY * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={-1}
+                        max={1}
+                        step={0.05}
+                        value={photoOffsetY}
+                        onChange={(e) => setPhotoOffsetY(Number(e.target.value))}
+                        className="w-full accent-[#57DCE0]"
+                      />
+                    </label>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingPhotoFile(null);
+                        setPhotoPreviewUrl(null);
+                      }}
+                      className="rounded-lg border border-[#343B52] bg-[#242636] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#F4EBDD]/80 cursor-pointer"
+                    >
+                      {lang === 'id' ? 'Batal' : 'Cancel'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={photoBusy || !photoPreviewUrl}
+                      onClick={() => {
+                        if (!photoPreviewUrl) return;
+                        soundEngine.playCashChime();
+                        onUpdateIdentity({ customAvatarDataUrl: photoPreviewUrl });
+                        setPendingPhotoFile(null);
+                        setPhotoPreviewUrl(null);
+                      }}
+                      className="rounded-lg border-2 border-[#181822] bg-[#8CCF8A] px-3 py-1 font-pixel text-[9px] text-[#181822] disabled:opacity-50 cursor-pointer"
+                    >
+                      {photoBusy
+                        ? '...'
+                        : lang === 'id'
+                        ? 'Simpan Foto'
+                        : 'Save Photo'}
+                    </button>
+                  </div>
+                </div>
+              )}
+              <div className="font-mono-keeb text-[9px] text-[#F4EBDD]/55">
+                {lang === 'id'
+                  ? 'Otomatis dipotong 128×128 px & dikompresi ≤ 24 KB agar aman & cepat disinkronkan.'
+                  : 'Auto-cropped to 128×128 px & compressed ≤ 24 KB for safe, fast sync.'}
+              </div>
+            </div>
+
+            {/* Avatar Background Color Swatches */}
+            <div className="space-y-1.5">
+              <div className="font-pixel text-[10px] text-[#8CCF8A]">
+                {lang === 'id' ? 'WARNA LATAR AVATAR' : 'AVATAR BACKDROP'}
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {AVATAR_BG_COLORS.map((sw) => {
+                  const active = selectedBgColor.toUpperCase() === sw.hex.toUpperCase();
+                  return (
+                    <button
+                      key={sw.hex}
+                      type="button"
+                      title={sw.label[lang]}
+                      onClick={() => {
+                        soundEngine.playKeystroke(1);
+                        onUpdateIdentity({ avatarBgColor: sw.hex });
+                      }}
+                      className={`h-8 w-8 rounded-lg border-2 cursor-pointer transition-transform ${
                         active
-                          ? 'border-[#57DCE0] bg-[#1A2934] -translate-y-0.5'
-                          : 'border-[#181822] bg-[#161722] hover:bg-[#242636]'
+                          ? 'border-[#F5C84C] scale-110 ring-2 ring-[#F5C84C]/50'
+                          : 'border-[#181822] hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: sw.hex }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 12-Avatar Mascot Picker */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between font-pixel text-[10px] text-[#F5C84C]">
+                <span>{lang === 'id' ? 'MASKOT AVATAR (12)' : 'AVATAR MASCOTS (12)'}</span>
+                <span className="font-mono-keeb text-[10px] text-[#F4EBDD]/70">
+                  {unlockedAvatars.length}/{AVATAR_CATALOG.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[220px] overflow-y-auto pr-1">
+                {AVATAR_CATALOG.map((av) => {
+                  const unlocked = unlockedAvatars.includes(av.id);
+                  const active = selectedAvatar === av.id && !profile.customAvatarDataUrl;
+                  const coinCost = av.coinCost ?? 0;
+                  const canBuy = coinCost > 0 && profile.keebCoins >= coinCost;
+                  return (
+                    <div
+                      key={av.id}
+                      onClick={() => {
+                        if (!unlocked) return;
+                        soundEngine.playKeystroke(2);
+                        onUpdateIdentity({
+                          avatarId: av.id,
+                          avatarVariant: av.id,
+                          customAvatarDataUrl: null,
+                        });
+                      }}
+                      title={unlocked ? av.name[lang] : av.unlockHint[lang]}
+                      className={`rounded-xl border-2 p-2 flex flex-col items-center gap-1 transition-transform ${
+                        !unlocked
+                          ? 'border-[#181822] bg-[#13141E]/80 opacity-80'
+                          : active
+                          ? 'border-[#57DCE0] bg-[#1A2934] -translate-y-0.5 cursor-pointer'
+                          : 'border-[#181822] bg-[#161722] hover:bg-[#242636] cursor-pointer'
                       }`}
                     >
-                      <MascotPixel variant={av.id} size={32} />
+                      <div className="relative">
+                        <AvatarWithFrame
+                          avatarId={av.id}
+                          bgColor={selectedBgColor}
+                          frameId="frame_basic"
+                          size={34}
+                        />
+                        {!unlocked && (
+                          <div className="absolute inset-0 rounded-lg bg-black/55 flex items-center justify-center">
+                            <Lock className="w-3.5 h-3.5 text-[#F5C84C]" />
+                          </div>
+                        )}
+                      </div>
                       <span className="font-mono-keeb text-[9px] font-bold text-[#F4EBDD]/85 truncate w-full text-center">
-                        {av.label[lang]}
+                        {av.name[lang]}
                       </span>
-                    </button>
+                      {!unlocked && (
+                        coinCost > 0 && onPurchaseAvatar ? (
+                          <button
+                            type="button"
+                            disabled={!canBuy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!canBuy) return;
+                              soundEngine.playCashChime();
+                              onPurchaseAvatar(av.id, coinCost);
+                            }}
+                            className={`w-full rounded border border-[#181822] px-1 py-0.5 font-mono-keeb text-[8px] font-extrabold ${
+                              canBuy
+                                ? 'bg-[#F5C84C] text-[#181822] cursor-pointer hover:brightness-105'
+                                : 'bg-[#252736] text-[#F4EBDD]/45 cursor-not-allowed'
+                            }`}
+                          >
+                            {lang === 'id' ? `Buka · 🪙${coinCost}` : `Buy · 🪙${coinCost}`}
+                          </button>
+                        ) : (
+                          <span className="text-[8px] font-mono-keeb text-[#F4EBDD]/55 truncate w-full text-center">
+                            {av.unlockHint[lang]}
+                          </span>
+                        )
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 8-Border Frame Picker */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between font-pixel text-[10px] text-[#FF70A6]">
+                <span>{lang === 'id' ? 'BINGKAI AVATAR (8)' : 'AVATAR BORDERS (8)'}</span>
+                <span className="font-mono-keeb text-[10px] text-[#F4EBDD]/70">
+                  {unlockedFrames.length}/{AVATAR_FRAMES.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {AVATAR_FRAMES.map((fr) => {
+                  const unlocked = unlockedFrames.includes(fr.id);
+                  const active = selectedFrame === fr.id;
+                  const coinCost = fr.coinCost ?? 0;
+                  const canBuy = coinCost > 0 && profile.keebCoins >= coinCost;
+                  return (
+                    <div
+                      key={fr.id}
+                      onClick={() => {
+                        if (!unlocked) return;
+                        soundEngine.playKeystroke(3);
+                        onUpdateIdentity({ avatarFrameId: fr.id });
+                      }}
+                      title={unlocked ? fr.name[lang] : fr.unlockHint[lang]}
+                      className={`rounded-xl border-2 p-2 flex flex-col items-center gap-1.5 ${
+                        !unlocked
+                          ? 'border-[#181822] bg-[#13141E]/80 opacity-85'
+                          : active
+                          ? 'border-[#FF70A6] bg-[#2D1A2B] cursor-pointer'
+                          : 'border-[#181822] bg-[#161722] hover:bg-[#242636] cursor-pointer'
+                      }`}
+                    >
+                      <AvatarWithFrame
+                        avatarId={selectedAvatar}
+                        customPhotoUrl={profile.customAvatarDataUrl}
+                        frameId={fr.id}
+                        bgColor={selectedBgColor}
+                        rankPoints={rankPoints}
+                        size={36}
+                      />
+                      <span className="font-mono-keeb text-[9px] font-bold text-[#F4EBDD]/90 truncate w-full text-center">
+                        {fr.name[lang]}
+                      </span>
+                      {!unlocked && (
+                        coinCost > 0 && onPurchaseAvatarFrame ? (
+                          <button
+                            type="button"
+                            disabled={!canBuy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!canBuy) return;
+                              soundEngine.playCashChime();
+                              onPurchaseAvatarFrame(fr.id, coinCost);
+                            }}
+                            className={`w-full rounded border border-[#181822] px-1 py-0.5 font-mono-keeb text-[8px] font-extrabold ${
+                              canBuy
+                                ? 'bg-[#F5C84C] text-[#181822] cursor-pointer hover:brightness-105'
+                                : 'bg-[#252736] text-[#F4EBDD]/45 cursor-not-allowed'
+                            }`}
+                          >
+                            {lang === 'id' ? `Buka · 🪙${coinCost}` : `Buy · 🪙${coinCost}`}
+                          </button>
+                        ) : (
+                          <span className="text-[8px] font-mono-keeb text-[#F4EBDD]/55 truncate w-full text-center">
+                            {fr.unlockHint[lang]}
+                          </span>
+                        )
+                      )}
+                    </div>
                   );
                 })}
               </div>

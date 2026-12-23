@@ -50,11 +50,94 @@ interface NeutralPacketRecord {
   spawnedAt: number;
 }
 
-type LanAvatarId = 'cat_cool' | 'cat_happy' | 'penguin_king' | 'cat_sad';
+type LanAvatarId =
+  | 'cat_cool'
+  | 'cat_happy'
+  | 'penguin_king'
+  | 'duck_code'
+  | 'shiba_thock'
+  | 'fox_cyber'
+  | 'owl_night'
+  | 'bot_solder'
+  | 'cat_glitch'
+  | 'dragon_switch'
+  | 'knight_cherry'
+  | 'crown_endgame';
+
+type LanAvatarFrameId =
+  | 'frame_basic'
+  | 'frame_cyan_led'
+  | 'frame_brass_pcb'
+  | 'frame_cat_ears'
+  | 'frame_sakura_blossom'
+  | 'frame_cyber_glitch'
+  | 'frame_rank_sync'
+  | 'frame_endgame_prismatic';
+
+const VALID_AVATAR_IDS = new Set<string>([
+  'cat_cool',
+  'cat_happy',
+  'penguin_king',
+  'duck_code',
+  'shiba_thock',
+  'fox_cyber',
+  'owl_night',
+  'bot_solder',
+  'cat_glitch',
+  'dragon_switch',
+  'knight_cherry',
+  'crown_endgame',
+]);
+
+const VALID_AVATAR_FRAME_IDS = new Set<string>([
+  'frame_basic',
+  'frame_cyan_led',
+  'frame_brass_pcb',
+  'frame_cat_ears',
+  'frame_sakura_blossom',
+  'frame_cyber_glitch',
+  'frame_rank_sync',
+  'frame_endgame_prismatic',
+]);
+
+const VALID_AVATAR_BG_HEX = new Set<string>([
+  '#1B2030',
+  '#122E3D',
+  '#2B1938',
+  '#172E22',
+  '#382510',
+  '#3A1926',
+]);
+
+const CUSTOM_AVATAR_REGEX = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const CUSTOM_AVATAR_LAN_MAX_LEN = 28000;
 
 function sanitizeAvatarId(val: unknown): LanAvatarId {
-  if (val === 'cat_happy' || val === 'penguin_king' || val === 'cat_sad') return val;
+  if (typeof val === 'string' && VALID_AVATAR_IDS.has(val)) return val as LanAvatarId;
   return 'cat_cool';
+}
+
+function sanitizeAvatarFrameId(val: unknown): LanAvatarFrameId {
+  if (typeof val === 'string' && VALID_AVATAR_FRAME_IDS.has(val)) {
+    return val as LanAvatarFrameId;
+  }
+  return 'frame_basic';
+}
+
+function sanitizeAvatarBgColor(val: unknown): string {
+  if (typeof val === 'string') {
+    const upper = val.trim().toUpperCase();
+    if (VALID_AVATAR_BG_HEX.has(upper)) return upper;
+  }
+  return '#1B2030';
+}
+
+function sanitizeCustomAvatarDataUrl(val: unknown): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.length > CUSTOM_AVATAR_LAN_MAX_LEN) return null;
+  if (!CUSTOM_AVATAR_REGEX.test(trimmed)) return null;
+  return trimmed;
 }
 
 function sanitizeFiniteInt(val: unknown, fallback: number, min = 0, max = 999999): number {
@@ -68,6 +151,9 @@ interface LanPlayer {
   name: string;
   username: string;
   avatarId: LanAvatarId;
+  avatarFrameId: LanAvatarFrameId;
+  avatarBgColor: string;
+  customAvatarDataUrl: string | null;
   title: string;
   level: number;
   rankPoints: number;
@@ -92,9 +178,30 @@ interface LanPlayer {
   ws: WebSocket;
 }
 
+interface RankedQueueEntry {
+  playerId: string;
+  username: string;
+  rankPoints: number;
+  level: number;
+  title: string;
+  avatarId: LanAvatarId;
+  avatarFrameId: LanAvatarFrameId;
+  avatarBgColor: string;
+  customAvatarDataUrl: string | null;
+  characterId: string;
+  skinId: string;
+  backgroundId: string;
+  lang: 'id' | 'en';
+  bestWpm: number;
+  totalWins: number;
+  joinedAt: number;
+  ws: WebSocket;
+}
+
 interface LanRoom {
   code: string;
   teamMode: '1v1' | '2v2';
+  isRanked?: boolean;
   league: 'beginner' | 'standard' | 'pro';
   lang: 'id' | 'en';
   totalRounds: number;
@@ -129,6 +236,7 @@ interface LanRoom {
 }
 
 const rooms = new Map<string, LanRoom>();
+const rankedQueue = new Map<string, RankedQueueEntry>();
 
 interface LanCandidate {
   name: string;
@@ -416,7 +524,7 @@ function serializeOpenRooms() {
 
   for (const room of rooms.values()) {
     const maxPlayers = room.teamMode === '2v2' ? 4 : 2;
-    if (room.players.length < maxPlayers && room.status === 'waiting') {
+    if (!room.isRanked && room.players.length < maxPlayers && room.status === 'waiting') {
       list.push({
         roomCode: room.code,
         hostName: room.host.name,
@@ -452,6 +560,33 @@ function broadcastRoomsUpdated(wss: WebSocketServer) {
   });
 }
 
+function getOnlineClientCount(wss: WebSocketServer): number {
+  let count = 0;
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) count += 1;
+  });
+  return count;
+}
+
+function broadcastServerStats(wss: WebSocketServer) {
+  const payload = {
+    type: 'SERVER_STATS',
+    onlineCount: Math.max(1, getOnlineClientCount(wss)),
+    rankedQueueCount: rankedQueue.size,
+  };
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      sendJson(client, payload);
+    }
+  });
+}
+
+function resolveRankedLeagueFromRp(rp: number): 'beginner' | 'standard' | 'pro' {
+  if (rp >= 1500) return 'pro';
+  if (rp >= 700) return 'standard';
+  return 'beginner';
+}
+
 function broadcastRoomState(room: LanRoom) {
   const firstCoral = room.players.find((p) => p.team === 'coral') || room.guest;
   const snapshot = {
@@ -470,6 +605,9 @@ function broadcastRoomState(room: LanRoom) {
       name: p.name,
       username: p.username,
       avatarId: p.avatarId,
+      avatarFrameId: p.avatarFrameId,
+      avatarBgColor: p.avatarBgColor,
+      customAvatarDataUrl: p.customAvatarDataUrl,
       title: p.title,
       level: p.level,
       rankPoints: p.rankPoints,
@@ -489,6 +627,9 @@ function broadcastRoomState(room: LanRoom) {
       name: room.host.name,
       username: room.host.username,
       avatarId: room.host.avatarId,
+      avatarFrameId: room.host.avatarFrameId,
+      avatarBgColor: room.host.avatarBgColor,
+      customAvatarDataUrl: room.host.customAvatarDataUrl,
       title: room.host.title,
       level: room.host.level,
       rankPoints: room.host.rankPoints,
@@ -507,6 +648,9 @@ function broadcastRoomState(room: LanRoom) {
           name: firstCoral.name,
           username: firstCoral.username,
           avatarId: firstCoral.avatarId,
+          avatarFrameId: firstCoral.avatarFrameId,
+          avatarBgColor: firstCoral.avatarBgColor,
+          customAvatarDataUrl: firstCoral.customAvatarDataUrl,
           title: firstCoral.title,
           level: firstCoral.level,
           rankPoints: firstCoral.rankPoints,
@@ -934,6 +1078,246 @@ async function startServer() {
         }
       }
     }
+
+    // Matchmaking sweep for queued real-player Ranked 1v1 contenders
+    const nowMs = Date.now();
+    for (const [qid, entry] of rankedQueue.entries()) {
+      if (entry.ws.readyState !== WebSocket.OPEN) {
+        rankedQueue.delete(qid);
+      }
+    }
+    if (rankedQueue.size >= 2) {
+      const entries = Array.from(rankedQueue.values()).sort((a, b) => a.joinedAt - b.joinedAt);
+      const matchedIds = new Set<string>();
+      for (let i = 0; i < entries.length; i += 1) {
+        const a = entries[i];
+        if (matchedIds.has(a.playerId)) continue;
+        const waitA = nowMs - a.joinedAt;
+        const windowA = waitA >= 10000 ? Infinity : waitA >= 5000 ? 400 : 150;
+
+        let bestIdx = -1;
+        let bestDiff = Infinity;
+        for (let j = i + 1; j < entries.length; j += 1) {
+          const b = entries[j];
+          if (matchedIds.has(b.playerId)) continue;
+          const waitB = nowMs - b.joinedAt;
+          const windowB = waitB >= 10000 ? Infinity : waitB >= 5000 ? 400 : 150;
+          const allowedDiff = Math.max(windowA, windowB);
+          const diff = Math.abs(a.rankPoints - b.rankPoints);
+          if (diff <= allowedDiff && diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = j;
+          }
+        }
+        if (bestIdx >= 0) {
+          const b = entries[bestIdx];
+          matchedIds.add(a.playerId);
+          matchedIds.add(b.playerId);
+          rankedQueue.delete(a.playerId);
+          rankedQueue.delete(b.playerId);
+
+          const code = generateRoomCode();
+          const settings = normalizeMatchCustomSettings({
+            ...DEFAULT_MATCH_CUSTOM_SETTINGS,
+            formatMode: 'best_of',
+            roundLimit: 3,
+            roundSeconds: 45,
+            endRule: 'timer_score',
+          });
+          const limits = computeMatchWinLimits(settings);
+          const avgRp = Math.round((a.rankPoints + b.rankPoints) / 2);
+          const rankedLeague = resolveRankedLeagueFromRp(avgRp);
+          const lang: 'id' | 'en' = a.lang === 'en' && b.lang === 'en' ? 'en' : 'id';
+
+          const hostInitBlocks = computeLanTeamBlocks('1v1', [a.characterId], settings);
+          const guestInitBlocks = computeLanTeamBlocks('1v1', [b.characterId], settings);
+          const hostP: LanPlayer = {
+            id: a.playerId,
+            name: a.username,
+            username: a.username,
+            avatarId: a.avatarId,
+            avatarFrameId: a.avatarFrameId,
+            avatarBgColor: a.avatarBgColor,
+            customAvatarDataUrl: a.customAvatarDataUrl,
+            title: a.title,
+            level: a.level,
+            rankPoints: a.rankPoints,
+            bestWpm: a.bestWpm,
+            totalWins: a.totalWins,
+            team: 'aqua',
+            slotIndex: 0,
+            ready: true,
+            shopReady: false,
+            connected: true,
+            disconnectedAt: null,
+            lastEmoteAt: 0,
+            hp: hostInitBlocks.left + hostInitBlocks.main + hostInitBlocks.right,
+            guard: 0,
+            overdrive: 0,
+            blocks: {
+              left: hostInitBlocks.left,
+              leftMax: hostInitBlocks.leftMax,
+              main: hostInitBlocks.main,
+              mainMax: hostInitBlocks.mainMax,
+              right: hostInitBlocks.right,
+              rightMax: hostInitBlocks.rightMax,
+            },
+            characterId: a.characterId,
+            skinId: a.skinId,
+            keyboardShape: a.characterId,
+            backgroundId: a.backgroundId,
+            deskmat: a.backgroundId,
+            ws: a.ws,
+          };
+          const guestP: LanPlayer = {
+            id: b.playerId,
+            name: b.username,
+            username: b.username,
+            avatarId: b.avatarId,
+            avatarFrameId: b.avatarFrameId,
+            avatarBgColor: b.avatarBgColor,
+            customAvatarDataUrl: b.customAvatarDataUrl,
+            title: b.title,
+            level: b.level,
+            rankPoints: b.rankPoints,
+            bestWpm: b.bestWpm,
+            totalWins: b.totalWins,
+            team: 'coral',
+            slotIndex: 1,
+            ready: true,
+            shopReady: false,
+            connected: true,
+            disconnectedAt: null,
+            lastEmoteAt: 0,
+            hp: guestInitBlocks.left + guestInitBlocks.main + guestInitBlocks.right,
+            guard: 0,
+            overdrive: 0,
+            blocks: {
+              left: guestInitBlocks.left,
+              leftMax: guestInitBlocks.leftMax,
+              main: guestInitBlocks.main,
+              mainMax: guestInitBlocks.mainMax,
+              right: guestInitBlocks.right,
+              rightMax: guestInitBlocks.rightMax,
+            },
+            characterId: b.characterId,
+            skinId: b.skinId,
+            keyboardShape: b.characterId,
+            backgroundId: b.backgroundId,
+            deskmat: b.backgroundId,
+            ws: b.ws,
+          };
+          const rankedRoom: LanRoom = {
+            code,
+            teamMode: '1v1',
+            isRanked: true,
+            league: rankedLeague,
+            lang,
+            totalRounds: limits.maxRounds,
+            targetWins: limits.winsNeeded,
+            settings,
+            aquaWins: 0,
+            coralWins: 0,
+            round: 1,
+            phase: 1,
+            status: 'playing',
+            timerMode: 'combat',
+            combatSecondsLeft: settings.roundSeconds,
+            buySecondsLeft: settings.buySeconds,
+            stageShopSecondsLeft: 0,
+            stageShopTimer: null,
+            pausedByDisconnect: false,
+            pausedPlayerId: null,
+            pausedPlayerName: null,
+            pauseExpiresAt: null,
+            neutralWaveCounter: 0,
+            activeNeutralPackets: new Map(),
+            processedEvents: new Set(),
+            processedEventQueue: [],
+            teamStates: {
+              aqua: createTeamStateForRoom('1v1', [hostP], 'aqua', settings),
+              coral: createTeamStateForRoom('1v1', [guestP], 'coral', settings),
+            },
+            createdAt: nowMs,
+            host: hostP,
+            guest: guestP,
+            players: [hostP, guestP],
+          };
+          rooms.set(code, rankedRoom);
+
+          const attachA = (a.ws as WebSocket & { __attachRoom?: (c: string, pid: string) => void }).__attachRoom;
+          const attachB = (b.ws as WebSocket & { __attachRoom?: (c: string, pid: string) => void }).__attachRoom;
+          attachA?.(code, hostP.id);
+          attachB?.(code, guestP.id);
+
+          const aquaSnap = serializeTeamSnapshot(rankedRoom.teamStates.aqua);
+          const coralSnap = serializeTeamSnapshot(rankedRoom.teamStates.coral);
+
+          sendJson(a.ws, {
+            type: 'RANKED_MATCH_FOUND',
+            roomCode: code,
+            role: 'host',
+            myTeam: 'aqua',
+            mySlotIndex: 0,
+            league: rankedLeague,
+            lang,
+            totalRounds: limits.maxRounds,
+            customSettings: settings,
+            initialAqua: aquaSnap,
+            initialCoral: coralSnap,
+            opponent: {
+              id: guestP.id,
+              name: guestP.username,
+              username: guestP.username,
+              avatarId: guestP.avatarId,
+              avatarFrameId: guestP.avatarFrameId,
+              avatarBgColor: guestP.avatarBgColor,
+              customAvatarDataUrl: guestP.customAvatarDataUrl,
+              title: guestP.title,
+              level: guestP.level,
+              rankPoints: guestP.rankPoints,
+              bestWpm: guestP.bestWpm,
+              totalWins: guestP.totalWins,
+              characterId: guestP.characterId,
+              skinId: guestP.skinId,
+              backgroundId: guestP.backgroundId,
+            },
+          });
+          sendJson(b.ws, {
+            type: 'RANKED_MATCH_FOUND',
+            roomCode: code,
+            role: 'guest',
+            myTeam: 'coral',
+            mySlotIndex: 1,
+            league: rankedLeague,
+            lang,
+            totalRounds: limits.maxRounds,
+            customSettings: settings,
+            initialAqua: aquaSnap,
+            initialCoral: coralSnap,
+            opponent: {
+              id: hostP.id,
+              name: hostP.username,
+              username: hostP.username,
+              avatarId: hostP.avatarId,
+              avatarFrameId: hostP.avatarFrameId,
+              avatarBgColor: hostP.avatarBgColor,
+              customAvatarDataUrl: hostP.customAvatarDataUrl,
+              title: hostP.title,
+              level: hostP.level,
+              rankPoints: hostP.rankPoints,
+              bestWpm: hostP.bestWpm,
+              totalWins: hostP.totalWins,
+              characterId: hostP.characterId,
+              skinId: hostP.skinId,
+              backgroundId: hostP.backgroundId,
+            },
+          });
+          broadcastRoomState(rankedRoom);
+          broadcastServerStats(wss);
+        }
+      }
+    }
   }, 1000);
 
   wss.on('close', () => clearInterval(roomTickInterval));
@@ -941,6 +1325,16 @@ async function startServer() {
   wss.on('connection', (ws) => {
     let attachedRoomCode: string | null = null;
     let attachedPlayerId: string | null = null;
+    let queuedPlayerId: string | null = null;
+    (ws as WebSocket & { __attachRoom?: (c: string, pid: string) => void }).__attachRoom = (
+      code: string,
+      pid: string
+    ) => {
+      attachedRoomCode = code;
+      attachedPlayerId = pid;
+      queuedPlayerId = null;
+    };
+    broadcastServerStats(wss);
 
     const removePlayerImmediately = (notifyOpponent = true, reason?: string) => {
       if (!attachedRoomCode) return;
@@ -1003,6 +1397,11 @@ async function startServer() {
     };
 
     const handleSocketDisconnect = () => {
+      if (queuedPlayerId) {
+        rankedQueue.delete(queuedPlayerId);
+        queuedPlayerId = null;
+      }
+      broadcastServerStats(wss);
       if (!attachedRoomCode) return;
       const room = rooms.get(attachedRoomCode);
       if (!room) {
@@ -1059,6 +1458,50 @@ async function startServer() {
           return;
         }
 
+        if (type === 'GET_SERVER_STATS') {
+          sendJson(ws, {
+            type: 'SERVER_STATS',
+            onlineCount: Math.max(1, getOnlineClientCount(wss)),
+            rankedQueueCount: rankedQueue.size,
+          });
+          return;
+        }
+
+        if (type === 'RANKED_QUEUE_JOIN') {
+          const pid = msgPlayerId || `rq_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+          removePlayerImmediately(true, 'RANKED_QUEUE');
+          queuedPlayerId = pid;
+          rankedQueue.set(pid, {
+            playerId: pid,
+            username: String(msg.username || msg.name || 'Montir').trim().slice(0, 18) || 'Montir',
+            rankPoints: sanitizeFiniteInt(msg.rankPoints, 100, 0, 99999),
+            level: sanitizeFiniteInt(msg.level, 1, 1, 999),
+            title: String(msg.title || 'montir_baru').slice(0, 32),
+            avatarId: sanitizeAvatarId(msg.avatarId),
+            avatarFrameId: sanitizeAvatarFrameId(msg.avatarFrameId),
+            avatarBgColor: sanitizeAvatarBgColor(msg.avatarBgColor),
+            customAvatarDataUrl: sanitizeCustomAvatarDataUrl(msg.customAvatarDataUrl),
+            characterId: String(msg.characterId || 'classic_office_tkl').slice(0, 32),
+            skinId: String(msg.skinId || 'office_matte_black').slice(0, 32),
+            backgroundId: String(msg.backgroundId || 'polos_hitam').slice(0, 32),
+            lang: msg.lang === 'en' ? 'en' : 'id',
+            bestWpm: sanitizeFiniteInt(msg.bestWpm, 0, 0, 400),
+            totalWins: sanitizeFiniteInt(msg.totalWins, 0, 0, 99999),
+            joinedAt: Date.now(),
+            ws,
+          });
+          broadcastServerStats(wss);
+          return;
+        }
+
+        if (type === 'RANKED_QUEUE_LEAVE') {
+          const pid = msgPlayerId || queuedPlayerId;
+          if (pid) rankedQueue.delete(pid);
+          if (queuedPlayerId === pid) queuedPlayerId = null;
+          broadcastServerStats(wss);
+          return;
+        }
+
         if (type === 'LIST_ROOMS') {
           sendJson(ws, { type: 'ROOMS_LIST', rooms: serializeOpenRooms() });
           return;
@@ -1095,6 +1538,9 @@ async function startServer() {
             name: hostName,
             username: hostName,
             avatarId: sanitizeAvatarId(msg.avatarId),
+            avatarFrameId: sanitizeAvatarFrameId(msg.avatarFrameId),
+            avatarBgColor: sanitizeAvatarBgColor(msg.avatarBgColor),
+            customAvatarDataUrl: sanitizeCustomAvatarDataUrl(msg.customAvatarDataUrl),
             title: String(msg.title || 'montir_baru').slice(0, 32),
             level: sanitizeFiniteInt(msg.level, 1, 1, 999),
             rankPoints: sanitizeFiniteInt(msg.rankPoints, 100, 0, 99999),
@@ -1303,6 +1749,9 @@ async function startServer() {
             name: joinerName,
             username: joinerName,
             avatarId: sanitizeAvatarId(msg.avatarId),
+            avatarFrameId: sanitizeAvatarFrameId(msg.avatarFrameId),
+            avatarBgColor: sanitizeAvatarBgColor(msg.avatarBgColor),
+            customAvatarDataUrl: sanitizeCustomAvatarDataUrl(msg.customAvatarDataUrl),
             title: String(msg.title || 'montir_baru').slice(0, 32),
             level: sanitizeFiniteInt(msg.level, 1, 1, 999),
             rankPoints: sanitizeFiniteInt(msg.rankPoints, 100, 0, 99999),
@@ -1367,6 +1816,15 @@ async function startServer() {
             sender.username = cleanName;
           }
           if (msg.avatarId) sender.avatarId = sanitizeAvatarId(msg.avatarId);
+          if (msg.avatarFrameId !== undefined) {
+            sender.avatarFrameId = sanitizeAvatarFrameId(msg.avatarFrameId);
+          }
+          if (msg.avatarBgColor !== undefined) {
+            sender.avatarBgColor = sanitizeAvatarBgColor(msg.avatarBgColor);
+          }
+          if ('customAvatarDataUrl' in msg) {
+            sender.customAvatarDataUrl = sanitizeCustomAvatarDataUrl(msg.customAvatarDataUrl);
+          }
           if (msg.title) sender.title = String(msg.title).slice(0, 32);
           if (typeof msg.level === 'number') sender.level = sanitizeFiniteInt(msg.level, sender.level, 1, 999);
           if (typeof msg.rankPoints === 'number') {

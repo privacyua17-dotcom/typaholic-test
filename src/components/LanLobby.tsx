@@ -10,6 +10,7 @@ import {
   LanServerEvent,
   LanTransportKind,
   OpenRoomSummary,
+  ServerStats,
   WsConnectionStatus,
 } from '../engine/lanClient';
 import {
@@ -20,6 +21,7 @@ import {
 } from '../data/matchRules';
 import {
   ArenaBackgroundId,
+  AvatarFrameId,
   KeyboardCharacterId,
   LanAvatarId,
   LanRoomConfig,
@@ -31,7 +33,7 @@ import {
   RoundOption,
   SkinId,
 } from '../types/game';
-import { MascotPixel } from './BrandAndVfxAssets';
+import { AvatarWithFrame } from './AvatarWithFrame';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
 import { MatchRulesPanel } from './MatchRulesPanel';
@@ -97,6 +99,9 @@ interface ParticipantMeta {
   name: string;
   username?: string;
   avatarId?: LanAvatarId;
+  avatarFrameId?: AvatarFrameId;
+  avatarBgColor?: string;
+  customAvatarDataUrl?: string | null;
   title?: string;
   level?: number;
   rankPoints?: number;
@@ -141,17 +146,22 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
   const [serverInfo, setServerInfo] = useState<ServerInfoResponse | null>(null);
   const [wsStatus, setWsStatus] = useState<WsConnectionStatus>(() => lanClient.getStatus());
   const [transport, setTransport] = useState<LanTransportKind>(() => lanClient.getTransport());
+  const [serverStats, setServerStats] = useState<ServerStats>(() => lanClient.getServerStats());
   const [playerName, setPlayerName] = useState(() => {
     const saved = profile?.username?.trim();
     return saved || 'Montir';
   });
   const myAvatarId: LanAvatarId =
     profile?.avatarId || profile?.avatarVariant || 'cat_cool';
+  const myAvatarFrameId: AvatarFrameId = profile?.avatarFrameId || 'frame_basic';
+  const myAvatarBgColor = profile?.avatarBgColor || '#1B2030';
+  const myCustomAvatarDataUrl = profile?.customAvatarDataUrl ?? null;
   const myTitleId = profile?.title || profile?.titleId || 'montir_baru';
   const myLevel = profile?.level ?? 1;
   const myRankPoints = profile?.rankPoints ?? DEFAULT_RANK_POINTS;
   const myBestWpm = profile?.bestWpm ?? 0;
   const myTotalWins = profile?.totalWins ?? 0;
+  useEffect(() => lanClient.subscribeServerStats(setServerStats), []);
   const [joinCode, setJoinCode] = useState(() => sanitizeRoomCode(initialRoomCode) || '');
   const [openRooms, setOpenRooms] = useState<OpenRoomSummary[]>([]);
   const [isRefreshingRooms, setIsRefreshingRooms] = useState(false);
@@ -318,6 +328,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
           name: evt.host.username || evt.host.name,
           username: evt.host.username || evt.host.name,
           avatarId: evt.host.avatarId,
+          avatarFrameId: evt.host.avatarFrameId,
+          avatarBgColor: evt.host.avatarBgColor,
+          customAvatarDataUrl: evt.host.customAvatarDataUrl,
           title: evt.host.title,
           level: evt.host.level,
           rankPoints: evt.host.rankPoints,
@@ -333,6 +346,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
               name: evt.guest.username || evt.guest.name,
               username: evt.guest.username || evt.guest.name,
               avatarId: evt.guest.avatarId,
+              avatarFrameId: evt.guest.avatarFrameId,
+              avatarBgColor: evt.guest.avatarBgColor,
+              customAvatarDataUrl: evt.guest.customAvatarDataUrl,
               title: evt.guest.title,
               level: evt.guest.level,
               rankPoints: evt.guest.rankPoints,
@@ -366,6 +382,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             name: p.username || p.name,
             username: p.username || p.name,
             avatarId: p.avatarId,
+            avatarFrameId: p.avatarFrameId,
+            avatarBgColor: p.avatarBgColor,
+            customAvatarDataUrl: p.customAvatarDataUrl,
             title: p.title,
             level: p.level,
             rankPoints: p.rankPoints,
@@ -401,6 +420,10 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
               opp?.name ||
               (curRole === 'host' ? 'Guest P2' : 'Montir'),
             opponentAvatarId: opponents[0]?.avatarId || opp?.avatarId,
+            opponentAvatarFrameId: opponents[0]?.avatarFrameId || opp?.avatarFrameId,
+            opponentAvatarBgColor: opponents[0]?.avatarBgColor || opp?.avatarBgColor,
+            opponentCustomAvatarDataUrl:
+              opponents[0]?.customAvatarDataUrl ?? opp?.customAvatarDataUrl ?? null,
             opponentTitle: opponents[0]?.title || opp?.title,
             opponentLevel: opponents[0]?.level ?? opp?.level,
             opponentRankPoints: opponents[0]?.rankPoints ?? opp?.rankPoints,
@@ -411,6 +434,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             opponentBackgroundId: opponents[0]?.backgroundId || opp?.backgroundId,
             partnerName: partner?.username || partner?.name,
             partnerAvatarId: partner?.avatarId,
+            partnerAvatarFrameId: partner?.avatarFrameId,
+            partnerAvatarBgColor: partner?.avatarBgColor,
+            partnerCustomAvatarDataUrl: partner?.customAvatarDataUrl ?? null,
             partnerTitle: partner?.title,
             partnerLevel: partner?.level,
             partnerRankPoints: partner?.rankPoints,
@@ -421,6 +447,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             partnerBackgroundId: partner?.backgroundId,
             rival2Name: opponents[1]?.username || opponents[1]?.name,
             rival2AvatarId: opponents[1]?.avatarId,
+            rival2AvatarFrameId: opponents[1]?.avatarFrameId,
+            rival2AvatarBgColor: opponents[1]?.avatarBgColor,
+            rival2CustomAvatarDataUrl: opponents[1]?.customAvatarDataUrl ?? null,
             rival2Title: opponents[1]?.title,
             rival2Level: opponents[1]?.level,
             rival2RankPoints: opponents[1]?.rankPoints,
@@ -510,6 +539,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         name: cleanName,
         username: cleanName,
         avatarId: myAvatarId,
+        avatarFrameId: myAvatarFrameId,
+        avatarBgColor: myAvatarBgColor,
+        customAvatarDataUrl: myCustomAvatarDataUrl,
         title: myTitleId,
         level: myLevel,
         rankPoints: myRankPoints,
@@ -526,8 +558,11 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
     backgroundId,
     characterId,
     initialRoomCode,
+    myAvatarBgColor,
+    myAvatarFrameId,
     myAvatarId,
     myBestWpm,
+    myCustomAvatarDataUrl,
     myLevel,
     myRankPoints,
     myTitleId,
@@ -546,6 +581,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
       name: cleanName,
       username: cleanName,
       avatarId: myAvatarId,
+      avatarFrameId: myAvatarFrameId,
+      avatarBgColor: myAvatarBgColor,
+      customAvatarDataUrl: myCustomAvatarDataUrl,
       title: myTitleId,
       level: myLevel,
       rankPoints: myRankPoints,
@@ -569,8 +607,11 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
     backgroundId,
     characterId,
     league,
+    myAvatarBgColor,
+    myAvatarFrameId,
     myAvatarId,
     myBestWpm,
+    myCustomAvatarDataUrl,
     myLevel,
     myRankPoints,
     myTitleId,
@@ -655,6 +696,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         name: cleanName,
         username: cleanName,
         avatarId: myAvatarId,
+        avatarFrameId: myAvatarFrameId,
+        avatarBgColor: myAvatarBgColor,
+        customAvatarDataUrl: myCustomAvatarDataUrl,
         title: myTitleId,
         level: myLevel,
         rankPoints: myRankPoints,
@@ -701,6 +745,9 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         name: cleanName,
         username: cleanName,
         avatarId: myAvatarId,
+        avatarFrameId: myAvatarFrameId,
+        avatarBgColor: myAvatarBgColor,
+        customAvatarDataUrl: myCustomAvatarDataUrl,
         title: myTitleId,
         level: myLevel,
         rankPoints: myRankPoints,
@@ -1008,6 +1055,17 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                 </span>
               )}
             </div>
+
+            {serverStats.connected && (
+              <div className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#142922] px-3 py-2 font-mono-keeb text-xs font-bold text-[#8CCF8A] tabular-nums">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#8CCF8A] animate-pulse" />
+                <span>
+                  {lang === 'id'
+                    ? `${Math.max(1, serverStats.onlineCount)} Online · ${serverStats.rankedQueueCount} di Ranked`
+                    : `${Math.max(1, serverStats.onlineCount)} Online · ${serverStats.rankedQueueCount} in Ranked`}
+                </span>
+              </div>
+            )}
 
             <button
               type="button"
@@ -1383,7 +1441,14 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                             </div>
                             {occupant ? (
                               <div className="mt-1 flex items-center gap-2 min-w-0">
-                                <MascotPixel variant={occupant.avatarId || 'cat_cool'} size={28} />
+                                <AvatarWithFrame
+                                  avatarId={occupant.avatarId || 'cat_cool'}
+                                  customPhotoUrl={occupant.customAvatarDataUrl}
+                                  frameId={occupant.avatarFrameId}
+                                  bgColor={occupant.avatarBgColor}
+                                  rankPoints={occupant.rankPoints}
+                                  size={34}
+                                />
                                 <div className="min-w-0 flex-1">
                                   <div className="font-display text-sm font-extrabold text-white truncate">
                                     {occupant.username || occupant.name}
@@ -1487,7 +1552,14 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                               </span>
                             </div>
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <MascotPixel variant={hostState?.avatarId || 'cat_cool'} size={32} />
+                              <AvatarWithFrame
+                                avatarId={hostState?.avatarId || 'cat_cool'}
+                                customPhotoUrl={hostState?.customAvatarDataUrl}
+                                frameId={hostState?.avatarFrameId}
+                                bgColor={hostState?.avatarBgColor}
+                                rankPoints={hostRp}
+                                size={38}
+                              />
                               <div className="min-w-0">
                                 <div className="font-display text-base font-extrabold text-white truncate">
                                   {hostState?.username || hostState?.name || 'Montir'}
@@ -1538,7 +1610,14 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                             </div>
                             {guestState ? (
                               <div className="flex items-center gap-2.5 min-w-0">
-                                <MascotPixel variant={guestState.avatarId || 'cat_happy'} size={32} />
+                                <AvatarWithFrame
+                                  avatarId={guestState.avatarId || 'cat_happy'}
+                                  customPhotoUrl={guestState.customAvatarDataUrl}
+                                  frameId={guestState.avatarFrameId}
+                                  bgColor={guestState.avatarBgColor}
+                                  rankPoints={guestRp}
+                                  size={38}
+                                />
                                 <div className="min-w-0">
                                   <div className="font-display text-base font-extrabold text-white truncate">
                                     {guestState.username || guestState.name}

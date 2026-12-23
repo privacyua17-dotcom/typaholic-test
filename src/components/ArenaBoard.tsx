@@ -328,7 +328,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const matchStartTimeRef = useRef(Date.now());
   const resolvedPlayerName = playerUsername?.trim() || 'Montir';
   const is2v2 = mode === 'team_2v2' || mode === 'lan_2v2';
-  const isLan = mode === 'lan_duel' || mode === 'lan_2v2';
+  const isLan =
+    mode === 'lan_duel' ||
+    mode === 'lan_2v2' ||
+    (mode === 'ranked_1v1' && Boolean(lanRoom));
   const isRankedFair = mode === 'ranked_1v1';
   const isPvpMode =
     mode === 'ranked_1v1' ||
@@ -339,7 +342,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
   const myLanTeam = lanRoom?.myTeam || 'aqua';
   const hasHumanPartner = mode === 'lan_2v2' && Boolean(lanRoom?.partnerName);
   const hasHumanRival = isLan
-    ? mode === 'lan_duel'
+    ? mode === 'lan_duel' || (mode === 'ranked_1v1' && Boolean(lanRoom))
       ? true
       : Boolean(
           lanRoom?.participants?.some((p) => p.team !== myLanTeam) ||
@@ -6557,6 +6560,22 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         rivalCharacterName={rivalChar.name}
         rival2Name={rival2Name}
         playerMood={playerMood}
+        playerAvatarId={profile?.avatarId || profile?.avatarVariant}
+        playerAvatarFrameId={profile?.avatarFrameId}
+        playerAvatarBgColor={profile?.avatarBgColor}
+        playerCustomAvatarDataUrl={profile?.customAvatarDataUrl}
+        playerRankPoints={profile?.rankPoints}
+        rivalAvatarId={isLan ? lanRoom?.opponentAvatarId : undefined}
+        rivalAvatarFrameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
+        rivalAvatarBgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
+        rivalCustomAvatarDataUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
+        rivalRankPoints={
+          isLan
+            ? lanRoom?.opponentRankPoints
+            : mode === 'ranked_1v1'
+            ? rankedOpponent?.rp
+            : undefined
+        }
         playerBlocks={playerBlocks}
         rivalBlocks={rivalBlocks}
         playerGuard={playerGuard}

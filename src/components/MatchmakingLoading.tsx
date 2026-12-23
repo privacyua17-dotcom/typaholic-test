@@ -1,19 +1,29 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FastForward, Radar, Shield, Sparkles, Swords, X } from 'lucide-react';
+import { Bot, FastForward, Radar, Shield, Sparkles, Swords, X } from 'lucide-react';
 import { KEYBOARD_CHARACTERS, KEYBOARD_SKINS } from '../data/catalog';
 import { getDeskmatById } from '../data/deskmats';
 import { DEFAULT_RANK_POINTS, generateRankedBotOpponent, getRankedTier } from '../data/ranked';
-import { getPlayerTitleLabel } from '../data/titles';
+import { getPlayerTitleLabel, getTitleLabelById } from '../data/titles';
 import { soundEngine } from '../engine/audio';
 import {
+  lanClient,
+  LanServerEvent,
+  RankedMatchFoundOpponent,
+  ServerStats,
+} from '../engine/lanClient';
+import {
   ArenaBackgroundId,
+  AvatarFrameId,
+  AvatarId,
+  LanRoomConfig,
   Language,
   PlayerProfile,
   RankedOpponent,
   SkinId,
 } from '../types/game';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
-import { MascotPixel, TypaholicLogoPixel } from './BrandAndVfxAssets';
+import { AvatarWithFrame } from './AvatarWithFrame';
+import { TypaholicLogoPixel } from './BrandAndVfxAssets';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
 import { RankEmblemArt } from './assets/RankEmblemArt';
@@ -24,7 +34,7 @@ interface MatchmakingLoadingProps {
   playerRankPoints?: number;
   profile: PlayerProfile;
   skinId?: SkinId;
-  onFound: (opponent: RankedOpponent) => void;
+  onFound: (opponent: RankedOpponent, lanRoom?: LanRoomConfig | null) => void;
   onCancel: () => void;
 }
 
@@ -36,6 +46,10 @@ const SCAN_CANDIDATE_NAMES = [
   'LinearZero',
   'BrassPlate',
 ];
+
+const BOT_OFFER_MS = 15000;
+const BOT_AUTO_MS = 18000;
+const REVEAL_HOLD_MS = 1800;
 
 export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
   lang,
@@ -72,78 +86,164 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
     );
   }, [playerChar, profile.equippedSkinByCharacter, profile.equippedSkinId, skinId]);
 
-  const playerAvatar = profile.avatarId || profile.avatarVariant || 'cat_cool';
+  const playerAvatar: AvatarId = profile.avatarId || profile.avatarVariant || 'cat_cool';
+  const playerFrame: AvatarFrameId = profile.avatarFrameId || 'frame_basic';
+  const playerBgColor = profile.avatarBgColor || '#1B2030';
   const playerUsername = profile.username?.trim() || 'Montir';
   const playerTitle = getPlayerTitleLabel(profile, lang);
 
-  const opponentRef = useRef<RankedOpponent | null>(null);
-  if (!opponentRef.current) {
-    opponentRef.current = generateRankedBotOpponent(effectiveRp);
+  const botFallbackRef = useRef<RankedOpponent | null>(null);
+  if (!botFallbackRef.current) {
+    botFallbackRef.current = generateRankedBotOpponent(effectiveRp);
   }
-  const matchedOpponent = opponentRef.current;
-  const oppTier = useMemo(() => getRankedTier(matchedOpponent.rp), [matchedOpponent.rp]);
-  const oppChar = useMemo(
-    () =>
-      KEYBOARD_CHARACTERS.find((c) => c.id === matchedOpponent.characterId) ||
-      KEYBOARD_CHARACTERS[1],
-    [matchedOpponent.characterId]
-  );
-  const oppSkin = useMemo(
-    () =>
-      KEYBOARD_SKINS.find((s) => s.id === matchedOpponent.skinId) || KEYBOARD_SKINS[1],
-    [matchedOpponent.skinId]
-  );
-  const oppDeskmat = useMemo(
-    () => getDeskmatById(matchedOpponent.backgroundId),
-    [matchedOpponent.backgroundId]
-  );
 
+  const [serverStats, setServerStats] = useState<ServerStats>(() => lanClient.getServerStats());
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [locked, setLocked] = useState(false);
   const [candidateIdx, setCandidateIdx] = useState(0);
+  const [isLiveMatch, setIsLiveMatch] = useState(false);
+  const [lockedOpponent, setLockedOpponent] = useState<RankedOpponent | null>(null);
+  const [liveOpponentMeta, setLiveOpponentMeta] = useState<RankedMatchFoundOpponent | null>(null);
+  const [matchedLanConfig, setMatchedLanConfig] = useState<LanRoomConfig | null>(null);
+  const [keepWaitingPast15s, setKeepWaitingPast15s] = useState(false);
+
   const finishedRef = useRef(false);
   const lockedRef = useRef(false);
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const matchedOpponentRef = useRef<RankedOpponent | null>(null);
+  const matchedLanRef = useRef<LanRoomConfig | null>(null);
 
   const handleProceed = useCallback(() => {
-    if (finishedRef.current || !lockedRef.current) return;
+    if (finishedRef.current || !lockedRef.current || !matchedOpponentRef.current) return;
     finishedRef.current = true;
+    if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     soundEngine.playKeystroke(3);
-    onFound(matchedOpponent);
-  }, [matchedOpponent, onFound]);
+    onFound(matchedOpponentRef.current, matchedLanRef.current);
+  }, [onFound]);
+
+  const lockBotOpponent = useCallback(() => {
+    if (lockedRef.current || finishedRef.current) return;
+    lanClient.leaveRankedQueue();
+    const bot = botFallbackRef.current || generateRankedBotOpponent(effectiveRp);
+    lockedRef.current = true;
+    matchedOpponentRef.current = bot;
+    matchedLanRef.current = null;
+    setIsLiveMatch(false);
+    setLiveOpponentMeta(null);
+    setMatchedLanConfig(null);
+    setLockedOpponent(bot);
+    soundEngine.playMatchFound();
+    revealTimerRef.current = setTimeout(() => {
+      if (!finishedRef.current) {
+        finishedRef.current = true;
+        onFound(bot, null);
+      }
+    }, REVEAL_HOLD_MS);
+  }, [effectiveRp, onFound]);
+
+  const handleCancel = useCallback(() => {
+    if (lockedRef.current && matchedLanRef.current) return;
+    finishedRef.current = true;
+    if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+    lanClient.leaveRankedQueue();
+    soundEngine.playKeystroke(0);
+    onCancel();
+  }, [onCancel]);
 
   useEffect(() => {
     soundEngine.unlock();
-    const start = performance.now();
-    const lockAtMs = 1550;
-    const totalMs = 2400;
+    const unsubStats = lanClient.subscribeServerStats(setServerStats);
 
+    const unsubLan = lanClient.subscribe((evt: LanServerEvent) => {
+      if (evt.type !== 'RANKED_MATCH_FOUND' || lockedRef.current || finishedRef.current) return;
+      const opp = evt.opponent;
+      const oppRanked: RankedOpponent = {
+        name: opp.username || opp.name,
+        rp: opp.rankPoints,
+        characterId: opp.characterId,
+        skinId: opp.skinId,
+        backgroundId: opp.backgroundId,
+        targetWpm: opp.bestWpm || 60,
+        league: evt.league,
+      };
+      const cfg: LanRoomConfig = {
+        roomCode: evt.roomCode,
+        role: evt.role,
+        teamMode: '1v1',
+        isRanked: true,
+        myTeam: evt.myTeam,
+        mySlotIndex: evt.mySlotIndex,
+        league: evt.league,
+        lang: evt.lang,
+        totalRounds: evt.totalRounds,
+        customSettings: evt.customSettings,
+        initialAqua: evt.initialAqua,
+        initialCoral: evt.initialCoral,
+        opponentName: opp.username || opp.name,
+        opponentAvatarId: opp.avatarId,
+        opponentAvatarFrameId: opp.avatarFrameId,
+        opponentAvatarBgColor: opp.avatarBgColor,
+        opponentCustomAvatarDataUrl: opp.customAvatarDataUrl ?? null,
+        opponentTitle: opp.title,
+        opponentLevel: opp.level,
+        opponentRankPoints: opp.rankPoints,
+        opponentBestWpm: opp.bestWpm,
+        opponentTotalWins: opp.totalWins,
+        opponentCharacterId: opp.characterId,
+        opponentSkinId: opp.skinId,
+        opponentBackgroundId: opp.backgroundId,
+      };
+      lockedRef.current = true;
+      matchedOpponentRef.current = oppRanked;
+      matchedLanRef.current = cfg;
+      setIsLiveMatch(true);
+      setLiveOpponentMeta(opp);
+      setMatchedLanConfig(cfg);
+      setLockedOpponent(oppRanked);
+      soundEngine.playMatchFound();
+      revealTimerRef.current = setTimeout(() => {
+        if (!finishedRef.current) {
+          finishedRef.current = true;
+          onFound(oppRanked, cfg);
+        }
+      }, REVEAL_HOLD_MS);
+    });
+
+    // Enter real-player Ranked 1v1 matchmaking queue
+    void lanClient.joinRankedQueue({
+      username: playerUsername,
+      rankPoints: effectiveRp,
+      level: profile.level,
+      title: profile.title || profile.titleId || 'montir_baru',
+      avatarId: playerAvatar,
+      avatarFrameId: playerFrame,
+      avatarBgColor: playerBgColor,
+      customAvatarDataUrl: profile.customAvatarDataUrl ?? null,
+      characterId: playerChar.id,
+      skinId: playerSkin.id,
+      backgroundId: effectiveBgId,
+      lang,
+      bestWpm: profile.bestWpm || 0,
+      totalWins: profile.totalWins || 0,
+    });
+
+    const start = performance.now();
     const tickId = setInterval(() => {
+      if (lockedRef.current || finishedRef.current) return;
       const elapsed = performance.now() - start;
-      setElapsedMs(Math.min(totalMs, elapsed));
-      if (!lockedRef.current && elapsed >= lockAtMs) {
-        lockedRef.current = true;
-        setLocked(true);
-        soundEngine.playMatchFound();
-      }
-      if (!finishedRef.current && elapsed >= totalMs) {
-        finishedRef.current = true;
-        clearInterval(tickId);
-        onFound(matchedOpponent);
-      }
-    }, 50);
+      setElapsedMs(elapsed);
+    }, 100);
 
     const cycleId = setInterval(() => {
       if (!lockedRef.current) {
         setCandidateIdx((idx) => (idx + 1) % SCAN_CANDIDATE_NAMES.length);
       }
-    }, 240);
+    }, 300);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (anyModalOpen() || isTextInputElement(document.activeElement)) return;
       if (e.key === 'Escape' && !lockedRef.current) {
         e.preventDefault();
-        soundEngine.playKeystroke(0);
-        onCancel();
+        handleCancel();
       } else if ((e.key === ' ' || e.key === 'Enter') && lockedRef.current) {
         e.preventDefault();
         handleProceed();
@@ -152,14 +252,84 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
+      unsubStats();
+      unsubLan();
       clearInterval(tickId);
       clearInterval(cycleId);
+      if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
       window.removeEventListener('keydown', onKeyDown);
+      if (!lockedRef.current) {
+        lanClient.leaveRankedQueue();
+      }
     };
-  }, [handleProceed, matchedOpponent, onCancel, onFound]);
+  }, [
+    effectiveBgId,
+    effectiveRp,
+    handleCancel,
+    handleProceed,
+    lang,
+    onFound,
+    playerAvatar,
+    playerBgColor,
+    playerChar.id,
+    playerFrame,
+    playerSkin.id,
+    playerUsername,
+    profile.bestWpm,
+    profile.customAvatarDataUrl,
+    profile.level,
+    profile.title,
+    profile.titleId,
+    profile.totalWins,
+  ]);
 
-  const progressPct = Math.min(100, Math.round((elapsedMs / 2400) * 100));
-  const timerSec = (elapsedMs / 1000).toFixed(1);
+  // Auto-fallback to Calibration Bot at 18s unless user chose to keep waiting
+  useEffect(() => {
+    if (lockedRef.current || finishedRef.current || keepWaitingPast15s) return;
+    if (elapsedMs >= BOT_AUTO_MS) {
+      lockBotOpponent();
+    }
+  }, [elapsedMs, keepWaitingPast15s, lockBotOpponent]);
+
+  const locked = Boolean(lockedOpponent);
+  const searchWindowText =
+    elapsedMs >= 10000
+      ? lang === 'id'
+        ? 'Semua RP'
+        : 'Any RP'
+      : elapsedMs >= 5000
+      ? '±400 RP'
+      : '±150 RP';
+
+  const oppTier = useMemo(
+    () => (lockedOpponent ? getRankedTier(lockedOpponent.rp) : null),
+    [lockedOpponent]
+  );
+  const oppChar = useMemo(
+    () =>
+      lockedOpponent
+        ? KEYBOARD_CHARACTERS.find((c) => c.id === lockedOpponent.characterId) ||
+          KEYBOARD_CHARACTERS[1]
+        : KEYBOARD_CHARACTERS[1],
+    [lockedOpponent]
+  );
+  const oppSkin = useMemo(
+    () =>
+      lockedOpponent
+        ? KEYBOARD_SKINS.find((s) => s.id === lockedOpponent.skinId) || KEYBOARD_SKINS[1]
+        : KEYBOARD_SKINS[1],
+    [lockedOpponent]
+  );
+  const oppDeskmat = useMemo(
+    () => getDeskmatById(lockedOpponent?.backgroundId || 'polos_hitam'),
+    [lockedOpponent?.backgroundId]
+  );
+
+  const progressPct = locked
+    ? 100
+    : Math.min(100, Math.round((elapsedMs / BOT_AUTO_MS) * 100));
+  const timerSec = (Math.min(elapsedMs, 99900) / 1000).toFixed(1);
+  const showBotChoice = !locked && elapsedMs >= BOT_OFFER_MS;
 
   return (
     <div
@@ -172,23 +342,40 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
 
       <div className="relative z-10 w-full max-w-[980px] rounded-2xl border-[3px] border-[#181822] bg-[#1E2130]/95 p-3 sm:p-7 keeb-shadow-lg space-y-3 sm:space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b-2 border-[#343B52] pb-2.5 sm:pb-3.5">
-          <TypaholicLogoPixel version="RANKED 1V1 // MATCHMAKING" lang={lang} />
+          <TypaholicLogoPixel version="RANKED 1V1 // LIVE QUEUE" lang={lang} />
           <div className="flex items-center gap-2 flex-wrap">
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono-keeb text-[10px] font-bold tabular-nums ${
+                serverStats.connected
+                  ? 'border-[#8CCF8A]/50 bg-[#142922] text-[#8CCF8A]'
+                  : 'border-[#475569] bg-[#161925] text-[#F4EBDD]/70'
+              }`}
+            >
+              <span
+                className={`inline-block h-2 w-2 rounded-full ${
+                  serverStats.connected ? 'bg-[#8CCF8A] animate-pulse' : 'bg-[#64748B]'
+                }`}
+              />
+              <span>
+                {serverStats.connected
+                  ? lang === 'id'
+                    ? `${Math.max(1, serverStats.onlineCount)} Online · ${Math.max(1, serverStats.rankedQueueCount)} di Ranked`
+                    : `${Math.max(1, serverStats.onlineCount)} Online · ${Math.max(1, serverStats.rankedQueueCount)} in Ranked`
+                  : lang === 'id'
+                  ? 'Offline · Bot Siaga'
+                  : 'Offline · Bot Ready'}
+              </span>
+            </div>
             <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#8CCF8A]/45 bg-[#15281F] px-2.5 py-1 font-mono-keeb text-[10px] font-bold text-[#8CCF8A]">
               <Shield className="w-3.5 h-3.5" />
               <span>
-                {lang === 'id'
-                  ? 'Mode Ranked: 0% Efek Skin & Deskmat (Adil!)'
-                  : 'Ranked Mode: 0% Skin & Deskmat Effects (Fair!)'}
+                {lang === 'id' ? '0% Efek Skin & Deskmat' : '0% Skin & Deskmat Stats'}
               </span>
             </div>
             {!locked && (
               <button
                 type="button"
-                onClick={() => {
-                  soundEngine.playKeystroke(0);
-                  onCancel();
-                }}
+                onClick={handleCancel}
                 className="inline-flex items-center gap-1 rounded-lg border-2 border-[#181822] bg-[#2F2F40] px-3 py-1 font-pixel text-[10px] text-[#F4EBDD] hover:bg-[#3B3B50] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -198,23 +385,26 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
           </div>
         </header>
 
-        {/* Left Full Player Profile Card vs Center Radar vs Right Scanning/Matched Rival */}
         <div className="grid grid-cols-1 lg:grid-cols-11 gap-2.5 sm:gap-4 items-stretch">
-          {/* LEFT: FULL PLAYER PROFILE CARD */}
+          {/* LEFT: PLAYER PROFILE CARD */}
           <div
             className={`relative lg:col-span-5 rounded-2xl border-[3px] border-[#181822] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden ${activeDeskmat.cssClass}`}
-            style={{ boxShadow: `4px 4px 0 #181822, inset 0 0 0 2px ${activeDeskmat.stitchColor}` }}
           >
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
               <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="card" />
-              <div className="absolute inset-0 bg-[#0E111B]/45" />
+              <div className="absolute inset-0 bg-[#0E111B]/50" />
             </div>
 
             <div className="relative z-10 flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="h-12 w-12 rounded-xl border-2 border-[#181822] bg-[#141724] flex items-center justify-center shrink-0">
-                  <MascotPixel variant={playerAvatar} size={38} />
-                </div>
+                <AvatarWithFrame
+                  avatarId={playerAvatar}
+                  customPhotoUrl={profile.customAvatarDataUrl}
+                  frameId={playerFrame}
+                  bgColor={playerBgColor}
+                  rankPoints={effectiveRp}
+                  size={48}
+                />
                 <div className="min-w-0">
                   <div className="font-pixel text-[9px] text-[#57DCE0]">
                     {lang === 'id' ? 'PROFIL PENANTANG · KAMU' : 'YOUR PROFILE'}
@@ -259,12 +449,6 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               <span className="text-[#57DCE0] font-bold shrink-0">
                 {lang === 'id' ? 'Rekor' : 'Best'} {profile.bestWpm || 0} WPM
               </span>
-              <span
-                className="w-full text-[10px] font-bold truncate"
-                style={{ color: activeDeskmat.accentColor }}
-              >
-                Deskmat: {activeDeskmat.name[lang]}
-              </span>
             </div>
           </div>
 
@@ -299,49 +483,80 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
             </span>
           </div>
 
-          {/* RIGHT: SCANNING -> LOCKED RIVAL REVEAL */}
+          {/* RIGHT: LIVE QUEUE -> MATCH LOCKED */}
           <div className="lg:col-span-5 flex flex-col">
-            {!locked ? (
+            {!locked || !lockedOpponent || !oppTier ? (
               <div className="flex-1 rounded-2xl border-2 border-dashed border-[#57DCE0]/45 bg-[#151724] p-3 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-pixel text-[10px] text-[#F5C84C]">
-                    {lang === 'id' ? 'KALIBRASI ±60 RP...' : 'CALIBRATING ±60 RP...'}
+                    {lang === 'id'
+                      ? `MENCARI PEMAIN (${searchWindowText})...`
+                      : `FINDING PLAYER (${searchWindowText})...`}
                   </span>
                   <span className="font-mono-keeb text-xs font-bold text-[#57DCE0] animate-pulse">
                     {SCAN_CANDIDATE_NAMES[candidateIdx]}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3 rounded-xl border border-[#2C3347] bg-[#1C2030] p-4 opacity-80">
-                  <div className="h-12 w-12 rounded-xl border-2 border-[#343B52] bg-[#141722] flex items-center justify-center shrink-0">
-                    <MascotPixel variant="penguin_king" size={34} />
-                  </div>
+                <div className="flex items-center gap-3 rounded-xl border border-[#2C3347] bg-[#1C2030] p-4 opacity-85">
+                  <AvatarWithFrame avatarId="penguin_king" size={44} />
                   <div className="space-y-2 flex-1">
                     <div className="h-3.5 w-36 rounded bg-[#2D354A] animate-pulse" />
                     <div className="h-2.5 w-48 rounded bg-[#242B3D] animate-pulse" />
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#283044] bg-[#111520] px-3 py-2.5 text-xs font-mono-keeb text-[#F4EBDD]/75 space-y-1">
+                <div className="rounded-xl border border-[#283044] bg-[#111520] px-3 py-2.5 text-xs font-mono-keeb text-[#F4EBDD]/75 space-y-1.5">
                   <div className="font-bold text-[#57DCE0]">
                     {lang === 'id'
-                      ? `Mencari lawan Tier ${playerTier.name}...`
-                      : `Scanning ${playerTier.name} Tier...`}
+                      ? `Mencari Pemain Asli (${searchWindowText})...`
+                      : `Searching Real Player (${searchWindowText})...`}
                   </div>
                   <div>
                     {lang === 'id'
-                      ? `Rentang lawan: ${Math.max(0, effectiveRp - 60)}–${
-                          effectiveRp + 60
-                        } RP · Format FT2 (Best of 3)`
-                      : `Match window: ${Math.max(0, effectiveRp - 60)}–${
-                          effectiveRp + 60
-                        } RP · FT2 Format`}
+                      ? `Antrian Ranked: ${Math.max(1, serverStats.rankedQueueCount)} pemain · Bo3 · 45d`
+                      : `Ranked Queue: ${Math.max(1, serverStats.rankedQueueCount)} players · Bo3 · 45s`}
+                  </div>
+                  <div className="text-[10px] text-[#F4EBDD]/55">
+                    {lang === 'id'
+                      ? '0–5d: ±150 RP · 5–10d: ±400 RP · 10d+: Semua RP'
+                      : '0–5s: ±150 RP · 5–10s: ±400 RP · 10s+: Any RP'}
                   </div>
                 </div>
+
+                {showBotChoice && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={lockBotOpponent}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#F5C84C] px-3 py-2 font-pixel text-[9px] text-[#181822] hover:brightness-105 cursor-pointer"
+                    >
+                      <Bot className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'id' ? 'Lawan Bot Kalibrasi RP' : 'Play Calibration Bot'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKeepWaitingPast15s(true)}
+                      className="rounded-xl border-2 border-[#343B52] bg-[#202436] px-3 py-2 font-mono-keeb text-[10px] font-bold text-[#57DCE0] hover:border-[#57DCE0] cursor-pointer"
+                    >
+                      {keepWaitingPast15s
+                        ? lang === 'id'
+                          ? 'Tetap Menunggu...'
+                          : 'Still Waiting...'
+                        : lang === 'id'
+                        ? 'Tunggu Pemain'
+                        : 'Keep Waiting'}
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div
-                className={`relative flex-1 rounded-2xl border-[3px] border-[#8CCF8A] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden animate-slide-up-fade ${oppDeskmat.cssClass}`}
+                className={`relative flex-1 rounded-2xl border-[3px] p-3 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden animate-slide-up-fade ${oppDeskmat.cssClass} ${
+                  isLiveMatch ? 'border-[#57DCE0]' : 'border-[#F5C84C]'
+                }`}
               >
                 <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
                   <DeskmatArtOverlay deskmatId={oppDeskmat.id} variant="card" />
@@ -350,19 +565,34 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
 
                 <div className="relative z-10 flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-12 w-12 rounded-xl border-2 border-[#181822] bg-[#141724] flex items-center justify-center shrink-0">
-                      <MascotPixel variant="penguin_king" size={38} />
-                    </div>
+                    <AvatarWithFrame
+                      avatarId={liveOpponentMeta?.avatarId || 'penguin_king'}
+                      customPhotoUrl={liveOpponentMeta?.customAvatarDataUrl}
+                      frameId={liveOpponentMeta?.avatarFrameId}
+                      bgColor={liveOpponentMeta?.avatarBgColor}
+                      rankPoints={lockedOpponent.rp}
+                      size={48}
+                    />
                     <div className="min-w-0">
-                      <div className="inline-flex items-center gap-1 font-pixel text-[9px] text-[#8CCF8A]">
+                      <div
+                        className={`inline-flex items-center gap-1 font-pixel text-[9px] ${
+                          isLiveMatch ? 'text-[#57DCE0]' : 'text-[#F5C84C]'
+                        }`}
+                      >
                         <Sparkles className="w-3 h-3" />
-                        <span>{lang === 'id' ? 'LAWAN TERKUNCI' : 'MATCH LOCKED'}</span>
+                        <span>
+                          {isLiveMatch
+                            ? 'PEMAIN ASLI · LIVE 1V1'
+                            : 'BOT KALIBRASI'}
+                        </span>
                       </div>
                       <div className="font-display text-xl font-extrabold text-white truncate leading-tight">
-                        {matchedOpponent.name}
+                        {lockedOpponent.name}
                       </div>
                       <div className="font-mono-keeb text-[11px] text-[#F4EBDD]/85 truncate">
-                        {oppChar.name} · {oppSkin.name}
+                        {isLiveMatch && liveOpponentMeta
+                          ? `Lv.${liveOpponentMeta.level} · ${getTitleLabelById(liveOpponentMeta.title, lang)}`
+                          : `${oppChar.name} · ${oppSkin.name}`}
                       </div>
                     </div>
                   </div>
@@ -376,7 +606,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                   >
                     <RankEmblemArt tierId={oppTier.id} size={16} />
                     <span>
-                      {oppTier.shortLabel} · {matchedOpponent.rp} RP
+                      {oppTier.shortLabel} · {lockedOpponent.rp} RP
                     </span>
                   </span>
                 </div>
@@ -386,7 +616,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                     shape={oppChar.shape}
                     skin={oppSkin}
                     isRival
-                    wpm={matchedOpponent.targetWpm}
+                    wpm={lockedOpponent.targetWpm}
                     compact
                   />
                 </div>
@@ -396,7 +626,9 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                     Deskmat: {oppDeskmat.name[lang]}
                   </span>
                   <span className="text-[#FF9159] font-bold shrink-0">
-                    Target {matchedOpponent.targetWpm} WPM
+                    {isLiveMatch
+                      ? `${oppChar.name} · ${oppSkin.name}`
+                      : `Target ${lockedOpponent.targetWpm} WPM`}
                   </span>
                 </div>
               </div>
@@ -404,12 +636,12 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
           </div>
         </div>
 
-        {/* Bottom Progress Bar + [SPACE] Skip once locked */}
+        {/* Bottom Progress Bar */}
         <div className="sticky bottom-2 z-30 rounded-xl border border-[#343B52] bg-[#1E2130]/95 p-2 sm:p-0 sm:border-0 sm:bg-transparent sm:static space-y-2">
           <div className="relative h-3.5 rounded-lg border-2 border-[#181822] bg-[#12141E] overflow-hidden">
             <div
-              className={`h-full transition-all duration-75 ${
-                locked ? 'bg-[#8CCF8A]' : 'bg-[#57DCE0]'
+              className={`h-full transition-all duration-100 ${
+                locked ? (isLiveMatch ? 'bg-[#57DCE0]' : 'bg-[#8CCF8A]') : 'bg-[#57DCE0]'
               }`}
               style={{ width: `${progressPct}%` }}
             />
@@ -418,14 +650,22 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-keeb text-[#F4EBDD]/75">
             <span>
               {locked
+                ? isLiveMatch
+                  ? lang === 'id'
+                    ? `Pemain asli ditemukan! Room ${matchedLanConfig?.roomCode || ''} · Menyiapkan arena...`
+                    : `Real player found! Room ${matchedLanConfig?.roomCode || ''} · Entering arena...`
+                  : lang === 'id'
+                  ? 'Bot Kalibrasi siap! Menyiapkan arena duel Ranked...'
+                  : 'Calibration Bot ready! Entering Ranked Face-Off...'
+                : keepWaitingPast15s
                 ? lang === 'id'
-                  ? 'Lawan terkunci! Menyiapkan arena duel Ranked...'
-                  : 'Opponent locked! Entering Ranked Face-Off...'
+                  ? 'Terus memindai pemain asli online...'
+                  : 'Continuing to scan for live players...'
                 : lang === 'id'
-                ? 'Memindai montir dengan RP setara...'
-                : 'Matching players with similar RP...'}
+                ? 'Menghubungkan antrian Ranked global...'
+                : 'Matching in live Ranked queue...'}
             </span>
-            {locked && (
+            {locked ? (
               <button
                 type="button"
                 onClick={handleProceed}
@@ -435,6 +675,17 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                 <span className="hidden md:inline">[SPACE] {lang === 'id' ? 'Lewati' : 'Skip'}</span>
                 <span className="md:hidden">{lang === 'id' ? 'Lewati' : 'Skip'}</span>
               </button>
+            ) : (
+              !showBotChoice && (
+                <button
+                  type="button"
+                  onClick={lockBotOpponent}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#343B52] bg-[#202436] px-2.5 py-1 font-mono-keeb text-[10px] text-[#F5C84C] hover:border-[#F5C84C] cursor-pointer"
+                >
+                  <Bot className="w-3 h-3" />
+                  <span>{lang === 'id' ? 'Pakai Bot Sekarang' : 'Match Bot Now'}</span>
+                </button>
+              )
             )}
           </div>
         </div>

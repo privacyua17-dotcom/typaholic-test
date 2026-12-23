@@ -52,7 +52,7 @@ export function isCloudSupabaseConfigured(): boolean {
 
 let cachedClient: SupabaseClient | null = null;
 
-function getSupabaseClient(): SupabaseClient | null {
+export function getSupabaseClient(): SupabaseClient | null {
   if (!isCloudSupabaseConfigured()) return null;
   if (!cachedClient) {
     const { url, anonKey } = getSupabaseEnv();

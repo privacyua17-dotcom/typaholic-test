@@ -7,7 +7,15 @@ import {
   resolveRoundByBlocks,
 } from '../data/matchRules';
 import {
+  VALID_AVATAR_FRAME_IDS,
+  VALID_AVATAR_IDS,
+  sanitizeAvatarBgColor,
+  sanitizeCustomAvatarDataUrl,
+  CUSTOM_AVATAR_LAN_MAX_LEN,
+} from '../data/avatars';
+import {
   ArenaBackgroundId,
+  AvatarFrameId,
   DisruptionType,
   KeyboardCharacterId,
   LanAvatarId,
@@ -21,6 +29,47 @@ import {
   SkinId,
 } from '../types/game';
 import { isLanLocalAddress } from '../utils/roomLink';
+
+export interface ServerStats {
+  onlineCount: number;
+  rankedQueueCount: number;
+  connected: boolean;
+}
+
+export interface RankedQueueJoinPayload {
+  username: string;
+  rankPoints: number;
+  level: number;
+  title: string;
+  avatarId: LanAvatarId;
+  avatarFrameId?: AvatarFrameId;
+  avatarBgColor?: string;
+  customAvatarDataUrl?: string | null;
+  characterId: KeyboardCharacterId;
+  skinId: SkinId;
+  backgroundId: ArenaBackgroundId;
+  lang: Language;
+  bestWpm: number;
+  totalWins: number;
+}
+
+export interface RankedMatchFoundOpponent {
+  id: string;
+  name: string;
+  username: string;
+  avatarId: LanAvatarId;
+  avatarFrameId?: AvatarFrameId;
+  avatarBgColor?: string;
+  customAvatarDataUrl?: string | null;
+  title: string;
+  level: number;
+  rankPoints: number;
+  bestWpm: number;
+  totalWins: number;
+  characterId: KeyboardCharacterId;
+  skinId: SkinId;
+  backgroundId: ArenaBackgroundId;
+}
 
 export type WsConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 export type LanTransportKind = 'local_ws' | 'supabase_realtime';
@@ -48,6 +97,9 @@ export interface LanRoomMemberSnapshot {
   name: string;
   username?: string;
   avatarId?: LanAvatarId;
+  avatarFrameId?: AvatarFrameId;
+  avatarBgColor?: string;
+  customAvatarDataUrl?: string | null;
   title?: string;
   level?: number;
   rankPoints?: number;
@@ -150,6 +202,9 @@ export type LanServerEvent =
         name: string;
         username?: string;
         avatarId?: LanAvatarId;
+        avatarFrameId?: AvatarFrameId;
+        avatarBgColor?: string;
+        customAvatarDataUrl?: string | null;
         title?: string;
         level?: number;
         rankPoints?: number;
@@ -166,6 +221,9 @@ export type LanServerEvent =
         name: string;
         username?: string;
         avatarId?: LanAvatarId;
+        avatarFrameId?: AvatarFrameId;
+        avatarBgColor?: string;
+        customAvatarDataUrl?: string | null;
         title?: string;
         level?: number;
         rankPoints?: number;
@@ -355,16 +413,34 @@ export type LanServerEvent =
       matchWinnerTeam?: 'aqua' | 'coral';
     }
   | { type: 'PONG'; ts: number }
+  | { type: 'SERVER_STATS'; onlineCount: number; rankedQueueCount: number }
+  | {
+      type: 'RANKED_MATCH_FOUND';
+      roomCode: string;
+      role: 'host' | 'guest';
+      myTeam: 'aqua' | 'coral';
+      mySlotIndex: number;
+      league: LeagueId;
+      lang: Language;
+      totalRounds: RoundOption;
+      customSettings?: MatchCustomSettings;
+      initialAqua?: AuthoritativeTeamSnapshot;
+      initialCoral?: AuthoritativeTeamSnapshot;
+      opponent: RankedMatchFoundOpponent;
+    }
   | { type: 'OPPONENT_LEFT'; slotIndex?: number; name?: string; reason?: string }
   | { type: 'LAN_ERROR'; message: string };
 
 type Listener = (evt: LanServerEvent) => void;
 type StatusListener = (status: WsConnectionStatus) => void;
 type TransportListener = (transport: LanTransportKind) => void;
+type ServerStatsListener = (stats: ServerStats) => void;
 
 const PLAYER_ID_STORAGE_KEY = 'typaholic_lan_player_id';
 const ROOM_CODE_STORAGE_KEY = 'typaholic_lan_room_code';
 const LOBBY_TOPIC = 'realtime:typa_lobby';
+const GLOBAL_PRESENCE_TOPIC = 'realtime:typa_global_presence';
+const RANKED_QUEUE_TOPIC = 'realtime:typa_ranked_queue';
 const KEY_TAP_THROTTLE_MS = 80;
 const EMOTE_COOLDOWN_MS = 3000;
 
@@ -412,6 +488,7 @@ interface SupaHostRoomState {
     coral: SupaTeamState;
   };
   createdAt: number;
+  isRanked?: boolean;
   players: SupaPlayerRecord[];
 }
 
@@ -459,8 +536,27 @@ function getSupabaseRealtimeConfig(): { url: string; anonKey: string; wsUrl: str
 }
 
 function sanitizeAvatarId(val: unknown): LanAvatarId {
-  if (val === 'cat_happy' || val === 'penguin_king' || val === 'cat_sad') return val;
+  if (typeof val === 'string' && VALID_AVATAR_IDS.has(val as LanAvatarId)) {
+    return val as LanAvatarId;
+  }
   return 'cat_cool';
+}
+
+function sanitizeAvatarFrameId(val: unknown): AvatarFrameId {
+  if (typeof val === 'string' && VALID_AVATAR_FRAME_IDS.has(val as AvatarFrameId)) {
+    return val as AvatarFrameId;
+  }
+  return 'frame_basic';
+}
+
+function sanitizeLanPhoto(val: unknown): string | null {
+  return sanitizeCustomAvatarDataUrl(val, CUSTOM_AVATAR_LAN_MAX_LEN);
+}
+
+function resolveRankedLeagueFromRp(rp: number): LeagueId {
+  if (rp >= 1500) return 'pro';
+  if (rp >= 700) return 'standard';
+  return 'beginner';
 }
 
 function sanitizeFiniteInt(val: unknown, fallback: number, min = 0, max = 999999): number {
@@ -519,6 +615,8 @@ class LanClient {
   private listeners = new Set<Listener>();
   private statusListeners = new Set<StatusListener>();
   private transportListeners = new Set<TransportListener>();
+  private serverStatsListeners = new Set<ServerStatsListener>();
+  private serverStats: ServerStats = { onlineCount: 0, rankedQueueCount: 0, connected: false };
   private status: WsConnectionStatus = 'disconnected';
   private transport: LanTransportKind = 'local_ws';
   private detectedTransport: LanTransportKind | null = null;
@@ -537,6 +635,13 @@ class LanClient {
   private joinCallbacks = new Map<string, Array<(ok: boolean) => void>>();
   private pendingJoinRefs = new Map<string, string>();
   private lobbyPresenceMap = new Map<string, OpenRoomSummary>();
+  private globalPresenceMap = new Map<string, { status?: string }>();
+  private rankedQueuePresenceMap = new Map<
+    string,
+    RankedQueueJoinPayload & { playerId: string; joinedAt: number }
+  >();
+  private activeRankedQueuePayload: (RankedQueueJoinPayload & { playerId: string; joinedAt: number }) | null = null;
+  private supaRankedMatcherTimer: ReturnType<typeof setInterval> | null = null;
   private currentRoomTopic: string | null = null;
   private myRoleInRoom: 'host' | 'guest' | null = null;
   private myTeamInRoom: 'aqua' | 'coral' = 'aqua';
@@ -587,7 +692,74 @@ class LanClient {
 
   private setStatus(next: WsConnectionStatus) {
     this.status = next;
+    if (next !== 'connected') {
+      this.updateServerStats({ ...this.serverStats, connected: false });
+    }
     this.statusListeners.forEach((fn) => fn(next));
+  }
+
+  private updateServerStats(next: ServerStats) {
+    this.serverStats = next;
+    this.serverStatsListeners.forEach((fn) => fn(next));
+  }
+
+  public getServerStats(): ServerStats {
+    return this.serverStats;
+  }
+
+  public subscribeServerStats(fn: ServerStatsListener): () => void {
+    this.serverStatsListeners.add(fn);
+    fn(this.serverStats);
+    return () => {
+      this.serverStatsListeners.delete(fn);
+    };
+  }
+
+  public ensurePresenceConnected(): void {
+    if (typeof window === 'undefined') return;
+    void this.connect()
+      .then(() => {
+        if (this.transport === 'supabase_realtime') {
+          void this.ensureChannelJoined(GLOBAL_PRESENCE_TOPIC).then((ok) => {
+            if (ok) {
+              this.trackGlobalPresence(this.activeRankedQueuePayload ? 'ranked_queue' : 'online');
+            }
+          });
+        } else if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.send({ type: 'GET_SERVER_STATS' });
+        }
+      })
+      .catch(() => {
+        // Fail silently when offline or unconfigured
+      });
+  }
+
+  private trackGlobalPresence(status: 'online' | 'ranked_queue') {
+    if (this.transport !== 'supabase_realtime' || !this.joinedTopics.has(GLOBAL_PRESENCE_TOPIC)) {
+      return;
+    }
+    this.sendPhx(GLOBAL_PRESENCE_TOPIC, 'presence', {
+      type: 'presence',
+      event: 'track',
+      payload: {
+        playerId: this.playerId,
+        status,
+        ts: Date.now(),
+      },
+    });
+  }
+
+  private recomputeGlobalStatsFromPresence() {
+    const onlineCount = Math.max(1, this.globalPresenceMap.size);
+    let rankedQueueCount = 0;
+    for (const entry of this.globalPresenceMap.values()) {
+      if (entry.status === 'ranked_queue') rankedQueueCount += 1;
+    }
+    this.updateServerStats({
+      onlineCount,
+      rankedQueueCount: Math.max(rankedQueueCount, this.rankedQueuePresenceMap.size),
+      connected: this.status === 'connected',
+    });
   }
 
   private setTransport(next: LanTransportKind) {
@@ -747,6 +919,7 @@ class LanClient {
             playerId: this.playerId,
           });
         }
+        this.send({ type: 'GET_SERVER_STATS' });
         resolve();
       };
 
@@ -761,7 +934,15 @@ class LanClient {
       socket.onmessage = (event) => {
         try {
           const parsed = JSON.parse(event.data) as LanServerEvent;
-          if (parsed.type === 'ROOM_CREATED' || parsed.type === 'ROOM_JOINED') {
+          if (parsed.type === 'SERVER_STATS') {
+            this.updateServerStats({
+              onlineCount: Math.max(0, Number(parsed.onlineCount) || 0),
+              rankedQueueCount: Math.max(0, Number(parsed.rankedQueueCount) || 0),
+              connected: true,
+            });
+          } else if (parsed.type === 'ROOM_CREATED' || parsed.type === 'ROOM_JOINED') {
+            this.setActiveRoomCode(parsed.roomCode);
+          } else if (parsed.type === 'RANKED_MATCH_FOUND') {
             this.setActiveRoomCode(parsed.roomCode);
           } else if (parsed.type === 'OPPONENT_LEFT' && parsed.reason === 'TIMEOUT') {
             this.setActiveRoomCode(null);
@@ -886,11 +1067,14 @@ class LanClient {
         }, 25000);
 
         await this.ensureChannelJoined(LOBBY_TOPIC);
+        await this.ensureChannelJoined(GLOBAL_PRESENCE_TOPIC);
+        this.trackGlobalPresence(this.activeRankedQueuePayload ? 'ranked_queue' : 'online');
         if (this.currentRoomTopic) {
           await this.ensureChannelJoined(this.currentRoomTopic);
         }
 
         this.setStatus('connected');
+        this.recomputeGlobalStatsFromPresence();
         settled = true;
         resolve();
       };
@@ -990,6 +1174,99 @@ class LanClient {
         cbs.forEach((cb) => cb(ok));
       }
       return;
+    }
+
+    if (topic === GLOBAL_PRESENCE_TOPIC) {
+      if (event === 'presence_state') {
+        this.globalPresenceMap.clear();
+        const entries = this.parsePresenceMetas(
+          payload as Record<string, { metas?: Array<Record<string, unknown>> }>
+        );
+        for (const { key, meta } of entries) {
+          this.globalPresenceMap.set(key, {
+            status: typeof meta.status === 'string' ? meta.status : 'online',
+          });
+        }
+        this.recomputeGlobalStatsFromPresence();
+        return;
+      }
+      if (event === 'presence_diff') {
+        const joins = this.parsePresenceMetas(
+          payload.joins as Record<string, { metas?: Array<Record<string, unknown>> }> | undefined
+        );
+        const leaves = payload.leaves as Record<string, unknown> | undefined;
+        if (leaves && typeof leaves === 'object') {
+          for (const key of Object.keys(leaves)) {
+            this.globalPresenceMap.delete(key);
+          }
+        }
+        for (const { key, meta } of joins) {
+          this.globalPresenceMap.set(key, {
+            status: typeof meta.status === 'string' ? meta.status : 'online',
+          });
+        }
+        this.recomputeGlobalStatsFromPresence();
+        return;
+      }
+    }
+
+    if (topic === RANKED_QUEUE_TOPIC) {
+      if (event === 'presence_state') {
+        this.rankedQueuePresenceMap.clear();
+        const entries = this.parsePresenceMetas(
+          payload as Record<string, { metas?: Array<Record<string, unknown>> }>
+        );
+        for (const { key, meta } of entries) {
+          if (typeof meta.playerId === 'string') {
+            this.rankedQueuePresenceMap.set(
+              key,
+              meta as unknown as RankedQueueJoinPayload & { playerId: string; joinedAt: number }
+            );
+          }
+        }
+        this.recomputeGlobalStatsFromPresence();
+        this.trySupabaseRankedMatch();
+        return;
+      }
+      if (event === 'presence_diff') {
+        const joins = this.parsePresenceMetas(
+          payload.joins as Record<string, { metas?: Array<Record<string, unknown>> }> | undefined
+        );
+        const leaves = payload.leaves as Record<string, unknown> | undefined;
+        if (leaves && typeof leaves === 'object') {
+          for (const key of Object.keys(leaves)) {
+            this.rankedQueuePresenceMap.delete(key);
+          }
+        }
+        for (const { key, meta } of joins) {
+          if (typeof meta.playerId === 'string') {
+            this.rankedQueuePresenceMap.set(
+              key,
+              meta as unknown as RankedQueueJoinPayload & { playerId: string; joinedAt: number }
+            );
+          }
+        }
+        this.recomputeGlobalStatsFromPresence();
+        this.trySupabaseRankedMatch();
+        return;
+      }
+      if (event === 'broadcast') {
+        const inner = (payload.payload || payload) as Record<string, unknown>;
+        if (
+          inner.type === 'RANKED_MATCH_FOUND' &&
+          inner.targetPlayerId === this.playerId &&
+          this.activeRankedQueuePayload
+        ) {
+          const code = String(inner.roomCode || '').trim().toUpperCase();
+          if (code) {
+            void this.acceptSupabaseRankedGuestMatch(
+              code,
+              inner as unknown as Extract<LanServerEvent, { type: 'RANKED_MATCH_FOUND' }>
+            );
+          }
+        }
+        return;
+      }
     }
 
     if (topic === LOBBY_TOPIC) {
@@ -1128,7 +1405,7 @@ class LanClient {
   }
 
   private trackLobbyRoomPresence() {
-    if (!this.hostRoom || !this.joinedTopics.has(LOBBY_TOPIC)) return;
+    if (!this.hostRoom || this.hostRoom.isRanked || !this.joinedTopics.has(LOBBY_TOPIC)) return;
     const maxPlayers = this.hostRoom.teamMode === '2v2' ? 4 : 2;
     if (this.hostRoom.status !== 'waiting' || this.hostRoom.players.length >= maxPlayers) {
       this.untrackLobbyRoomPresence();
@@ -1198,6 +1475,9 @@ class LanClient {
         name: hostPlayer.name,
         username: hostPlayer.username,
         avatarId: hostPlayer.avatarId,
+        avatarFrameId: hostPlayer.avatarFrameId,
+        avatarBgColor: hostPlayer.avatarBgColor,
+        customAvatarDataUrl: hostPlayer.customAvatarDataUrl,
         title: hostPlayer.title,
         level: hostPlayer.level,
         rankPoints: hostPlayer.rankPoints,
@@ -1215,6 +1495,9 @@ class LanClient {
             name: firstCoral.name,
             username: firstCoral.username,
             avatarId: firstCoral.avatarId,
+            avatarFrameId: firstCoral.avatarFrameId,
+            avatarBgColor: firstCoral.avatarBgColor,
+            customAvatarDataUrl: firstCoral.customAvatarDataUrl,
             title: firstCoral.title,
             level: firstCoral.level,
             rankPoints: firstCoral.rankPoints,
@@ -1653,6 +1936,9 @@ class LanClient {
         name: joinerName,
         username: joinerName,
         avatarId: sanitizeAvatarId(msg.avatarId),
+        avatarFrameId: sanitizeAvatarFrameId(msg.avatarFrameId),
+        avatarBgColor: sanitizeAvatarBgColor(msg.avatarBgColor),
+        customAvatarDataUrl: sanitizeLanPhoto(msg.customAvatarDataUrl),
         title: String(msg.title || 'montir_baru').slice(0, 32),
         level: sanitizeFiniteInt(msg.level, 1, 1, 999),
         rankPoints: sanitizeFiniteInt(msg.rankPoints, 100, 0, 99999),
@@ -1718,6 +2004,15 @@ class LanClient {
         sender.username = cleanName;
       }
       if (msg.avatarId) sender.avatarId = sanitizeAvatarId(msg.avatarId);
+      if (msg.avatarFrameId !== undefined) {
+        sender.avatarFrameId = sanitizeAvatarFrameId(msg.avatarFrameId);
+      }
+      if (msg.avatarBgColor !== undefined) {
+        sender.avatarBgColor = sanitizeAvatarBgColor(msg.avatarBgColor);
+      }
+      if ('customAvatarDataUrl' in msg) {
+        sender.customAvatarDataUrl = sanitizeLanPhoto(msg.customAvatarDataUrl);
+      }
       if (msg.title) sender.title = String(msg.title).slice(0, 32);
       if (typeof msg.level === 'number') sender.level = sanitizeFiniteInt(msg.level, sender.level ?? 1, 1, 999);
       if (typeof msg.rankPoints === 'number') {
@@ -2115,6 +2410,9 @@ class LanClient {
         name: hostName,
         username: hostName,
         avatarId: sanitizeAvatarId(payload.avatarId),
+        avatarFrameId: sanitizeAvatarFrameId(payload.avatarFrameId),
+        avatarBgColor: sanitizeAvatarBgColor(payload.avatarBgColor),
+        customAvatarDataUrl: sanitizeLanPhoto(payload.customAvatarDataUrl),
         title: String(payload.title || 'montir_baru').slice(0, 32),
         level: sanitizeFiniteInt(payload.level, 1, 1, 999),
         rankPoints: sanitizeFiniteInt(payload.rankPoints, 100, 0, 99999),
@@ -2329,7 +2627,315 @@ class LanClient {
     };
   }
 
+  public async joinRankedQueue(payload: RankedQueueJoinPayload): Promise<void> {
+    const cleanPayload = {
+      ...payload,
+      playerId: this.playerId,
+      username: String(payload.username || 'Montir').trim().slice(0, 18) || 'Montir',
+      avatarId: sanitizeAvatarId(payload.avatarId),
+      avatarFrameId: sanitizeAvatarFrameId(payload.avatarFrameId),
+      avatarBgColor: sanitizeAvatarBgColor(payload.avatarBgColor),
+      customAvatarDataUrl: sanitizeLanPhoto(payload.customAvatarDataUrl),
+      joinedAt: Date.now(),
+    };
+    this.activeRankedQueuePayload = cleanPayload;
+
+    try {
+      await this.connect();
+    } catch {
+      return;
+    }
+
+    if (this.transport === 'supabase_realtime') {
+      await this.ensureChannelJoined(GLOBAL_PRESENCE_TOPIC);
+      await this.ensureChannelJoined(RANKED_QUEUE_TOPIC);
+      this.trackGlobalPresence('ranked_queue');
+      this.sendPhx(RANKED_QUEUE_TOPIC, 'presence', {
+        type: 'presence',
+        event: 'track',
+        payload: cleanPayload as unknown as Record<string, unknown>,
+      });
+      if (this.supaRankedMatcherTimer) clearInterval(this.supaRankedMatcherTimer);
+      this.supaRankedMatcherTimer = setInterval(() => {
+        this.trySupabaseRankedMatch();
+      }, 1000);
+      this.trySupabaseRankedMatch();
+      return;
+    }
+
+    this.send({
+      type: 'RANKED_QUEUE_JOIN',
+      ...cleanPayload,
+    });
+  }
+
+  public leaveRankedQueue(): void {
+    this.activeRankedQueuePayload = null;
+    if (this.supaRankedMatcherTimer) {
+      clearInterval(this.supaRankedMatcherTimer);
+      this.supaRankedMatcherTimer = null;
+    }
+    if (this.transport === 'supabase_realtime') {
+      if (this.joinedTopics.has(RANKED_QUEUE_TOPIC)) {
+        this.sendPhx(RANKED_QUEUE_TOPIC, 'presence', {
+          type: 'presence',
+          event: 'untrack',
+          payload: {},
+        });
+      }
+      this.trackGlobalPresence('online');
+      return;
+    }
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.send({ type: 'RANKED_QUEUE_LEAVE', playerId: this.playerId });
+    }
+  }
+
+  private trySupabaseRankedMatch() {
+    const me = this.activeRankedQueuePayload;
+    if (!me || this.transport !== 'supabase_realtime') return;
+    const now = Date.now();
+    const myWait = now - me.joinedAt;
+    const myWindow = myWait >= 10000 ? Infinity : myWait >= 5000 ? 400 : 150;
+
+    let bestCandidate: (RankedQueueJoinPayload & { playerId: string; joinedAt: number }) | null =
+      null;
+    let bestDiff = Infinity;
+
+    for (const candidate of this.rankedQueuePresenceMap.values()) {
+      if (!candidate || candidate.playerId === this.playerId) continue;
+      // Only the smaller playerId deterministically creates the room to prevent duplicates
+      if (this.playerId > candidate.playerId) continue;
+      const candWait = now - (candidate.joinedAt || now);
+      const candWindow = candWait >= 10000 ? Infinity : candWait >= 5000 ? 400 : 150;
+      const allowed = Math.max(myWindow, candWindow);
+      const diff = Math.abs((me.rankPoints || 0) - (candidate.rankPoints || 0));
+      if (diff <= allowed && diff < bestDiff) {
+        bestDiff = diff;
+        bestCandidate = candidate;
+      }
+    }
+
+    if (!bestCandidate) return;
+
+    const opponent = bestCandidate;
+    this.activeRankedQueuePayload = null;
+    if (this.supaRankedMatcherTimer) {
+      clearInterval(this.supaRankedMatcherTimer);
+      this.supaRankedMatcherTimer = null;
+    }
+    if (this.joinedTopics.has(RANKED_QUEUE_TOPIC)) {
+      this.sendPhx(RANKED_QUEUE_TOPIC, 'presence', {
+        type: 'presence',
+        event: 'untrack',
+        payload: {},
+      });
+    }
+    this.trackGlobalPresence('online');
+
+    void this.createSupabaseRankedHostMatch(me, opponent);
+  }
+
+  private async createSupabaseRankedHostMatch(
+    me: RankedQueueJoinPayload & { playerId: string; joinedAt: number },
+    opp: RankedQueueJoinPayload & { playerId: string; joinedAt: number }
+  ) {
+    const code = generateSupaRoomCode();
+    const settings = normalizeMatchCustomSettings({
+      ...DEFAULT_MATCH_CUSTOM_SETTINGS,
+      formatMode: 'best_of',
+      roundLimit: 3,
+      roundSeconds: 45,
+      endRule: 'timer_score',
+    });
+    const limits = computeMatchWinLimits(settings);
+    const rankedLeague = resolveRankedLeagueFromRp(
+      Math.round(((me.rankPoints || 0) + (opp.rankPoints || 0)) / 2)
+    );
+    const lang: Language = me.lang === 'en' && opp.lang === 'en' ? 'en' : 'id';
+
+    const hostP: SupaPlayerRecord = {
+      id: me.playerId,
+      name: me.username,
+      username: me.username,
+      avatarId: sanitizeAvatarId(me.avatarId),
+      avatarFrameId: sanitizeAvatarFrameId(me.avatarFrameId),
+      avatarBgColor: sanitizeAvatarBgColor(me.avatarBgColor),
+      customAvatarDataUrl: sanitizeLanPhoto(me.customAvatarDataUrl),
+      title: String(me.title || 'montir_baru').slice(0, 32),
+      level: me.level,
+      rankPoints: me.rankPoints,
+      bestWpm: me.bestWpm,
+      totalWins: me.totalWins,
+      team: 'aqua',
+      slotIndex: 0,
+      ready: true,
+      shopReady: false,
+      connected: true,
+      lastEmoteAt: 0,
+      characterId: me.characterId,
+      skinId: me.skinId,
+      keyboardShape: me.characterId,
+      backgroundId: me.backgroundId,
+    };
+    const guestP: SupaPlayerRecord = {
+      id: opp.playerId,
+      name: opp.username,
+      username: opp.username,
+      avatarId: sanitizeAvatarId(opp.avatarId),
+      avatarFrameId: sanitizeAvatarFrameId(opp.avatarFrameId),
+      avatarBgColor: sanitizeAvatarBgColor(opp.avatarBgColor),
+      customAvatarDataUrl: sanitizeLanPhoto(opp.customAvatarDataUrl),
+      title: String(opp.title || 'montir_baru').slice(0, 32),
+      level: opp.level,
+      rankPoints: opp.rankPoints,
+      bestWpm: opp.bestWpm,
+      totalWins: opp.totalWins,
+      team: 'coral',
+      slotIndex: 1,
+      ready: true,
+      shopReady: false,
+      connected: true,
+      lastEmoteAt: 0,
+      characterId: opp.characterId,
+      skinId: opp.skinId,
+      keyboardShape: opp.characterId,
+      backgroundId: opp.backgroundId,
+    };
+
+    this.hostRoom = {
+      code,
+      teamMode: '1v1',
+      isRanked: true,
+      league: rankedLeague,
+      lang,
+      totalRounds: limits.maxRounds,
+      targetWins: limits.winsNeeded,
+      settings,
+      aquaWins: 0,
+      coralWins: 0,
+      round: 1,
+      phase: 1,
+      status: 'playing',
+      timerMode: 'combat',
+      combatSecondsLeft: settings.roundSeconds,
+      buySecondsLeft: settings.buySeconds,
+      stageShopSecondsLeft: 0,
+      stageShopTimer: null,
+      neutralWaveCounter: 0,
+      activeNeutralPackets: new Map(),
+      processedEvents: new Set(),
+      processedEventQueue: [],
+      teamStates: {
+        aqua: createSupaTeamState('1v1', [hostP], 'aqua', settings),
+        coral: createSupaTeamState('1v1', [guestP], 'coral', settings),
+      },
+      createdAt: Date.now(),
+      players: [hostP, guestP],
+    };
+    this.myRoleInRoom = 'host';
+    this.myTeamInRoom = 'aqua';
+    this.mySlotInRoom = 0;
+    this.currentRoomTopic = `realtime:typa_room_${code}`;
+    this.setActiveRoomCode(code);
+
+    await this.ensureChannelJoined(this.currentRoomTopic);
+    const aquaSnap = serializeTeamSnapshot(this.hostRoom.teamStates.aqua);
+    const coralSnap = serializeTeamSnapshot(this.hostRoom.teamStates.coral);
+
+    this.broadcastRoomMsg(RANKED_QUEUE_TOPIC, {
+      type: 'RANKED_MATCH_FOUND',
+      targetPlayerId: opp.playerId,
+      roomCode: code,
+      role: 'guest',
+      myTeam: 'coral',
+      mySlotIndex: 1,
+      league: rankedLeague,
+      lang,
+      totalRounds: limits.maxRounds,
+      customSettings: settings,
+      initialAqua: aquaSnap,
+      initialCoral: coralSnap,
+      opponent: {
+        id: hostP.id,
+        name: hostP.username || hostP.name,
+        username: hostP.username || hostP.name,
+        avatarId: sanitizeAvatarId(hostP.avatarId),
+        avatarFrameId: sanitizeAvatarFrameId(hostP.avatarFrameId),
+        avatarBgColor: sanitizeAvatarBgColor(hostP.avatarBgColor),
+        customAvatarDataUrl: sanitizeLanPhoto(hostP.customAvatarDataUrl),
+        title: hostP.title || 'montir_baru',
+        level: hostP.level || 1,
+        rankPoints: hostP.rankPoints || 100,
+        bestWpm: hostP.bestWpm || 0,
+        totalWins: hostP.totalWins || 0,
+        characterId: hostP.characterId || 'classic_office_tkl',
+        skinId: hostP.skinId || 'office_matte_black',
+        backgroundId: hostP.backgroundId || 'polos_hitam',
+      },
+    });
+
+    this.emitLocal({
+      type: 'RANKED_MATCH_FOUND',
+      roomCode: code,
+      role: 'host',
+      myTeam: 'aqua',
+      mySlotIndex: 0,
+      league: rankedLeague,
+      lang,
+      totalRounds: limits.maxRounds,
+      customSettings: settings,
+      initialAqua: aquaSnap,
+      initialCoral: coralSnap,
+      opponent: {
+        id: guestP.id,
+        name: guestP.username || guestP.name,
+        username: guestP.username || guestP.name,
+        avatarId: sanitizeAvatarId(guestP.avatarId),
+        avatarFrameId: sanitizeAvatarFrameId(guestP.avatarFrameId),
+        avatarBgColor: sanitizeAvatarBgColor(guestP.avatarBgColor),
+        customAvatarDataUrl: sanitizeLanPhoto(guestP.customAvatarDataUrl),
+        title: guestP.title || 'montir_baru',
+        level: guestP.level || 1,
+        rankPoints: guestP.rankPoints || 100,
+        bestWpm: guestP.bestWpm || 0,
+        totalWins: guestP.totalWins || 0,
+        characterId: guestP.characterId || 'classic_office_tkl',
+        skinId: guestP.skinId || 'office_matte_black',
+        backgroundId: guestP.backgroundId || 'polos_hitam',
+      },
+    });
+    this.hostBroadcastRoomState();
+  }
+
+  private async acceptSupabaseRankedGuestMatch(
+    roomCode: string,
+    evt: Extract<LanServerEvent, { type: 'RANKED_MATCH_FOUND' }>
+  ) {
+    this.activeRankedQueuePayload = null;
+    if (this.supaRankedMatcherTimer) {
+      clearInterval(this.supaRankedMatcherTimer);
+      this.supaRankedMatcherTimer = null;
+    }
+    if (this.joinedTopics.has(RANKED_QUEUE_TOPIC)) {
+      this.sendPhx(RANKED_QUEUE_TOPIC, 'presence', {
+        type: 'presence',
+        event: 'untrack',
+        payload: {},
+      });
+    }
+    this.trackGlobalPresence('online');
+    this.myRoleInRoom = 'guest';
+    this.myTeamInRoom = 'coral';
+    this.mySlotInRoom = 1;
+    this.currentRoomTopic = `realtime:typa_room_${roomCode}`;
+    this.setActiveRoomCode(roomCode);
+    await this.ensureChannelJoined(this.currentRoomTopic);
+    this.emitLocal(evt);
+  }
+
   public disconnect() {
+    this.leaveRankedQueue();
     this.shouldAutoReconnect = false;
     this.reconnectAttempt = 0;
     this.connectPromise = null;

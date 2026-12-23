@@ -42,6 +42,7 @@ interface MatchResultProps {
   profile: PlayerProfile;
   onOpenCollection: () => void;
   onOpenHistory?: () => void;
+  onOpenLeaderboard?: () => void;
   onPlayAgain: () => void;
   onReturnMenu: () => void;
 }
@@ -53,6 +54,7 @@ export const MatchResult: React.FC<MatchResultProps> = ({
   profile,
   onOpenCollection,
   onOpenHistory,
+  onOpenLeaderboard,
   onPlayAgain,
   onReturnMenu,
 }) => {
@@ -613,6 +615,19 @@ export const MatchResult: React.FC<MatchResultProps> = ({
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-2">
+            {onOpenLeaderboard && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playKeystroke(2);
+                  onOpenLeaderboard();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#2D2414] px-3 py-1.5 font-pixel text-[10px] text-[#F5C84C] hover:bg-[#3A2E1A] cursor-pointer"
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'Peringkat Global' : 'Leaderboard'}</span>
+              </button>
+            )}
             {onOpenHistory && (
               <button
                 type="button"

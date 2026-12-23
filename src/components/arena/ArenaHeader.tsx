@@ -1,8 +1,8 @@
 import React from 'react';
 import { Monitor, Pause, Pin, Volume2, VolumeX, X } from 'lucide-react';
 import { ARENA_I18N } from '../../data/i18n';
-import { BossBlind, Language, QuickbuyItem } from '../../types/game';
-import { MascotPixel } from '../BrandAndVfxAssets';
+import { AvatarFrameId, AvatarId, BossBlind, Language, QuickbuyItem } from '../../types/game';
+import { AvatarWithFrame } from '../AvatarWithFrame';
 import { KeyboardBlocksHp } from '../KeyboardVisual';
 import { TactileHpBar } from './TactileHpBar';
 
@@ -18,6 +18,16 @@ interface ArenaHeaderProps {
   rivalCharacterName?: string;
   rival2Name: string;
   playerMood: 'cat_happy' | 'cat_cool' | 'cat_sad';
+  playerAvatarId?: AvatarId;
+  playerAvatarFrameId?: AvatarFrameId;
+  playerAvatarBgColor?: string;
+  playerCustomAvatarDataUrl?: string | null;
+  playerRankPoints?: number;
+  rivalAvatarId?: AvatarId;
+  rivalAvatarFrameId?: AvatarFrameId;
+  rivalAvatarBgColor?: string;
+  rivalCustomAvatarDataUrl?: string | null;
+  rivalRankPoints?: number;
   playerBlocks: KeyboardBlocksHp;
   rivalBlocks: KeyboardBlocksHp;
   playerGuard: number;
@@ -54,6 +64,16 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
   rivalCharacterName,
   rival2Name,
   playerMood,
+  playerAvatarId,
+  playerAvatarFrameId,
+  playerAvatarBgColor,
+  playerCustomAvatarDataUrl,
+  playerRankPoints,
+  rivalAvatarId,
+  rivalAvatarFrameId,
+  rivalAvatarBgColor,
+  rivalCustomAvatarDataUrl,
+  rivalRankPoints,
   playerBlocks,
   rivalBlocks,
   playerGuard,
@@ -231,7 +251,16 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
         {/* P1 Block Status + Mini-Keyboard Frame (KIRI | PCB UTAMA | KANAN) + TAMENG + Quickbuy/Cash */}
         <div className="lg:col-span-5 flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <MascotPixel variant={playerMood} size={30} />
+            <AvatarWithFrame
+              avatarId={
+                playerCustomAvatarDataUrl ? playerAvatarId || 'cat_cool' : playerAvatarId || playerMood
+              }
+              customPhotoUrl={playerCustomAvatarDataUrl}
+              frameId={playerAvatarFrameId}
+              bgColor={playerAvatarBgColor}
+              rankPoints={playerRankPoints}
+              size={34}
+            />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
                 <div className="font-pixel text-[10px] text-[#57DCE0] truncate leading-tight">
@@ -543,7 +572,14 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
               </div>
             </div>
           </div>
-          <MascotPixel variant="penguin_king" size={30} />
+          <AvatarWithFrame
+            avatarId={rivalAvatarId || 'penguin_king'}
+            customPhotoUrl={rivalCustomAvatarDataUrl}
+            frameId={rivalAvatarFrameId}
+            bgColor={rivalAvatarBgColor}
+            rankPoints={rivalRankPoints}
+            size={34}
+          />
         </div>
       </header>
 

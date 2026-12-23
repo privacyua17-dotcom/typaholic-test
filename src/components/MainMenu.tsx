@@ -20,7 +20,9 @@ import {
   PlayerProfile,
   SkinId,
 } from '../types/game';
-import { MascotPixel, TypaholicLogoPixel } from './BrandAndVfxAssets';
+import { lanClient, ServerStats } from '../engine/lanClient';
+import { AvatarWithFrame } from './AvatarWithFrame';
+import { TypaholicLogoPixel } from './BrandAndVfxAssets';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
 import { WpmSparkline } from './WpmSparkline';
@@ -47,6 +49,7 @@ import {
   ShoppingBag,
   Smartphone,
   Swords,
+  Trophy,
   Wifi,
   X,
 } from 'lucide-react';
@@ -67,6 +70,7 @@ interface MainMenuProps {
   onOpenCollection: (tab: 'characters' | 'backgrounds' | 'promo') => void;
   onOpenTutorial: () => void;
   onOpenHistory: () => void;
+  onOpenLeaderboard?: () => void;
   onOpenTypingPractice: () => void;
   onOpenCompendium: () => void;
   onOpenSettings: () => void;
@@ -89,6 +93,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenCollection,
   onOpenTutorial,
   onOpenHistory,
+  onOpenLeaderboard,
   onOpenTypingPractice,
   onOpenCompendium,
   onOpenSettings,
@@ -97,6 +102,12 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   useVisualViewportHeight();
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set());
   const [missionsDrawerOpen, setMissionsDrawerOpen] = useState(false);
+  const [serverStats, setServerStats] = useState<ServerStats>(() => lanClient.getServerStats());
+
+  useEffect(() => {
+    lanClient.ensurePresenceConnected();
+    return lanClient.subscribeServerStats(setServerStats);
+  }, []);
 
   useEffect(() => {
     if (!missionsDrawerOpen) return;
@@ -295,8 +306,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             onClick={onOpenProfile}
             className="group inline-flex items-center gap-3 rounded-xl border-[3px] border-[#181822] bg-[#20202C]/95 px-3.5 py-2 keeb-shadow-sm hover:-translate-y-0.5 hover:border-[#57DCE0] transition-all cursor-pointer"
           >
-            <div className="h-9 w-9 rounded-lg border-2 border-[#181822] bg-[#141622] flex items-center justify-center shrink-0">
-              <MascotPixel variant={avatarVariant} size={28} />
+            <div className="shrink-0">
+              <AvatarWithFrame
+                avatarId={avatarVariant}
+                customPhotoUrl={profile.customAvatarDataUrl}
+                frameId={profile.avatarFrameId}
+                bgColor={profile.avatarBgColor}
+                rankPoints={rankPoints}
+                size={38}
+              />
             </div>
             <div className="text-left min-w-0">
               <div className="flex items-center gap-2">
@@ -330,7 +348,34 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             <ChevronRight className="w-4 h-4 text-[#F4EBDD]/50 group-hover:text-[#57DCE0] shrink-0" />
           </button>
 
-          <div className="flex flex-wrap items-center gap-2.5 font-mono-keeb text-xs tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 font-mono-keeb text-xs tabular-nums">
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] px-3 py-2 font-bold keeb-shadow-sm ${
+                serverStats.connected
+                  ? 'bg-[#142922]/95 text-[#8CCF8A]'
+                  : 'bg-[#20202C]/95 text-[#F4EBDD]/70'
+              }`}
+              title={
+                lang === 'id'
+                  ? 'Status server multiplayer & antrian Ranked langsung'
+                  : 'Live multiplayer server & Ranked queue status'
+              }
+            >
+              <span
+                className={`inline-block h-2 w-2 rounded-full ${
+                  serverStats.connected ? 'bg-[#8CCF8A] animate-pulse' : 'bg-[#64748B]'
+                }`}
+              />
+              <span>
+                {serverStats.connected
+                  ? lang === 'id'
+                    ? `${Math.max(1, serverStats.onlineCount)} Online · ${serverStats.rankedQueueCount} di Ranked`
+                    : `${Math.max(1, serverStats.onlineCount)} Online · ${serverStats.rankedQueueCount} in Ranked`
+                  : lang === 'id'
+                  ? 'Mode Lokal'
+                  : 'Local Mode'}
+              </span>
+            </div>
             <div className="rounded-xl border-2 border-[#181822] bg-[#20202C]/95 px-3.5 py-2 font-extrabold text-[#F5C84C] keeb-shadow-sm">
               🪙 {profile.keebCoins}{' '}
               <span>{lang === 'id' ? 'Koin Bengkel' : 'Workshop Coins'}</span>
@@ -751,8 +796,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               })}
             </div>
 
-            {/* Dedicated Typing Practice & Evaluation Strip */}
-            <div className="order-2 lg:order-none grid grid-cols-2 gap-2">
+            {/* Dedicated Typing Practice, Evaluation & Global Leaderboard Strip */}
+            <div className={`order-2 lg:order-none grid gap-2 ${onOpenLeaderboard ? 'grid-cols-3' : 'grid-cols-2'}`}>
               <button
                 type="button"
                 onClick={() => {
@@ -760,14 +805,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   soundEngine.playKeystroke(3);
                   onOpenTypingPractice();
                 }}
-                className="rounded-xl border-[3px] border-[#181822] bg-[#162C24] px-3 py-2 text-left text-[#8CCF8A] hover:border-[#8CCF8A] keeb-shadow-sm cursor-pointer flex items-center justify-between gap-2"
+                className="rounded-xl border-[3px] border-[#181822] bg-[#162C24] px-2.5 py-2 text-left text-[#8CCF8A] hover:border-[#8CCF8A] keeb-shadow-sm cursor-pointer flex items-center justify-between gap-1.5"
               >
                 <div className="min-w-0">
                   <div className="font-display text-xs font-extrabold text-white truncate">
                     {lang === 'id' ? 'Latihan 10 Jari' : '10-Finger Drill'}
                   </div>
                   <div className="font-mono-keeb text-[9px] text-[#8CCF8A] truncate">
-                    {lang === 'id' ? '+10 Koin Harian · Wave' : '+10 Daily Coins · Wave'}
+                    {lang === 'id' ? '+10 Koin' : '+10 Coins'}
                   </div>
                 </div>
                 <Keyboard className="w-4 h-4 shrink-0 text-[#8CCF8A]" />
@@ -780,20 +825,40 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   soundEngine.playKeystroke(2);
                   onOpenHistory();
                 }}
-                className="rounded-xl border-[3px] border-[#181822] bg-[#182332] px-3 py-2 text-left text-[#57DCE0] hover:border-[#57DCE0] keeb-shadow-sm cursor-pointer flex items-center justify-between gap-2"
+                className="rounded-xl border-[3px] border-[#181822] bg-[#182332] px-2.5 py-2 text-left text-[#57DCE0] hover:border-[#57DCE0] keeb-shadow-sm cursor-pointer flex items-center justify-between gap-1.5"
               >
                 <div className="min-w-0">
                   <div className="font-display text-xs font-extrabold text-white truncate">
-                    {lang === 'id' ? '[H] Riwayat & Evaluasi' : '[H] History & Errors'}
+                    {lang === 'id' ? 'Riwayat' : 'History'}
                   </div>
                   <div className="font-mono-keeb text-[9px] text-[#57DCE0] truncate">
-                    {lang === 'id'
-                      ? `${matchHistory.length} Duel · Peta Typo`
-                      : `${matchHistory.length} Matches · Heatmap`}
+                    {lang === 'id' ? `${matchHistory.length} Duel` : `${matchHistory.length} Matches`}
                   </div>
                 </div>
                 <History className="w-4 h-4 shrink-0 text-[#57DCE0]" />
               </button>
+
+              {onOpenLeaderboard && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(4);
+                    onOpenLeaderboard();
+                  }}
+                  className="rounded-xl border-[3px] border-[#181822] bg-[#312814] px-2.5 py-2 text-left text-[#F5C84C] hover:border-[#F5C84C] keeb-shadow-sm cursor-pointer flex items-center justify-between gap-1.5"
+                >
+                  <div className="min-w-0">
+                    <div className="font-display text-xs font-extrabold text-white truncate">
+                      {lang === 'id' ? 'Peringkat' : 'Rankings'}
+                    </div>
+                    <div className="font-mono-keeb text-[9px] text-[#F5C84C] truncate">
+                      {lang === 'id' ? 'Top 50 Global' : 'Global Top 50'}
+                    </div>
+                  </div>
+                  <Trophy className="w-4 h-4 shrink-0 text-[#F5C84C]" />
+                </button>
+              )}
             </div>
 
             {/* Compact Daily Missions & WPM Sparkline Summary Card */}

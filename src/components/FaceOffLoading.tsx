@@ -40,6 +40,7 @@ import {
   PlayerProfile,
   RankedOpponent,
 } from '../types/game';
+import { AvatarWithFrame } from './AvatarWithFrame';
 import { MascotPixel, TypaholicLogoPixel } from './BrandAndVfxAssets';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
@@ -108,7 +109,10 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
 
   const stage = Math.max(1, round);
   const is2v2 = mode === 'team_2v2' || mode === 'lan_2v2';
-  const isLan = mode === 'lan_duel' || mode === 'lan_2v2';
+  const isLan =
+    mode === 'lan_duel' ||
+    mode === 'lan_2v2' ||
+    (mode === 'ranked_1v1' && Boolean(lanRoom));
   const isRanked = mode === 'ranked_1v1';
   const isBossStage = mode === 'solo_roguelike' && stage % 3 === 0;
 
@@ -257,7 +261,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
       ? squad2v2.rival1.name
       : rivalAi.name;
   const rival1Avatar: LanAvatarId =
-    (isLan && lanRoom?.opponentAvatarId) || (isBossStage ? 'penguin_king' : 'cat_sad');
+    (isLan && lanRoom?.opponentAvatarId) || (isBossStage ? 'penguin_king' : 'cat_glitch');
   const rival1Level =
     isLan && typeof lanRoom?.opponentLevel === 'number'
       ? lanRoom.opponentLevel
@@ -551,7 +555,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <MascotPixel variant={playerAvatar} size={36} />
+                      <AvatarWithFrame
+                        avatarId={playerAvatar}
+                        customPhotoUrl={profile.customAvatarDataUrl}
+                        frameId={profile.avatarFrameId}
+                        bgColor={profile.avatarBgColor}
+                        rankPoints={playerRp}
+                        size={40}
+                      />
                       <div className="min-w-0">
                         <div className="font-pixel text-[8px] text-[#57DCE0]">
                           {lang === 'id' ? 'P1 · KAMU (JALUR 1)' : 'P1 · YOU (TRACK 1)'}
@@ -616,7 +627,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <MascotPixel variant={partnerAvatar} size={36} />
+                      <AvatarWithFrame
+                        avatarId={partnerAvatar}
+                        customPhotoUrl={isLan ? lanRoom?.partnerCustomAvatarDataUrl : null}
+                        frameId={isLan ? lanRoom?.partnerAvatarFrameId : undefined}
+                        bgColor={isLan ? lanRoom?.partnerAvatarBgColor : undefined}
+                        rankPoints={partnerRp}
+                        size={40}
+                      />
                       <div className="min-w-0">
                         <div className="font-pixel text-[8px] text-[#8CCF8A]">
                           {isLan ? 'P2 · PARTNER LAN' : 'P2 · PARTNER AI'}{' '}
@@ -742,7 +760,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <MascotPixel variant={rival1Avatar} size={36} />
+                      <AvatarWithFrame
+                        avatarId={rival1Avatar}
+                        customPhotoUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
+                        frameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
+                        bgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
+                        rankPoints={rival1Rp}
+                        size={40}
+                      />
                       <div className="min-w-0">
                         <div className="font-pixel text-[8px] text-[#FF5559]">
                           {isLan ? 'RIVAL 1 · LAN' : 'RIVAL 1 · AI'}
@@ -808,7 +833,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <MascotPixel variant={rival2Avatar} size={36} />
+                      <AvatarWithFrame
+                        avatarId={rival2Avatar}
+                        customPhotoUrl={isLan ? lanRoom?.rival2CustomAvatarDataUrl : null}
+                        frameId={isLan ? lanRoom?.rival2AvatarFrameId : undefined}
+                        bgColor={isLan ? lanRoom?.rival2AvatarBgColor : undefined}
+                        rankPoints={rival2Rp}
+                        size={40}
+                      />
                       <div className="min-w-0">
                         <div className="font-pixel text-[8px] text-[#FF91B5]">
                           {isLan ? 'RIVAL 2 · LAN' : 'RIVAL 2 · AI'}
@@ -915,9 +947,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
               })()}
               <div className="relative z-10 flex items-start justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="h-12 w-12 rounded-xl border-2 border-[#181822] bg-[#141724] flex items-center justify-center shrink-0">
-                    <MascotPixel variant={playerAvatar} size={38} />
-                  </div>
+                  <AvatarWithFrame
+                    avatarId={playerAvatar}
+                    customPhotoUrl={profile.customAvatarDataUrl}
+                    frameId={profile.avatarFrameId}
+                    bgColor={profile.avatarBgColor}
+                    rankPoints={playerRp}
+                    size={48}
+                  />
                   <div className="min-w-0">
                     <div className="font-pixel text-[9px] text-[#57DCE0]">
                       {lang === 'id' ? 'PLAYER 1 · KAMU' : 'PLAYER 1 · YOU'}
@@ -1059,12 +1096,21 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
               })()}
               <div className="relative z-10 flex items-start justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="h-12 w-12 rounded-xl border-2 border-[#181822] bg-[#141724] flex items-center justify-center shrink-0">
-                    <MascotPixel variant={rival1Avatar} size={38} />
-                  </div>
+                  <AvatarWithFrame
+                    avatarId={rival1Avatar}
+                    customPhotoUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
+                    frameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
+                    bgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
+                    rankPoints={rival1Rp}
+                    size={48}
+                  />
                   <div className="min-w-0">
                     <div className="font-pixel text-[9px] text-[#FF5559]">
-                      {mode === 'lan_duel'
+                      {isRanked && isLan
+                        ? lang === 'id'
+                          ? 'RANKED · PEMAIN ASLI'
+                          : 'RANKED · LIVE PLAYER'
+                        : mode === 'lan_duel'
                         ? lang === 'id'
                           ? 'LAWAN LAN / ONLINE'
                           : 'ONLINE / LAN RIVAL'
@@ -1129,7 +1175,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     right: p2Side,
                     rightMax: p2Side,
                   }}
-                  wpm={mode === 'lan_duel' ? 0 : rivalAi.baseWpm}
+                  wpm={isLan ? 0 : rivalAi.baseWpm}
                   compact
                 />
               </div>
@@ -1176,7 +1222,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                 ) : (
                   <span className="font-mono-keeb text-[11px] text-[#F4EBDD]/60">
-                    {mode === 'lan_duel' ? 'Live Match' : lang === 'id' ? 'Standar' : 'Stock'}
+                    {isLan ? 'Live Match' : lang === 'id' ? 'Standar' : 'Stock'}
                   </span>
                 )}
               </div>

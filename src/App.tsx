@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BOSS_CYCLE, getCharacterBalance } from './data/balance';
 import {
+  evaluateAvatarAndFrameUnlocks,
+  sanitizeAvatarBgColor,
+  sanitizeCustomAvatarDataUrl,
+} from './data/avatars';
+import {
   ARENA_BACKGROUNDS,
   KEYBOARD_CHARACTERS,
   KEYBOARD_SKINS,
@@ -22,6 +27,7 @@ import {
   syncAndMergeProfileForSession,
   upsertCloudProfile,
 } from './services/cloudSave';
+import { submitToLeaderboard } from './services/leaderboardService';
 import {
   ensureDailyMissionsOnProfile,
   loadPlayerProfile,
@@ -35,6 +41,7 @@ import { CompendiumModal } from './components/CompendiumModal';
 import { FaceOffLoading } from './components/FaceOffLoading';
 import { InteractiveTutorial } from './components/InteractiveTutorial';
 import { LanLobby } from './components/LanLobby';
+import { LeaderboardPage } from './components/LeaderboardPage';
 import { MainMenu } from './components/MainMenu';
 import { MatchHistoryPage } from './components/MatchHistoryPage';
 import { MatchResult } from './components/MatchResult';
@@ -52,6 +59,8 @@ import { createSeededRng, getTodayDateKey } from './utils/seededRandom';
 import {
   ArenaBackgroundId,
   ArtisanItem,
+  AvatarFrameId,
+  AvatarId,
   BgmPreset,
   BossBlindId,
   GameMode,
@@ -588,11 +597,12 @@ export default function App() {
   );
 
   const handleQuitToMenu = useCallback(() => {
-    if (mode === 'lan_duel' || mode === 'lan_2v2') {
+    if (mode === 'lan_duel' || mode === 'lan_2v2' || Boolean(lanRoom)) {
       lanClient.disconnect();
+      setLanRoom(null);
     }
     setGameState('STATE_MENU');
-  }, [mode]);
+  }, [lanRoom, mode]);
 
   const finalizeMatch = useCallback(
     (
@@ -773,6 +783,48 @@ export default function App() {
         missedKeyPairs: opts?.missedKeyPairs,
       };
 
+      const prevSynced = ensureDailyMissionsOnProfile(profileRef.current);
+      const prevAppliedMissions = abandonedEarly
+        ? { updated: prevSynced.dailyMissions || [], newlyClaimedCoins: 0 }
+        : applyMatchToDailyMissions(prevSynced.dailyMissions || [], draftStats);
+      let submitXp = prevSynced.xp + xpEarned;
+      let submitLevel = prevSynced.level;
+      while (submitXp >= submitLevel * 100) {
+        submitXp -= submitLevel * 100;
+        submitLevel += 1;
+      }
+      const submitNextBestStage =
+        mode === 'solo_roguelike' && !abandonedEarly
+          ? Math.max(prevSynced.bestEndlessStage, roundsWon)
+          : prevSynced.bestEndlessStage;
+      const submitNextRp = rankedOutcome
+        ? rankedOutcome.nextRp
+        : prevSynced.rankPoints ?? DEFAULT_RANK_POINTS;
+      const submitNextProfile: PlayerProfile = {
+        ...prevSynced,
+        xp: submitXp,
+        level: submitLevel,
+        rankPoints: submitNextRp,
+        rankedWins:
+          (prevSynced.rankedWins || 0) + (mode === 'ranked_1v1' && wonMatch ? 1 : 0),
+        rankedLosses:
+          (prevSynced.rankedLosses || 0) + (mode === 'ranked_1v1' && !wonMatch ? 1 : 0),
+        bestEndlessStage: submitNextBestStage,
+        bestWpm: abandonedEarly ? prevSynced.bestWpm : Math.max(prevSynced.bestWpm, avgWpm),
+        totalWins: prevSynced.totalWins + (wonMatch ? 1 : 0),
+      };
+      const unlockCheck = evaluateAvatarAndFrameUnlocks(submitNextProfile);
+      const newlyUnlockedTotal =
+        unlockCheck.newlyUnlockedAvatars.length + unlockCheck.newlyUnlockedFrames.length;
+      if (newlyUnlockedTotal > 0) {
+        setDiscoveryToast(
+          lang === 'id'
+            ? `✦ ${newlyUnlockedTotal} Avatar/Bingkai Baru Terbuka!`
+            : `✦ ${newlyUnlockedTotal} New Avatar/Frame Unlocked!`
+        );
+        setTimeout(() => setDiscoveryToast(null), 3600);
+      }
+
       updateProfile((prev) => {
         const synced = ensureDailyMissionsOnProfile(prev);
         const appliedMissions = abandonedEarly
@@ -802,7 +854,7 @@ export default function App() {
               ])
             );
 
-        return {
+        const nextBase: PlayerProfile = {
           ...synced,
           xp: nextXp,
           level: nextLevel,
@@ -832,10 +884,28 @@ export default function App() {
             ? Math.max(prevDailyWpm, avgWpm)
             : synced.dailyBestWpm,
         };
+        const unlocked = evaluateAvatarAndFrameUnlocks(nextBase);
+        return {
+          ...nextBase,
+          unlockedAvatars: unlocked.unlockedAvatars,
+          unlockedAvatarFrames: unlocked.unlockedAvatarFrames,
+        };
       });
 
-      if (mode === 'lan_duel' || mode === 'lan_2v2') {
+      if (!abandonedEarly) {
+        void submitToLeaderboard(
+          {
+            ...submitNextProfile,
+            keebCoins:
+              prevSynced.keebCoins + coinsEarned + prevAppliedMissions.newlyClaimedCoins,
+          },
+          cloudSession
+        );
+      }
+
+      if (mode === 'lan_duel' || mode === 'lan_2v2' || Boolean(lanRoom)) {
         lanClient.disconnect();
+        setLanRoom(null);
       }
 
       setCloudSyncTick((t) => t + 1);
@@ -843,6 +913,9 @@ export default function App() {
     },
     [
       activeDailySeed,
+      cloudSession,
+      lanRoom,
+      lang,
       league,
       mode,
       profile,
@@ -1028,20 +1101,73 @@ export default function App() {
           profile={profile}
           backgroundId={backgroundId}
           cloudSession={cloudSession}
-          onUpdateIdentity={(patch) =>
+          onUpdateIdentity={(patch) => {
+            const safePhotoPatch =
+              'customAvatarDataUrl' in patch
+                ? {
+                    customAvatarDataUrl:
+                      patch.customAvatarDataUrl === null
+                        ? null
+                        : sanitizeCustomAvatarDataUrl(patch.customAvatarDataUrl),
+                  }
+                : {};
+            const safeBgPatch =
+              'avatarBgColor' in patch
+                ? { avatarBgColor: sanitizeAvatarBgColor(patch.avatarBgColor) }
+                : {};
             updateProfile((prev) => {
-              const nextAvatar = patch.avatarId || patch.avatarVariant || prev.avatarId || prev.avatarVariant;
+              const nextAvatar =
+                patch.avatarId || patch.avatarVariant || prev.avatarId || prev.avatarVariant;
               const nextTitle = patch.title || patch.titleId || prev.title || prev.titleId;
               return {
                 ...prev,
                 ...patch,
+                ...safePhotoPatch,
+                ...safeBgPatch,
                 avatarId: nextAvatar,
                 avatarVariant: nextAvatar,
                 title: nextTitle,
                 titleId: nextTitle,
               };
-            })
-          }
+            });
+            const mergedIdentity: PlayerProfile = {
+              ...profileRef.current,
+              ...patch,
+              ...safePhotoPatch,
+              ...safeBgPatch,
+            };
+            void submitToLeaderboard(mergedIdentity, cloudSession);
+          }}
+          onPurchaseAvatar={(id: AvatarId, cost: number) => {
+            if (cost <= 0) return;
+            updateProfile((prev) => {
+              const owned = prev.unlockedAvatars || ['cat_cool', 'cat_happy', 'penguin_king'];
+              if (owned.includes(id) || prev.keebCoins < cost) return prev;
+              return {
+                ...prev,
+                keebCoins: prev.keebCoins - cost,
+                unlockedAvatars: [...owned, id],
+                avatarId: id,
+                avatarVariant: id,
+                customAvatarDataUrl: null,
+              };
+            });
+            setCloudSyncTick((t) => t + 1);
+          }}
+          onPurchaseAvatarFrame={(id: AvatarFrameId, cost: number) => {
+            if (cost <= 0) return;
+            updateProfile((prev) => {
+              const owned = prev.unlockedAvatarFrames || ['frame_basic'];
+              if (owned.includes(id) || prev.keebCoins < cost) return prev;
+              return {
+                ...prev,
+                keebCoins: prev.keebCoins - cost,
+                unlockedAvatarFrames: [...owned, id],
+                avatarFrameId: id,
+              };
+            });
+            setCloudSyncTick((t) => t + 1);
+          }}
           onRestoreProfile={(restored) => {
             applyRestoredProfile(restored);
             setCloudSyncTick((t) => t + 1);
@@ -1057,6 +1183,22 @@ export default function App() {
             return upsertCloudProfile(cloudSession.userId, profileRef.current);
           }}
           onOpenHistory={() => setGameState('STATE_MATCH_HISTORY')}
+          onOpenLeaderboard={() => setGameState('STATE_LEADERBOARD')}
+          onBack={() => setGameState('STATE_MENU')}
+        />
+        {renderGlobalOverlays()}
+      </>
+    );
+  }
+
+  if (gameState === 'STATE_LEADERBOARD') {
+    return (
+      <>
+        <LeaderboardPage
+          lang={lang}
+          profile={profile}
+          backgroundId={backgroundId}
+          cloudSession={cloudSession}
           onBack={() => setGameState('STATE_MENU')}
         />
         {renderGlobalOverlays()}
@@ -1312,14 +1454,20 @@ export default function App() {
           playerRankPoints={profile.rankPoints ?? DEFAULT_RANK_POINTS}
           profile={profile}
           skinId={skinId}
-          onFound={(opp) => {
+          onFound={(opp, matchedRoom) => {
             setRankedOpponent(opp);
-            setLeague(opp.league);
-            setDeck(buildStarterDeck(lang, opp.league));
+            setLanRoom(matchedRoom ?? null);
+            const nextLeague = matchedRoom?.league || opp.league;
+            setLeague(nextLeague);
+            setDeck(buildStarterDeck(lang, nextLeague));
+            if (matchedRoom?.customSettings) {
+              setActiveMatchSettings(matchedRoom.customSettings);
+            }
             setGameState('STATE_FACEOFF');
           }}
           onCancel={() => {
             setRankedOpponent(null);
+            setLanRoom(null);
             setGameState(rankedReturnState);
           }}
         />
@@ -1342,7 +1490,7 @@ export default function App() {
           backgroundCssClass={activeBg.cssClass}
           playerBackgroundId={backgroundId}
           rivalBackgroundId={
-            mode === 'lan_duel' || mode === 'lan_2v2'
+            mode === 'lan_duel' || mode === 'lan_2v2' || Boolean(lanRoom)
               ? lanRoom?.opponentBackgroundId
               : mode === 'ranked_1v1'
               ? rankedOpponent?.backgroundId
@@ -1403,7 +1551,7 @@ export default function App() {
           onDiscoverMerge={handleDiscoverMerge}
           onOpenCompendium={() => setCompendiumOpen(true)}
           onRestartMatch={() => {
-            if (mode === 'lan_duel' || mode === 'lan_2v2') {
+            if (mode === 'lan_duel' || mode === 'lan_2v2' || Boolean(lanRoom)) {
               handleQuitToMenu();
             } else {
               startNewMatch(mode, null, Boolean(activeDailySeed));
@@ -1432,12 +1580,19 @@ export default function App() {
             setGameState('STATE_COLLECTION');
           }}
           onOpenHistory={() => setGameState('STATE_MATCH_HISTORY')}
-          onPlayAgain={() =>
-            mode === 'lan_duel' || mode === 'lan_2v2'
-              ? setGameState('STATE_LAN_LOBBY')
-              : startNewMatch(mode, null, Boolean(activeDailySeed))
-          }
-          onReturnMenu={() => setGameState('STATE_MENU')}
+          onOpenLeaderboard={() => setGameState('STATE_LEADERBOARD')}
+          onPlayAgain={() => {
+            setLanRoom(null);
+            if (mode === 'lan_duel' || mode === 'lan_2v2') {
+              setGameState('STATE_LAN_LOBBY');
+            } else {
+              startNewMatch(mode, null, Boolean(activeDailySeed));
+            }
+          }}
+          onReturnMenu={() => {
+            setLanRoom(null);
+            setGameState('STATE_MENU');
+          }}
         />
         {renderGlobalOverlays()}
       </>
@@ -1488,6 +1643,10 @@ export default function App() {
         onOpenHistory={() => {
           soundEngine.unlock();
           setGameState('STATE_MATCH_HISTORY');
+        }}
+        onOpenLeaderboard={() => {
+          soundEngine.unlock();
+          setGameState('STATE_LEADERBOARD');
         }}
         onOpenTypingPractice={() => {
           soundEngine.unlock();

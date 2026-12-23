@@ -1,9 +1,20 @@
+import {
+  STARTER_AVATAR_IDS,
+  STARTER_FRAME_IDS,
+  VALID_AVATAR_FRAME_IDS,
+  VALID_AVATAR_IDS,
+  evaluateAvatarAndFrameUnlocks,
+  sanitizeAvatarBgColor,
+  sanitizeCustomAvatarDataUrl,
+} from '../data/avatars';
 import { KEYBOARD_CHARACTERS, KEYBOARD_SKINS } from '../data/catalog';
 import { normalizeDeskmatId } from '../data/deskmats';
 import { generateDailyMissions } from '../data/missions';
 import { DEFAULT_RANK_POINTS } from '../data/ranked';
 import {
   ArenaBackgroundId,
+  AvatarFrameId,
+  AvatarId,
   BgmPreset,
   KeyboardCharacterId,
   MatchHistoryEntry,
@@ -26,7 +37,7 @@ const VALID_BGM_PRESETS = new Set<BgmPreset>([
   'chiptune_jazz',
   'asmr_only',
 ]);
-const VALID_AVATARS = new Set(['cat_cool', 'cat_happy', 'penguin_king', 'cat_sad']);
+const VALID_AVATARS = new Set<string>(VALID_AVATAR_IDS);
 
 export const DEFAULT_PROFILE: PlayerProfile = {
   xp: 0,
@@ -66,17 +77,31 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   username: 'Montir Keeb',
   avatarId: 'cat_cool',
   avatarVariant: 'cat_cool',
+  unlockedAvatars: [...STARTER_AVATAR_IDS],
+  avatarFrameId: 'frame_basic',
+  unlockedAvatarFrames: [...STARTER_FRAME_IDS],
+  avatarBgColor: '#1B2030',
+  customAvatarDataUrl: null,
   title: 'montir_baru',
   titleId: 'montir_baru',
   rankedWins: 0,
   rankedLosses: 0,
   matchesPlayed: 0,
   ownerUserId: null,
+  guestLeaderboardId: '',
   hasCompletedOnboarding: false,
   dailyPracticeBonusDate: '',
   masteredWords: [],
   updatedAt: 0,
 };
+
+export function generateGuestLeaderboardId(): string {
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+      : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  return `guest_${rand}`;
+}
 
 export function ensureDailyMissionsOnProfile(profile: PlayerProfile): PlayerProfile {
   const today = getTodayDateKey();
@@ -206,11 +231,24 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
   const isSameDaily = parsed.dailyMissionsDate === today;
 
   const avatarRaw = parsed.avatarId || parsed.avatarVariant;
-  const safeAvatar = (
+  const safeAvatar: AvatarId =
     typeof avatarRaw === 'string' && VALID_AVATARS.has(avatarRaw)
-      ? avatarRaw
-      : DEFAULT_PROFILE.avatarId
-  ) as NonNullable<PlayerProfile['avatarId']>;
+      ? (avatarRaw as AvatarId)
+      : 'cat_cool';
+
+  const rawUnlockedAvatars = Array.isArray(parsed.unlockedAvatars)
+    ? parsed.unlockedAvatars.filter(
+        (id): id is AvatarId => typeof id === 'string' && VALID_AVATAR_IDS.has(id as AvatarId)
+      )
+    : [];
+  const rawUnlockedFrames = Array.isArray(parsed.unlockedAvatarFrames)
+    ? parsed.unlockedAvatarFrames.filter(
+        (id): id is AvatarFrameId =>
+          typeof id === 'string' && VALID_AVATAR_FRAME_IDS.has(id as AvatarFrameId)
+      )
+    : [];
+  const safeBgColor = sanitizeAvatarBgColor(parsed.avatarBgColor);
+  const safeCustomAvatar = sanitizeCustomAvatarDataUrl(parsed.customAvatarDataUrl);
 
   const safeTitle =
     typeof (parsed.title || parsed.titleId) === 'string' &&
@@ -305,6 +343,11 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
       typeof parsed.ownerUserId === 'string' && parsed.ownerUserId.trim().length > 0
         ? parsed.ownerUserId.trim()
         : null,
+    guestLeaderboardId:
+      typeof parsed.guestLeaderboardId === 'string' &&
+      /^guest_[a-zA-Z0-9_-]{6,48}$/.test(parsed.guestLeaderboardId.trim())
+        ? parsed.guestLeaderboardId.trim()
+        : generateGuestLeaderboardId(),
     bgmPreset: safeBgmPreset,
     bgmVolume: clampInt(parsed.bgmVolume, DEFAULT_PROFILE.bgmVolume, 0, 100),
     sfxVolume: clampInt(parsed.sfxVolume, DEFAULT_PROFILE.sfxVolume, 0, 100),
@@ -323,6 +366,15 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     username: safeUsername,
     avatarId: safeAvatar,
     avatarVariant: safeAvatar,
+    unlockedAvatars: Array.from(new Set([...STARTER_AVATAR_IDS, ...rawUnlockedAvatars])),
+    avatarFrameId:
+      typeof parsed.avatarFrameId === 'string' &&
+      VALID_AVATAR_FRAME_IDS.has(parsed.avatarFrameId as AvatarFrameId)
+        ? (parsed.avatarFrameId as AvatarFrameId)
+        : 'frame_basic',
+    unlockedAvatarFrames: Array.from(new Set([...STARTER_FRAME_IDS, ...rawUnlockedFrames])),
+    avatarBgColor: safeBgColor,
+    customAvatarDataUrl: safeCustomAvatar,
     title: safeTitle,
     titleId: safeTitle,
     lang: parsed.lang === 'en' ? 'en' : 'id',
@@ -617,8 +669,27 @@ export function mergePlayerProfiles(
         : guestRankPts
       : Math.max(guestRankPts, cloudRankPts);
 
-  return normalizePlayerProfile({
+  const unlockedAvatars = Array.from(
+    new Set([
+      ...STARTER_AVATAR_IDS,
+      ...(guest.unlockedAvatars || []),
+      ...(cloud.unlockedAvatars || []),
+    ])
+  );
+  const unlockedAvatarFrames = Array.from(
+    new Set([
+      ...STARTER_FRAME_IDS,
+      ...(guest.unlockedAvatarFrames || []),
+      ...(cloud.unlockedAvatarFrames || []),
+    ])
+  );
+  const safeCustomAvatarDataUrl =
+    sanitizeCustomAvatarDataUrl(primary.customAvatarDataUrl) ??
+    sanitizeCustomAvatarDataUrl(secondary.customAvatarDataUrl);
+
+  const mergedBase = normalizePlayerProfile({
     ...primary,
+    guestLeaderboardId: primary.guestLeaderboardId || secondary.guestLeaderboardId || generateGuestLeaderboardId(),
     level: higherXpOwner.level,
     xp: higherXpOwner.xp,
     keebCoins: Math.max(guest.keebCoins, cloud.keebCoins),
@@ -632,6 +703,11 @@ export function mergePlayerProfiles(
     unlockedCharacters,
     unlockedSkins,
     unlockedBackgrounds,
+    unlockedAvatars,
+    unlockedAvatarFrames,
+    avatarFrameId: primary.avatarFrameId || secondary.avatarFrameId || 'frame_basic',
+    avatarBgColor: sanitizeAvatarBgColor(primary.avatarBgColor || secondary.avatarBgColor),
+    customAvatarDataUrl: safeCustomAvatarDataUrl,
     discoveredItems,
     discoveredMerges,
     claimedCodes,
@@ -649,4 +725,10 @@ export function mergePlayerProfiles(
     ),
     updatedAt: Date.now(),
   });
+  const unlockedEval = evaluateAvatarAndFrameUnlocks(mergedBase);
+  return {
+    ...mergedBase,
+    unlockedAvatars: unlockedEval.unlockedAvatars,
+    unlockedAvatarFrames: unlockedEval.unlockedAvatarFrames,
+  };
 }
