@@ -497,7 +497,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
     <div
       className={`min-h-screen w-full ${playerDeskmat.cssClass} px-2.5 py-3 sm:px-4 sm:py-6 flex items-center justify-center`}
     >
-      <div className="w-full max-w-[1140px] rounded-2xl border-[3px] border-[#181822] bg-[#1D1D28]/95 p-2.5 sm:p-5 lg:p-6 keeb-shadow-lg space-y-2 sm:space-y-4">
+      <div className="w-full max-w-[1140px] pixel-panel p-2.5 sm:p-5 lg:p-6 space-y-2 sm:space-y-4">
         {/* Top Stage Header */}
         <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b-2 border-[#323246] pb-2 sm:pb-3">
           <TypaholicLogoPixel version="v0.7.0 // KEYCAP SIEGE" lang={lang} />
@@ -527,7 +527,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     <span className="font-pixel text-[10px]" style={{ color: def.color }}>
                       {def.label[lang]}
                     </span>
-                    <span className="font-mono-keeb text-[9px] text-[#F4EBDD]/70">
+                    <span className="font-mono-keeb text-[10px] text-[#F4EBDD]/70">
                       {playerEmote.senderName}
                     </span>
                   </div>
@@ -555,16 +555,28 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <AvatarWithFrame
-                        avatarId={playerAvatar}
-                        customPhotoUrl={profile.customAvatarDataUrl}
-                        frameId={profile.avatarFrameId}
-                        bgColor={profile.avatarBgColor}
-                        rankPoints={playerRp}
-                        size={40}
-                      />
+                      <span className="sm:hidden inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={playerAvatar}
+                          customPhotoUrl={profile.customAvatarDataUrl}
+                          frameId={profile.avatarFrameId}
+                          bgColor={profile.avatarBgColor}
+                          rankPoints={playerRp}
+                          size={32}
+                        />
+                      </span>
+                      <span className="hidden sm:inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={playerAvatar}
+                          customPhotoUrl={profile.customAvatarDataUrl}
+                          frameId={profile.avatarFrameId}
+                          bgColor={profile.avatarBgColor}
+                          rankPoints={playerRp}
+                          size={40}
+                        />
+                      </span>
                       <div className="min-w-0">
-                        <div className="font-pixel text-[8px] text-[#57DCE0]">
+                        <div className="font-pixel text-[10px] text-[#57DCE0]">
                           {lang === 'id' ? 'P1 · KAMU (JALUR 1)' : 'P1 · YOU (TRACK 1)'}
                         </div>
                         <div className="font-display text-base font-extrabold text-white truncate leading-tight">
@@ -576,7 +588,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       </div>
                     </div>
                     <span
-                      className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                      className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[10px] shrink-0"
                       style={{
                         backgroundColor: playerTier.bgColor,
                         color: playerTier.color,
@@ -585,14 +597,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     >
                       <RankEmblemArt tierId={playerTier.id} size={13} />
                       <span>
-                        {playerTier.shortLabel} · {playerRp} RP
+                        {playerTier.shortLabelI18n[lang]} · {playerRp} RP
                       </span>
                     </span>
                   </div>
 
                   {renderStatStrip(profile.bestWpm || 0, profile.totalWins || 0, discoveredCount)}
 
-                  <div className="relative z-10 w-full max-w-[200px] sm:max-w-[230px] mx-auto">
+                  <div className="relative z-10 w-full max-w-[115px] sm:max-w-[230px] mx-auto">
                     <KeyboardVisual
                       shape={playerChar.shape}
                       skin={skin}
@@ -608,7 +620,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       <span className="text-[#F5C84C]">{playerChar.traitTitle[lang]}</span>
                     </span>
                     <span
-                      className="rounded px-1.5 py-0.5 text-[9px] font-extrabold text-[#181822] shrink-0"
+                      className="rounded px-1.5 py-0.5 text-[10px] font-extrabold text-[#181822] shrink-0"
                       style={{ backgroundColor: playerDeskmat.accentColor }}
                     >
                       {playerDeskmat.name[lang]} · {playerDeskmat.materialLabel[lang]}
@@ -627,16 +639,28 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <AvatarWithFrame
-                        avatarId={partnerAvatar}
-                        customPhotoUrl={isLan ? lanRoom?.partnerCustomAvatarDataUrl : null}
-                        frameId={isLan ? lanRoom?.partnerAvatarFrameId : undefined}
-                        bgColor={isLan ? lanRoom?.partnerAvatarBgColor : undefined}
-                        rankPoints={partnerRp}
-                        size={40}
-                      />
+                      <span className="sm:hidden inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={partnerAvatar}
+                          customPhotoUrl={isLan ? lanRoom?.partnerCustomAvatarDataUrl : null}
+                          frameId={isLan ? lanRoom?.partnerAvatarFrameId : undefined}
+                          bgColor={isLan ? lanRoom?.partnerAvatarBgColor : undefined}
+                          rankPoints={partnerRp}
+                          size={32}
+                        />
+                      </span>
+                      <span className="hidden sm:inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={partnerAvatar}
+                          customPhotoUrl={isLan ? lanRoom?.partnerCustomAvatarDataUrl : null}
+                          frameId={isLan ? lanRoom?.partnerAvatarFrameId : undefined}
+                          bgColor={isLan ? lanRoom?.partnerAvatarBgColor : undefined}
+                          rankPoints={partnerRp}
+                          size={40}
+                        />
+                      </span>
                       <div className="min-w-0">
-                        <div className="font-pixel text-[8px] text-[#8CCF8A]">
+                        <div className="font-pixel text-[10px] text-[#8CCF8A]">
                           {isLan ? 'P2 · PARTNER LAN' : 'P2 · PARTNER AI'}{' '}
                           {lang === 'id' ? '(JALUR 3)' : '(TRACK 3)'}
                         </div>
@@ -649,7 +673,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       </div>
                     </div>
                     <span
-                      className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                      className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[10px] shrink-0"
                       style={{
                         backgroundColor: partnerTier.bgColor,
                         color: partnerTier.color,
@@ -658,14 +682,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     >
                       <RankEmblemArt tierId={partnerTier.id} size={13} />
                       <span>
-                        {partnerTier.shortLabel} · {partnerRp} RP
+                        {partnerTier.shortLabelI18n[lang]} · {partnerRp} RP
                       </span>
                     </span>
                   </div>
 
                   {renderStatStrip(partnerWpm, partnerWins, partnerCodex)}
 
-                  <div className="relative z-10 w-full max-w-[230px] mx-auto">
+                  <div className="relative z-10 w-full max-w-[115px] sm:max-w-[230px] mx-auto">
                     <KeyboardVisual
                       shape={partnerChar.shape}
                       skin={partnerSkin}
@@ -681,7 +705,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       <span className="text-[#F5C84C]">{partnerChar.traitTitle[lang]}</span>
                     </span>
                     <span
-                      className="rounded px-1.5 py-0.5 text-[9px] font-extrabold text-[#181822] shrink-0"
+                      className="rounded px-1.5 py-0.5 text-[10px] font-extrabold text-[#181822] shrink-0"
                       style={{ backgroundColor: partnerDeskmat.accentColor }}
                     >
                       {partnerDeskmat.name[lang]} · {partnerDeskmat.materialLabel[lang]}
@@ -740,7 +764,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     <span className="font-pixel text-[10px]" style={{ color: def.color }}>
                       {def.label[lang]}
                     </span>
-                    <span className="font-mono-keeb text-[9px] text-[#F4EBDD]/70">
+                    <span className="font-mono-keeb text-[10px] text-[#F4EBDD]/70">
                       {rivalEmote.senderName}
                     </span>
                   </div>
@@ -768,16 +792,28 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <AvatarWithFrame
-                        avatarId={rival1Avatar}
-                        customPhotoUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
-                        frameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
-                        bgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
-                        rankPoints={rival1Rp}
-                        size={40}
-                      />
+                      <span className="sm:hidden inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={rival1Avatar}
+                          customPhotoUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
+                          frameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
+                          bgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
+                          rankPoints={rival1Rp}
+                          size={32}
+                        />
+                      </span>
+                      <span className="hidden sm:inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={rival1Avatar}
+                          customPhotoUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
+                          frameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
+                          bgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
+                          rankPoints={rival1Rp}
+                          size={40}
+                        />
+                      </span>
                       <div className="min-w-0">
-                        <div className="font-pixel text-[8px] text-[#FF5559]">
+                        <div className="font-pixel text-[10px] text-[#FF5559]">
                           {isLan ? 'RIVAL 1 · LAN' : 'RIVAL 1 · AI'}
                         </div>
                         <div className="font-display text-base font-extrabold text-white truncate leading-tight">
@@ -789,7 +825,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       </div>
                     </div>
                     <span
-                      className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                      className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[10px] shrink-0"
                       style={{
                         backgroundColor: rival1Tier.bgColor,
                         color: rival1Tier.color,
@@ -798,14 +834,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     >
                       <RankEmblemArt tierId={rival1Tier.id} size={13} />
                       <span>
-                        {rival1Tier.shortLabel} · {rival1Rp} RP
+                        {rival1Tier.shortLabelI18n[lang]} · {rival1Rp} RP
                       </span>
                     </span>
                   </div>
 
                   {renderStatStrip(rival1Wpm, rival1Wins, rival1Codex)}
 
-                  <div className="relative z-10 w-full max-w-[230px] mx-auto">
+                  <div className="relative z-10 w-full max-w-[115px] sm:max-w-[230px] mx-auto">
                     <KeyboardVisual
                       shape={rivalChar.shape}
                       skin={rivalSkin}
@@ -822,7 +858,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       <span className="text-[#F5C84C]">{rivalChar.traitTitle[lang]}</span>
                     </span>
                     <span
-                      className="rounded px-1.5 py-0.5 text-[9px] font-extrabold text-[#181822] shrink-0"
+                      className="rounded px-1.5 py-0.5 text-[10px] font-extrabold text-[#181822] shrink-0"
                       style={{ backgroundColor: rivalDeskmat.accentColor }}
                     >
                       {rivalDeskmat.name[lang]} · {rivalDeskmat.materialLabel[lang]}
@@ -841,16 +877,28 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <AvatarWithFrame
-                        avatarId={rival2Avatar}
-                        customPhotoUrl={isLan ? lanRoom?.rival2CustomAvatarDataUrl : null}
-                        frameId={isLan ? lanRoom?.rival2AvatarFrameId : undefined}
-                        bgColor={isLan ? lanRoom?.rival2AvatarBgColor : undefined}
-                        rankPoints={rival2Rp}
-                        size={40}
-                      />
+                      <span className="sm:hidden inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={rival2Avatar}
+                          customPhotoUrl={isLan ? lanRoom?.rival2CustomAvatarDataUrl : null}
+                          frameId={isLan ? lanRoom?.rival2AvatarFrameId : undefined}
+                          bgColor={isLan ? lanRoom?.rival2AvatarBgColor : undefined}
+                          rankPoints={rival2Rp}
+                          size={32}
+                        />
+                      </span>
+                      <span className="hidden sm:inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={rival2Avatar}
+                          customPhotoUrl={isLan ? lanRoom?.rival2CustomAvatarDataUrl : null}
+                          frameId={isLan ? lanRoom?.rival2AvatarFrameId : undefined}
+                          bgColor={isLan ? lanRoom?.rival2AvatarBgColor : undefined}
+                          rankPoints={rival2Rp}
+                          size={40}
+                        />
+                      </span>
                       <div className="min-w-0">
-                        <div className="font-pixel text-[8px] text-[#FF91B5]">
+                        <div className="font-pixel text-[10px] text-[#FF91B5]">
                           {isLan ? 'RIVAL 2 · LAN' : 'RIVAL 2 · AI'}
                         </div>
                         <div className="font-display text-base font-extrabold text-white truncate leading-tight">
@@ -862,7 +910,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       </div>
                     </div>
                     <span
-                      className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                      className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[10px] shrink-0"
                       style={{
                         backgroundColor: rival2Tier.bgColor,
                         color: rival2Tier.color,
@@ -871,14 +919,14 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     >
                       <RankEmblemArt tierId={rival2Tier.id} size={13} />
                       <span>
-                        {rival2Tier.shortLabel} · {rival2Rp} RP
+                        {rival2Tier.shortLabelI18n[lang]} · {rival2Rp} RP
                       </span>
                     </span>
                   </div>
 
                   {renderStatStrip(rival2Wpm, rival2Wins, rival2Codex)}
 
-                  <div className="relative z-10 w-full max-w-[230px] mx-auto">
+                  <div className="relative z-10 w-full max-w-[115px] sm:max-w-[230px] mx-auto">
                     <KeyboardVisual
                       shape={rival2Char.shape}
                       skin={rival2Skin}
@@ -895,7 +943,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       <span className="text-[#F5C84C]">{rival2Char.traitTitle[lang]}</span>
                     </span>
                     <span
-                      className="rounded px-1.5 py-0.5 text-[9px] font-extrabold text-[#181822] shrink-0"
+                      className="rounded px-1.5 py-0.5 text-[10px] font-extrabold text-[#181822] shrink-0"
                       style={{ backgroundColor: rival2Deskmat.accentColor }}
                     >
                       {rival2Deskmat.name[lang]} · {rival2Deskmat.materialLabel[lang]}
@@ -947,7 +995,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     <span className="font-pixel text-[10px]" style={{ color: def.color }}>
                       {def.label[lang]}
                     </span>
-                    <span className="font-mono-keeb text-[9px] text-[#F4EBDD]/70">
+                    <span className="font-mono-keeb text-[10px] text-[#F4EBDD]/70">
                       {playerEmote.senderName}
                     </span>
                   </div>
@@ -955,16 +1003,28 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
               })()}
               <div className="relative z-10 flex items-start justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <AvatarWithFrame
-                    avatarId={playerAvatar}
-                    customPhotoUrl={profile.customAvatarDataUrl}
-                    frameId={profile.avatarFrameId}
-                    bgColor={profile.avatarBgColor}
-                    rankPoints={playerRp}
-                    size={48}
-                  />
+                  <span className="sm:hidden inline-flex shrink-0">
+                    <AvatarWithFrame
+                      avatarId={playerAvatar}
+                      customPhotoUrl={profile.customAvatarDataUrl}
+                      frameId={profile.avatarFrameId}
+                      bgColor={profile.avatarBgColor}
+                      rankPoints={playerRp}
+                      size={32}
+                    />
+                  </span>
+                  <span className="hidden sm:inline-flex shrink-0">
+                    <AvatarWithFrame
+                      avatarId={playerAvatar}
+                      customPhotoUrl={profile.customAvatarDataUrl}
+                      frameId={profile.avatarFrameId}
+                      bgColor={profile.avatarBgColor}
+                      rankPoints={playerRp}
+                      size={48}
+                    />
+                  </span>
                   <div className="min-w-0">
-                    <div className="font-pixel text-[9px] text-[#57DCE0]">
+                    <div className="font-pixel text-[10px] text-[#57DCE0]">
                       {lang === 'id' ? 'PLAYER 1 · KAMU' : 'PLAYER 1 · YOU'}
                     </div>
                     <div className="font-display text-xl font-extrabold text-white leading-tight truncate">
@@ -980,7 +1040,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">
                   <span
-                    className="inline-flex items-center gap-1.5 rounded border-2 px-2 py-0.5 font-pixel text-[9px] tabular-nums"
+                    className="inline-flex items-center gap-1.5 rounded border-2 px-2 py-0.5 font-pixel text-[10px] tabular-nums"
                     style={{
                       backgroundColor: playerTier.bgColor,
                       color: playerTier.color,
@@ -1004,7 +1064,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
               {renderStatStrip(profile.bestWpm || 0, profile.totalWins || 0, discoveredCount)}
 
               <div className="relative z-10 flex lg:flex-col items-center gap-2">
-                <div className="w-full max-w-[140px] lg:max-w-[350px] shrink-0 mx-auto">
+                <div className="w-full max-w-[115px] sm:max-w-[160px] lg:max-w-[260px] shrink-0 mx-auto">
                   <KeyboardVisual
                     shape={playerChar.shape}
                     skin={skin}
@@ -1031,9 +1091,9 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       {playerChar.traitTitle[lang]}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-1.5 text-[9px] sm:text-[10px]">
+                  <div className="flex items-center justify-between gap-1.5 text-[10px]">
                     <span
-                      className="rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                      className="rounded border px-1.5 py-0.5 font-pixel text-[10px] shrink-0"
                       style={{
                         backgroundColor: getDeskmatMaterialBadgeStyle(playerDeskmat.material).bg,
                         color: getDeskmatMaterialBadgeStyle(playerDeskmat.material).text,
@@ -1106,7 +1166,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                     <span className="font-pixel text-[10px]" style={{ color: def.color }}>
                       {def.label[lang]}
                     </span>
-                    <span className="font-mono-keeb text-[9px] text-[#F4EBDD]/70">
+                    <span className="font-mono-keeb text-[10px] text-[#F4EBDD]/70">
                       {rivalEmote.senderName}
                     </span>
                   </div>
@@ -1114,16 +1174,28 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
               })()}
               <div className="relative z-10 flex items-start justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <AvatarWithFrame
-                    avatarId={rival1Avatar}
-                    customPhotoUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
-                    frameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
-                    bgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
-                    rankPoints={rival1Rp}
-                    size={48}
-                  />
+                  <span className="sm:hidden inline-flex shrink-0">
+                    <AvatarWithFrame
+                      avatarId={rival1Avatar}
+                      customPhotoUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
+                      frameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
+                      bgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
+                      rankPoints={rival1Rp}
+                      size={32}
+                    />
+                  </span>
+                  <span className="hidden sm:inline-flex shrink-0">
+                    <AvatarWithFrame
+                      avatarId={rival1Avatar}
+                      customPhotoUrl={isLan ? lanRoom?.opponentCustomAvatarDataUrl : null}
+                      frameId={isLan ? lanRoom?.opponentAvatarFrameId : undefined}
+                      bgColor={isLan ? lanRoom?.opponentAvatarBgColor : undefined}
+                      rankPoints={rival1Rp}
+                      size={48}
+                    />
+                  </span>
                   <div className="min-w-0">
-                    <div className="font-pixel text-[9px] text-[#FF5559]">
+                    <div className="font-pixel text-[10px] text-[#FF5559]">
                       {isRanked && isLan
                         ? lang === 'id'
                           ? 'RANKED · PEMAIN ASLI'
@@ -1157,7 +1229,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">
                   <span
-                    className="inline-flex items-center gap-1.5 rounded border-2 px-2 py-0.5 font-pixel text-[9px] tabular-nums"
+                    className="inline-flex items-center gap-1.5 rounded border-2 px-2 py-0.5 font-pixel text-[10px] tabular-nums"
                     style={{
                       backgroundColor: rival1Tier.bgColor,
                       color: rival1Tier.color,
@@ -1166,7 +1238,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                   >
                     <RankEmblemArt tierId={rival1Tier.id} size={15} />
                     <span>
-                      {rival1Tier.name} · {rival1Rp} RP
+                      {rival1Tier.label[lang]} · {rival1Rp} RP
                     </span>
                   </span>
                   <span
@@ -1181,7 +1253,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
               {renderStatStrip(rival1Wpm, rival1Wins, rival1Codex)}
 
               <div className="relative z-10 flex lg:flex-col items-center gap-2">
-                <div className="w-full max-w-[140px] lg:max-w-[350px] shrink-0 mx-auto">
+                <div className="w-full max-w-[115px] sm:max-w-[160px] lg:max-w-[260px] shrink-0 mx-auto">
                   <KeyboardVisual
                     shape={rivalChar.shape}
                     skin={rivalSkin}
@@ -1209,9 +1281,9 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
                       {rivalChar.traitTitle[lang]}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-1.5 text-[9px] sm:text-[10px]">
+                  <div className="flex items-center justify-between gap-1.5 text-[10px]">
                     <span
-                      className="rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                      className="rounded border px-1.5 py-0.5 font-pixel text-[10px] shrink-0"
                       style={{
                         backgroundColor: getDeskmatMaterialBadgeStyle(rivalDeskmat.material).bg,
                         color: getDeskmatMaterialBadgeStyle(rivalDeskmat.material).text,
@@ -1255,7 +1327,7 @@ export const FaceOffLoading: React.FC<FaceOffLoadingProps> = ({
           <div className="rounded-xl border-2 border-[#FF5559] bg-[#36232B] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-[#F5C84C] font-pixel text-xs">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>BOSS GLITCH: {bossInfo.name}</span>
+              <span>BOSS GLITCH: {bossInfo.name[lang]}</span>
             </div>
             <span className="text-xs font-semibold text-[#F4EBDD]">
               {bossInfo.description[lang]}

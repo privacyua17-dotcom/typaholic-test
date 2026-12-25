@@ -218,8 +218,8 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
         }}
         className={`touch-manipulation select-none relative flex flex-col items-center justify-center rounded-md border-[1.5px] font-mono-keeb font-extrabold transition-transform duration-75 cursor-pointer ${
           compactWidth
-            ? 'flex-1 min-w-0 h-[38px] text-[13px]'
-            : 'flex-1 min-w-0 max-w-[40px] h-[36px] text-[13px]'
+            ? 'flex-1 min-w-0 h-[32px] text-[12px]'
+            : 'flex-1 min-w-0 max-w-[40px] h-[32px] text-[12px]'
         }`}
       >
         <span className="leading-none">{ch}</span>
@@ -238,7 +238,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
 
   return (
     <div
-      className="touch-manipulation select-none shrink-0 w-full max-w-[1440px] mx-auto rounded-xl border-2 p-1.5 flex flex-col gap-1"
+      className="touch-manipulation select-none shrink-0 w-full max-w-[1440px] mx-auto rounded-xl border-2 p-1 flex flex-col gap-[3px]"
       style={{
         backgroundColor: skin.caseBg,
         borderColor: skin.caseBorder,
@@ -246,7 +246,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
       }}
     >
       {/* Slim Deck Header Strip: Battle Controls (QWERTY & SPLIT) + Layout Switcher */}
-      <div className="flex items-center justify-between gap-1 min-h-[28px]">
+      <div className="flex items-center justify-between gap-1 min-h-[24px]">
         {battleControls ? (
           <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
             <button
@@ -258,7 +258,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                 soundEngine.unlock();
                 battleControls.onFocusAction('SERANG');
               }}
-              className={`touch-manipulation flex-1 min-w-0 flex items-center justify-center gap-1 rounded-md border px-1.5 h-[28px] font-mono-keeb text-[10px] font-extrabold truncate cursor-pointer disabled:opacity-45 ${
+              className={`touch-manipulation flex-1 min-w-0 flex items-center justify-center gap-1 rounded-md border px-1.5 h-[24px] font-mono-keeb text-[10px] font-extrabold truncate cursor-pointer disabled:opacity-45 ${
                 battleControls.manualFocus === 'SERANG' || battleControls.serangMatches
                   ? 'border-white bg-[#144354] text-[#57DCE0]'
                   : 'border-[#57DCE0]/65 bg-[#0F2733] text-[#57DCE0]'
@@ -281,7 +281,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                 soundEngine.unlock();
                 battleControls.onFocusAction('TANGKIS');
               }}
-              className={`touch-manipulation flex-1 min-w-0 flex items-center justify-center gap-1 rounded-md border px-1.5 h-[28px] font-mono-keeb text-[10px] font-extrabold truncate cursor-pointer disabled:opacity-45 ${
+              className={`touch-manipulation flex-1 min-w-0 flex items-center justify-center gap-1 rounded-md border px-1.5 h-[24px] font-mono-keeb text-[10px] font-extrabold truncate cursor-pointer disabled:opacity-45 ${
                 battleControls.manualFocus === 'TANGKIS' || battleControls.tangkisMatches
                   ? 'border-white bg-[#18482F] text-[#8CCF8A]'
                   : battleControls.hasCriticalPacket && battleControls.defenseReady
@@ -314,7 +314,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   : '#F5C84C',
                 borderColor: battleControls.comboReady ? '#FFFFFF' : 'rgba(245, 200, 76, 0.55)',
               }}
-              className={`touch-manipulation shrink-0 flex items-center justify-center gap-0.5 rounded-md border px-1.5 h-[28px] font-mono-keeb text-[10px] font-extrabold cursor-pointer disabled:opacity-65 tabular-nums ${
+              className={`touch-manipulation shrink-0 flex items-center justify-center gap-0.5 rounded-md border px-1.5 h-[24px] font-mono-keeb text-[10px] font-extrabold cursor-pointer disabled:opacity-65 tabular-nums ${
                 battleControls.comboReady ? 'animate-pulse' : ''
               }`}
             >
@@ -339,7 +339,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   e.stopPropagation();
                   battleControls.onQuickbuy?.();
                 }}
-                className={`touch-manipulation rounded-md border px-1.5 h-[28px] font-mono-keeb text-[10px] font-extrabold shrink-0 cursor-pointer disabled:opacity-40 ${
+                className={`touch-manipulation rounded-md border px-1.5 h-[24px] font-mono-keeb text-[10px] font-extrabold shrink-0 cursor-pointer disabled:opacity-40 ${
                   battleControls.quickbuyAffordable
                     ? 'border-[#181822] bg-[#8CCF8A] text-[#181822]'
                     : 'border-[#343B52] bg-[#1B1E2B] text-[#F5C84C]'
@@ -367,7 +367,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
             e.stopPropagation();
             toggleLayout();
           }}
-          className="touch-manipulation shrink-0 inline-flex items-center gap-1 rounded-md border border-[#353C54] bg-[#141724] px-2 h-[26px] font-mono-keeb text-[10px] font-extrabold text-[#57DCE0] cursor-pointer"
+          className="touch-manipulation shrink-0 inline-flex items-center gap-1 rounded-md border border-[#353C54] bg-[#141724] px-2 h-[24px] font-mono-keeb text-[10px] font-extrabold text-[#57DCE0] cursor-pointer"
           title={lang === 'id' ? 'Ganti tata letak dek' : 'Switch arcade layout'}
         >
           <Split className="w-3 h-3 shrink-0" />
@@ -377,7 +377,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
 
       {/* Keycap Plate */}
       <div
-        className="rounded-lg border p-1 flex flex-col gap-1"
+        className="rounded-lg border p-1 flex flex-col gap-[3px]"
         style={{
           backgroundColor: skin.plateBg,
           borderColor: skin.caseBorder,
@@ -388,7 +388,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
             {QWERTY_ROWS.map((row, rIdx) => (
               <div
                 key={rIdx}
-                className="flex items-center justify-center gap-1"
+                className="flex items-center justify-center gap-[3px]"
                 style={{
                   paddingLeft: rIdx === 1 ? '10px' : rIdx === 2 ? '20px' : '0px',
                   paddingRight: rIdx === 1 ? '10px' : rIdx === 2 ? '20px' : '0px',
@@ -399,7 +399,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
             ))}
 
             {/* Bottom Utility Bar: ACAK/SPACE · ⌫ · JURUS/ENTER */}
-            <div className="flex items-center gap-1 pt-0.5">
+            <div className="flex items-center gap-[3px] pt-0.5">
               <button
                 type="button"
                 disabled={Boolean(battleControls && battleControls.flushesLeft <= 0)}
@@ -409,7 +409,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   color: pressedKey === 'SPACE' ? skin.accentKeyText : skin.modKeyText,
                   borderColor: skin.caseBorder,
                 }}
-                className="touch-manipulation flex-1 h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                className="touch-manipulation flex-1 h-[29px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[10.5px] font-extrabold disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className="w-3 h-3 shrink-0" />
                 <span>
@@ -429,7 +429,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   color: skin.modKeyText,
                   borderColor: skin.caseBorder,
                 }}
-                className="touch-manipulation w-[68px] h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-xs font-extrabold cursor-pointer shrink-0"
+                className="touch-manipulation w-[64px] h-[29px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold cursor-pointer shrink-0"
               >
                 <Delete className="w-3.5 h-3.5" />
                 <span>⌫</span>
@@ -452,7 +452,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                     : skin.accentKeyText,
                   borderColor: battleControls?.comboReady ? '#FFFFFF' : skin.caseBorder,
                 }}
-                className={`touch-manipulation min-w-[92px] px-2.5 h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold cursor-pointer disabled:opacity-65 whitespace-nowrap ${
+                className={`touch-manipulation min-w-[88px] px-2 h-[29px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[10.5px] font-extrabold cursor-pointer disabled:opacity-65 whitespace-nowrap ${
                   battleControls?.comboReady ? 'animate-pulse' : ''
                 }`}
               >
@@ -473,23 +473,23 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
           </>
         ) : (
           /* SPLIT 2-JEMPOL ERGONOMIC LAYOUT — Full 50/50 Width Halves */
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-[3px]">
             {[0, 1, 2].map((rowIdx) => (
-              <div key={rowIdx} className="grid grid-cols-2 gap-2 items-center">
+              <div key={rowIdx} className="grid grid-cols-2 gap-1.5 items-center">
                 {/* Left Hand Half (50%) */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-[3px]">
                   {SPLIT_LEFT_ROWS[rowIdx].map((ch) => renderKeycap(ch, true))}
                 </div>
 
                 {/* Right Hand Half (50%) */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-[3px]">
                   {SPLIT_RIGHT_ROWS[rowIdx].map((ch) => renderKeycap(ch, true))}
                 </div>
               </div>
             ))}
 
             {/* Clean Split Bottom Bar: ACAK · ⌫ · (optional JURUS/ENTER) */}
-            <div className="flex items-center gap-1.5 pt-0.5">
+            <div className="flex items-center gap-1 pt-0.5">
               <button
                 type="button"
                 disabled={Boolean(battleControls && battleControls.flushesLeft <= 0)}
@@ -499,7 +499,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   color: pressedKey === 'SPACE' ? skin.accentKeyText : skin.modKeyText,
                   borderColor: skin.caseBorder,
                 }}
-                className="touch-manipulation flex-1 h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                className="touch-manipulation flex-1 h-[29px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[10.5px] font-extrabold disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className="w-3 h-3 shrink-0" />
                 <span>
@@ -519,7 +519,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                   color: skin.modKeyText,
                   borderColor: skin.caseBorder,
                 }}
-                className="touch-manipulation flex-1 max-w-[110px] h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                className="touch-manipulation flex-1 max-w-[104px] h-[29px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
               >
                 <Delete className="w-3.5 h-3.5" />
                 <span>⌫</span>
@@ -534,7 +534,7 @@ export const MobileArcadeKeyboard: React.FC<MobileArcadeKeyboardProps> = ({
                     color: skin.accentKeyText,
                     borderColor: skin.caseBorder,
                   }}
-                  className="touch-manipulation flex-1 max-w-[110px] h-[34px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
+                  className="touch-manipulation flex-1 max-w-[104px] h-[29px] rounded-md border-[1.5px] flex items-center justify-center gap-1 font-mono-keeb text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap"
                 >
                   <span>{enterLabel || 'ENTER'}</span>
                 </button>

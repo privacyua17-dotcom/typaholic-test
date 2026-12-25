@@ -272,14 +272,14 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                     }}
                   />
                   <span
-                    className={`relative z-10 font-pixel text-[8px] sm:text-[9px] tracking-wide whitespace-nowrap ${
+                    className={`relative z-10 font-pixel text-[10px] tracking-wide whitespace-nowrap ${
                       timeLeft <= 5 ? 'text-[#FF5559] animate-pulse' : 'text-[#F5C84C]'
                     }`}
                   >
                     {lang === 'id' ? '⏱️ 10 DETIK TERAKHIR!' : '⏱️ FINAL 10 SECONDS!'}
                   </span>
                   <span
-                    className={`relative z-10 font-pixel text-[9px] sm:text-[10px] tabular-nums ${
+                    className={`relative z-10 font-pixel text-[10px] tabular-nums ${
                       timeLeft <= 5 ? 'text-white' : 'text-[#F5C84C]'
                     }`}
                   >
@@ -290,7 +290,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
             {duoOverclockActive && (
               <div className="rounded-xl border-2 border-[#F5C84C] bg-[#3D2D0F]/95 px-3 py-0.5 flex items-center justify-center gap-2 text-[#F5C84C] shadow animate-pulse">
                 <Flame className="w-3.5 h-3.5 shrink-0" />
-                <span className="font-pixel text-[9px] sm:text-[10px] whitespace-nowrap">
+                <span className="font-pixel text-[10px] whitespace-nowrap">
                   {lang === 'id'
                     ? 'OVERCLOCK DUO! (+25% KERUSAKAN TIM)'
                     : 'DUO OVERCLOCK! (+25% TEAM DAMAGE)'}
@@ -300,7 +300,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
             {streakBanner && (
               <div className="rounded-xl border-2 border-[#F5C84C] bg-gradient-to-r from-[#2A2010]/95 via-[#4A3512]/95 to-[#2A2010]/95 px-3 py-0.5 flex items-center justify-center gap-2 text-[#F5C84C] shadow animate-bounce">
                 <Zap className="w-3.5 h-3.5 shrink-0" />
-                <span className="font-pixel text-[9px] sm:text-[10px] tracking-wide whitespace-nowrap">
+                <span className="font-pixel text-[10px] tracking-wide whitespace-nowrap">
                   {streakBanner.text}
                 </span>
               </div>
@@ -380,7 +380,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
-                  className="rounded px-1.5 py-0.5 font-pixel text-[8px] text-[#181822] font-extrabold"
+                  className="rounded px-1.5 py-0.5 font-pixel text-[10px] text-[#181822] font-extrabold"
                   style={{ backgroundColor: superFlashBanner.teamColor }}
                 >
                   {superFlashBanner.casterTag}
@@ -389,7 +389,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                   {superFlashBanner.casterName}
                 </span>
                 {superFlashBanner.isDuo && (
-                  <span className="rounded bg-[#F5C84C] px-1.5 py-0.5 font-pixel text-[8px] text-[#181822]">
+                  <span className="rounded bg-[#F5C84C] px-1.5 py-0.5 font-pixel text-[10px] text-[#181822]">
                     DUO ×1.25
                   </span>
                 )}
@@ -429,7 +429,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                       variant={def.variant === 'cat_stretch' ? 'cat_cool' : def.variant}
                       size={22}
                     />
-                    <span className="font-pixel text-[9px]" style={{ color: def.color }}>
+                    <span className="font-pixel text-[10px]" style={{ color: def.color }}>
                       {em.senderName}: {def.label[lang]}
                     </span>
                   </div>
@@ -451,7 +451,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                       variant={def.variant === 'cat_stretch' ? 'cat_cool' : def.variant}
                       size={22}
                     />
-                    <span className="font-pixel text-[9px]" style={{ color: def.color }}>
+                    <span className="font-pixel text-[10px]" style={{ color: def.color }}>
                       {em.senderName}: {def.label[lang]}
                     </span>
                   </div>
@@ -557,8 +557,8 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                 />
               )}
 
-              {/* Slim 14px Single-Line Track Header (Mobile) / Spacious Header (Desktop) */}
-              <div className="relative z-20 flex items-center justify-between gap-1 sm:gap-2 h-[14px] lg:h-auto text-[9px] lg:text-[11px] font-mono-keeb leading-none whitespace-nowrap shrink-0">
+              {/* Slim Single-Line Track Header (Mobile) / Spacious Header (Desktop) */}
+              <div className="relative z-20 flex items-center justify-between gap-1 sm:gap-2 h-[16px] lg:h-auto text-[10px] lg:text-[11px] font-mono-keeb leading-none whitespace-nowrap shrink-0">
                 <span
                   className={`inline-flex items-center gap-0.5 rounded px-1 sm:px-2 py-[1px] sm:py-0.5 font-extrabold whitespace-nowrap leading-none ${
                     is2v2
@@ -585,7 +585,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                 </span>
 
                 {catPawLane === lane ? (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-[#181822] bg-[#3B261C] px-1.5 sm:px-2.5 py-[1px] sm:py-0.5 font-pixel text-[7px] sm:text-[9px] text-[#FF9159] shadow animate-pulse">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#181822] bg-[#3B261C] px-1.5 sm:px-2.5 py-[1px] sm:py-0.5 font-pixel text-[10px] text-[#FF9159] shadow animate-pulse">
                     <CatPawSprite size={14} />
                     <span className="sm:hidden">{lang === 'id' ? 'MEONG!' : 'PAW!'}</span>
                     <span className="hidden sm:inline">
@@ -597,12 +597,12 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                 ) : (
                   <>
                     {hasCritical && (
-                      <span className="sm:hidden font-pixel text-[7.5px] text-[#FF5559] animate-pulse leading-none">
+                      <span className="sm:hidden font-pixel text-[10px] text-[#FF5559] animate-pulse leading-none">
                         ⚡ {lang === 'id' ? 'TANGKIS!' : 'PARRY!'}
                       </span>
                     )}
                     <span
-                      className={`font-pixel text-[9px] hidden sm:inline ${
+                      className={`font-pixel text-[10px] hidden sm:inline ${
                         dangerTier === 'critical'
                           ? 'text-[#FF5559] animate-pulse'
                           : dangerTier === 'amber'
@@ -696,14 +696,14 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                     }`}
                   />
                   <span
-                    className={`hidden sm:inline font-pixel text-[7px] leading-none tracking-wide ${
+                    className={`hidden sm:inline font-pixel text-[10px] leading-none tracking-wide ${
                       hasCritical ? 'text-[#FF9159]' : 'text-[#57DCE0]/85'
                     }`}
                   >
                     {LANE_LABEL[lane][lang]}
                   </span>
                   <span
-                    className={`hidden sm:inline font-pixel text-[7px] leading-none ${
+                    className={`hidden sm:inline font-pixel text-[10px] leading-none ${
                       hasCritical ? 'text-[#FF5559]' : 'text-[#8CCF8A]/85'
                     }`}
                   >
@@ -771,7 +771,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                           />
                         )}
                         <div
-                          className={`min-h-[34px] sm:min-h-[44px] px-1.5 sm:px-2.5 py-0.5 sm:py-1 gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl border-2 flex items-center shadow-lg transition-all duration-100 ${
+                          className={`min-h-[32px] lg:min-h-[44px] px-1.5 sm:px-2.5 py-0.5 sm:py-1 gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl border-2 flex items-center shadow-lg transition-all duration-100 ${
                             isGold
                               ? 'bg-[#4B3910] border-[#F5C84C] shadow-[0_0_16px_rgba(245,200,76,0.45)]'
                               : isDoubleshot
@@ -799,7 +799,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                         >
                           {(is2v2 && pkt.lockedBy) || pkt.claimedByName ? (
                             <span
-                              className={`-ml-1 rounded-md border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px] shrink-0 ${
+                              className={`-ml-1 rounded-md border border-[#181822] px-1.5 py-0.5 font-pixel text-[10px] shrink-0 ${
                                 pkt.lockedBy === 'P1'
                                   ? 'bg-[#57DCE0] text-[#181822]'
                                   : pkt.lockedBy === 'P2'
@@ -838,18 +838,18 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                             })}
                             {isDoubleshot && pkt.layer === 1 && (
                               <div className="mt-0.5 flex items-center gap-1 rounded border border-[#A98BEF]/45 bg-[#181526]/90 px-1 sm:px-1.5 py-0.5 leading-none">
-                                <span className="font-pixel text-[6.5px] sm:text-[7px] text-[#A98BEF]">
+                                <span className="font-pixel text-[10px] text-[#A98BEF]">
                                   {lang === 'id' ? 'LAPIS 1/2' : 'LAYER 1/2'}
                                 </span>
                                 {pkt.nextWord && (
-                                  <span className="font-mono-keeb text-[9px] sm:text-[11px] font-extrabold text-[#F4EBDD]/75 tracking-wider">
+                                  <span className="font-mono-keeb text-[10px] sm:text-[11px] font-extrabold text-[#F4EBDD]/75 tracking-wider">
                                     · {pkt.nextWord}
                                   </span>
                                 )}
                               </div>
                             )}
                             {isDoubleshot && pkt.layer === 2 && (
-                              <span className="font-mono-keeb text-[8px] sm:text-[9px] font-bold text-[#F5C84C] leading-none mt-0.5">
+                              <span className="font-mono-keeb text-[10px] font-bold text-[#F5C84C] leading-none mt-0.5">
                                 {arenaText.coreReady(2)}
                               </span>
                             )}
@@ -866,7 +866,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                               {isGold ? '+$3 · +15' : `-${pkt.damage}`}
                             </span>
                             {pkt.kind === 'jammer' && (
-                              <span className="rounded border border-[#181822] bg-[#3C1C30] px-1 py-0.5 font-pixel text-[6.5px] text-[#FF91B5] leading-none">
+                              <span className="rounded border border-[#181822] bg-[#3C1C30] px-1 py-0.5 font-pixel text-[10px] text-[#FF91B5] leading-none">
                                 {lang === 'id' ? 'GANGGUAN' : 'JAM'}
                               </span>
                             )}
@@ -939,7 +939,7 @@ export const BattleTrackStage: React.FC<BattleTrackStageProps> = ({
                         </span>
                       )}
                       {shot.botParriedTelegraph && (
-                        <span className="inline-flex items-center gap-0.5 font-pixel text-[8px] text-[#F5C84C]">
+                        <span className="inline-flex items-center gap-0.5 font-pixel text-[10px] text-[#F5C84C]">
                           <Shield className="w-3 h-3" /> -60%
                         </span>
                       )}

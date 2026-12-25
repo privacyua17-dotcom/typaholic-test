@@ -78,11 +78,11 @@ export const DESKMAT_RARITY_STYLES: Record<
   },
 };
 
-const ARCHETYPE_LABELS: Record<DeskmatMaterialArchetype, Record<Language, string>> = {
-  balanced: { id: 'BALANCED', en: 'BALANCED' },
-  speed: { id: 'SPEED', en: 'SPEED' },
-  control: { id: 'CONTROL', en: 'CONTROL' },
-  heavy: { id: 'HEAVY', en: 'HEAVY' },
+export const ARCHETYPE_LABELS: Record<DeskmatMaterialArchetype, Record<Language, string>> = {
+  balanced: { id: 'SEIMBANG', en: 'BALANCED' },
+  speed: { id: 'CEPAT', en: 'SPEED' },
+  control: { id: 'KENDALI', en: 'CONTROL' },
+  heavy: { id: 'KOKOH', en: 'HEAVY' },
 };
 
 const ARCHETYPE_BADGE_STYLES: Record<

@@ -6,12 +6,24 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     --font-pixel: 'Silkscreen', monospace;
+    --bg-void: #11121F;
+    --bg-panel: #1A1C2E;
+    --bg-card: #242740;
+    --bg-tile: #2F3454;
+    --ink-outline: #0D0E17;
+    --text-primary: #EFEAD8;
+    --text-muted: #9BA3C2;
+    --accent-attack: #52D6DE;
+    --accent-parry: #78C87A;
+    --accent-gold: #F0B93C;
+    --accent-danger: #EB5358;
+    --accent-rare: #9F7AEA;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #292936;
-    color: #F4EBDD;
+    background-color: var(--bg-void);
+    color: var(--text-primary);
     overflow-x: hidden;
   }
 
@@ -28,6 +40,40 @@
     font-family: var(--font-pixel);
     letter-spacing: 0.02em;
   }
+}
+
+/* Custom dark sleek scrollbar (no ugly default white browser bars) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #323952 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #323952;
+  border-radius: 9999px;
+  border: 1px solid #0D0E17;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #52D6DE;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .h-app-screen {
@@ -47,25 +93,93 @@
 /* Stepped pixel-art bevel borders & hard ink shadows */
 .keeb-shadow {
   box-shadow:
-    0 4px 0 #181822,
-    4px 0 0 #181822,
-    4px 4px 0 #181822,
-    inset 0 2px 0 rgba(255, 255, 255, 0.08);
+    0 4px 0 #0D0E17,
+    4px 0 0 #0D0E17,
+    4px 4px 0 #0D0E17,
+    inset 0 2px 0 rgba(239, 234, 216, 0.08);
 }
 
 .keeb-shadow-sm {
   box-shadow:
-    0 2px 0 #181822,
-    2px 0 0 #181822,
-    2px 2px 0 #181822;
+    0 2px 0 #0D0E17,
+    2px 0 0 #0D0E17,
+    2px 2px 0 #0D0E17;
 }
 
 .keeb-shadow-lg {
   box-shadow:
-    0 6px 0 #181822,
-    6px 0 0 #181822,
-    6px 6px 0 #181822,
-    inset 0 2px 0 rgba(255, 255, 255, 0.1);
+    0 6px 0 #0D0E17,
+    6px 0 0 #0D0E17,
+    6px 6px 0 #0D0E17,
+    inset 0 2px 0 rgba(239, 234, 216, 0.1);
+}
+
+/* Midnight Indigo Pixel UI Frame Utilities */
+.pixel-panel {
+  background-color: var(--bg-panel);
+  border: 2px solid var(--ink-outline);
+  box-shadow:
+    0 3px 0 #0D0E17,
+    inset 0 1px 0 rgba(239, 234, 216, 0.08),
+    inset 0 -2px 0 rgba(13, 14, 23, 0.45);
+}
+
+.pixel-card-raised {
+  background-color: var(--bg-card);
+  border: 2px solid var(--ink-outline);
+  box-shadow:
+    0 3px 0 #0D0E17,
+    2px 3px 0 #0D0E17,
+    inset 0 2px 0 rgba(239, 234, 216, 0.1),
+    inset 0 -2px 0 rgba(13, 14, 23, 0.38);
+}
+
+.pixel-btn {
+  border: 2px solid var(--ink-outline);
+  box-shadow:
+    0 3px 0 #0D0E17,
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -2px 0 rgba(13, 14, 23, 0.35);
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #0D0E17,
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.scroll-ribbon {
+  position: relative;
+  border: 2px solid var(--ink-outline);
+  box-shadow:
+    0 3px 0 #0D0E17,
+    inset 0 1px 0 rgba(239, 234, 216, 0.14),
+    inset 0 -2px 0 rgba(13, 14, 23, 0.42);
+}
+
+.scroll-ribbon::before,
+.scroll-ribbon::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 14px;
+  background-color: #1A1C2E;
+  border: 2px solid #0D0E17;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.scroll-ribbon::before {
+  left: -5px;
+  border-radius: 2px 0 0 2px;
+}
+
+.scroll-ribbon::after {
+  right: -5px;
+  border-radius: 0 2px 2px 0;
 }
 
 /* 32 Distinctive Arena Deskmats (3 clean plain starters + 29 themed mats across 4 rarities) */

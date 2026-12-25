@@ -14,6 +14,8 @@ export interface RankedTierSpec {
   id: RankedTierId;
   name: string;
   shortLabel: string;
+  label: Record<Language, string>;
+  shortLabelI18n: Record<Language, string>;
   minRp: number;
   maxRp: number | null; // null = uncapped top tier
   color: string;
@@ -32,6 +34,8 @@ export const RANKED_TIERS: RankedTierSpec[] = [
     id: 'membran',
     name: 'Membran',
     shortLabel: 'MEMBRAN',
+    label: { id: 'Membran', en: 'Membrane' },
+    shortLabelI18n: { id: 'MEMBRAN', en: 'MEMBRANE' },
     minRp: 0,
     maxRp: 299,
     color: '#A6A8B8',
@@ -49,6 +53,8 @@ export const RANKED_TIERS: RankedTierSpec[] = [
     id: 'outemu_perunggu',
     name: 'Outemu Perunggu',
     shortLabel: 'PERUNGGU',
+    label: { id: 'Outemu Perunggu', en: 'Outemu Bronze' },
+    shortLabelI18n: { id: 'PERUNGGU', en: 'BRONZE' },
     minRp: 300,
     maxRp: 599,
     color: '#E09257',
@@ -66,6 +72,8 @@ export const RANKED_TIERS: RankedTierSpec[] = [
     id: 'cherry_perak',
     name: 'Cherry Perak',
     shortLabel: 'PERAK',
+    label: { id: 'Cherry Perak', en: 'Cherry Silver' },
+    shortLabelI18n: { id: 'PERAK', en: 'SILVER' },
     minRp: 600,
     maxRp: 999,
     color: '#CBE1EC',
@@ -83,6 +91,8 @@ export const RANKED_TIERS: RankedTierSpec[] = [
     id: 'gateron_emas',
     name: 'Gateron Emas',
     shortLabel: 'EMAS',
+    label: { id: 'Gateron Emas', en: 'Gateron Gold' },
+    shortLabelI18n: { id: 'EMAS', en: 'GOLD' },
     minRp: 1000,
     maxRp: 1499,
     color: '#F5C84C',
@@ -100,6 +110,8 @@ export const RANKED_TIERS: RankedTierSpec[] = [
     id: 'artisan_zamrud',
     name: 'Artisan Zamrud',
     shortLabel: 'ZAMRUD',
+    label: { id: 'Artisan Zamrud', en: 'Artisan Emerald' },
+    shortLabelI18n: { id: 'ZAMRUD', en: 'EMERALD' },
     minRp: 1500,
     maxRp: 2099,
     color: '#5CE0A4',
@@ -115,8 +127,10 @@ export const RANKED_TIERS: RankedTierSpec[] = [
   },
   {
     id: 'endgame_grandmaster',
-    name: 'Endgame Grandmaster',
+    name: 'Endgame',
     shortLabel: 'ENDGAME',
+    label: { id: 'Endgame', en: 'Endgame' },
+    shortLabelI18n: { id: 'ENDGAME', en: 'ENDGAME' },
     minRp: 2100,
     maxRp: null,
     color: '#FF70A6',

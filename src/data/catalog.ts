@@ -13,6 +13,7 @@ import {
   ArtisanItem,
   BossBlind,
   DisruptionType,
+  KeyboardCategory,
   KeyboardCharacter,
   KeyboardSkin,
   KeycapEnhancement,
@@ -23,40 +24,73 @@ import {
   SkillCategory,
   SkillRarity,
   SkinId,
+  WordTier,
 } from '../types/game';
 
-export const CATEGORY_LABELS: Record<SkillCategory, { tag: string; label: Record<Language, string>; color: string }> = {
+export const CATEGORY_LABELS: Record<
+  SkillCategory,
+  { tag: string; tagEn: string; label: Record<Language, string>; color: string }
+> = {
   SWITCH: {
     tag: 'SWITCH',
+    tagEn: 'SWITCH',
     label: { id: 'Switch', en: 'Switch' },
     color: '#57DCE0',
   },
   MOD_PCB: {
     tag: 'MOD PCB',
+    tagEn: 'PCB MOD',
     label: { id: 'Mod PCB', en: 'PCB Mod' },
     color: '#8CCF8A',
   },
   AKSESORI: {
     tag: 'AKSESORI',
+    tagEn: 'ACCESSORY',
     label: { id: 'Aksesori', en: 'Accessory' },
     color: '#FF91B5',
   },
   MOD_KEYCAP: {
     tag: 'MOD KEYCAP',
+    tagEn: 'KEYCAP MOD',
     label: { id: 'Mod Keycap', en: 'Keycap Mod' },
     color: '#A98BEF',
   },
   HYBRID: {
     tag: 'HYBRID',
+    tagEn: 'HYBRID',
     label: { id: 'Hybrid Merge', en: 'Hybrid Merge' },
     color: '#F5C84C',
   },
+};
+
+export const WORD_TIER_LABELS: Record<WordTier, Record<Language, string>> = {
+  short: { id: 'pendek', en: 'short' },
+  standard: { id: 'sedang', en: 'standard' },
+  complex: { id: 'sulit', en: 'complex' },
+  giant: { id: 'raksasa', en: 'giant' },
+  palindrome: { id: 'palindrom', en: 'palindrome' },
+};
+
+export const LEAGUE_LABELS: Record<LeagueId, Record<Language, string>> = {
+  beginner: { id: 'PEMULA', en: 'BEGINNER' },
+  standard: { id: 'MENENGAH', en: 'STANDARD' },
+  pro: { id: 'PRO', en: 'PRO' },
+};
+
+export const KEYBOARD_CATEGORY_LABELS: Record<
+  KeyboardCategory,
+  Record<Language, string>
+> = {
+  classic: { id: 'Klasik & Kantor', en: 'Classic & Office' },
+  custom: { id: 'Custom & Ergo', en: 'Custom & Ergo' },
+  vintage: { id: 'Mesin Tik & Unik', en: 'Vintage & Novelty' },
 };
 
 export const RARITY_STYLES: Record<
   SkillRarity,
   {
     label: string;
+    labelEn: string;
     cardStyle: CSSProperties;
     borderColor: string;
     pillBg: string;
@@ -67,6 +101,7 @@ export const RARITY_STYLES: Record<
 > = {
   BIASA: {
     label: 'BIASA',
+    labelEn: 'COMMON',
     cardStyle: {
       background: '#263042',
       borderColor: '#64748B',
@@ -77,6 +112,7 @@ export const RARITY_STYLES: Record<
   },
   JARANG: {
     label: 'JARANG',
+    labelEn: 'UNCOMMON',
     cardStyle: {
       background: '#153829',
       borderColor: '#8CCF8A',
@@ -87,6 +123,7 @@ export const RARITY_STYLES: Record<
   },
   LANGKA: {
     label: 'LANGKA',
+    labelEn: 'RARE',
     cardStyle: {
       background:
         'linear-gradient(135deg, #2B1C4C 0%, #372563 45%, #2B1C4C 55%, #231640 100%)',
@@ -99,6 +136,7 @@ export const RARITY_STYLES: Record<
   },
   HYBRID: {
     label: 'HYBRID',
+    labelEn: 'HYBRID',
     cardStyle: {
       background: 'linear-gradient(135deg, #143A42 0%, #24362B 52%, #3D2F10 100%)',
       borderColor: '#57DCE0',
@@ -109,6 +147,7 @@ export const RARITY_STYLES: Record<
   },
   LEGENDARIS: {
     label: 'LEGENDARIS',
+    labelEn: 'LEGENDARY',
     cardStyle: {
       background: 'linear-gradient(135deg, #4A2E0E 0%, #4C2119 52%, #4D1623 100%)',
       borderColor: '#F5C84C',
@@ -855,27 +894,27 @@ export function getActiveBuildSynergies(
 
 export const DISRUPTION_INFO: Record<
   DisruptionType,
-  { name: string; badge: string; desc: Record<Language, string> }
+  { name: Record<Language, string>; badge: Record<Language, string>; desc: Record<Language, string> }
 > = {
   blind_spot: {
-    name: 'Tinta Buta',
-    badge: 'TINTA',
+    name: { id: 'Tinta Buta', en: 'Blind Spot' },
+    badge: { id: 'TINTA', en: 'BLIND' },
     desc: {
       id: '1 huruf tengah tampil "?" selama 4.5 detik (tetap diketik normal).',
       en: '1 middle letter displays as "?" for 4.5s (still typed normally).',
     },
   },
   overheat: {
-    name: 'Panas Berlebih',
-    badge: 'PANAS',
+    name: { id: 'Panas Berlebih', en: 'Overheat' },
+    badge: { id: 'PANAS', en: 'HEAT' },
     desc: {
       id: 'Typo membakar 4 HP PCB selama 4.5 detik.',
       en: 'Typos burn 4 PCB HP for 4.5s.',
     },
   },
   glare: {
-    name: 'Silau',
-    badge: 'SILAU',
+    name: { id: 'Silau', en: 'Glare' },
+    badge: { id: 'SILAU', en: 'GLARE' },
     desc: {
       id: 'Paket non-target meredup ke opasitas 40% selama 3 detik.',
       en: 'Non-targeted packets dim to 40% opacity for 3s.',
@@ -886,8 +925,8 @@ export const DISRUPTION_INFO: Record<
 export const BOSS_BLINDS: BossBlind[] = [
   {
     id: 'rattling_spacebar',
-    name: 'Spasi Longgar',
-    badge: 'SPASI',
+    name: { id: 'Spasi Longgar', en: 'Rattling Spacebar' },
+    badge: { id: 'SPASI', en: 'SPACE' },
     description: {
       id: 'Acak Kata (SPASI) memotong -$2 Dana tiap dipakai.',
       en: 'Reroll Words (SPACE) costs -$2 Cash per use.',
@@ -895,8 +934,8 @@ export const BOSS_BLINDS: BossBlind[] = [
   },
   {
     id: 'cat_on_keeb',
-    name: 'Kucing Oren Naik Meja',
-    badge: 'MEONG',
+    name: { id: 'Kucing di Keyboard', en: 'Cat on Keyboard' },
+    badge: { id: 'MEONG', en: 'MEOW' },
     description: {
       id: '1 kartu aksi tertutup cakar kucing sampai kamu menghancurkan 1 paket.',
       en: '1 action card is covered by a cat paw until you destroy 1 packet.',
@@ -904,8 +943,8 @@ export const BOSS_BLINDS: BossBlind[] = [
   },
   {
     id: 'the_coda',
-    name: 'Kunci Jalur',
-    badge: 'KUNCI',
+    name: { id: 'Keycap Rusak', en: 'Locked Keycaps' },
+    badge: { id: 'KUNCI', en: 'LOCK' },
     description: {
       id: 'Pindah fokus kartu manual (tombol 1–2) dinonaktifkan.',
       en: 'Manual card focus switching (keys 1–2) is disabled.',
@@ -913,8 +952,8 @@ export const BOSS_BLINDS: BossBlind[] = [
   },
   {
     id: 'lamp_flicker',
-    name: 'Lampu Bengkel Kedip',
-    badge: 'KEDIP',
+    name: { id: 'Lampu Bengkel Kedip', en: 'Flickering Lamp' },
+    badge: { id: 'KEDIP', en: 'BLINK' },
     description: {
       id: 'Tiap 7 detik lampu bengkel meredup 1.2 detik (kata tetap terbaca).',
       en: 'Every 7s the workshop lights dim for 1.2s (target words stay glowing).',
@@ -922,8 +961,8 @@ export const BOSS_BLINDS: BossBlind[] = [
   },
   {
     id: 'kopi_tumpah',
-    name: 'Kopi Tumpah',
-    badge: 'KOPI',
+    name: { id: 'Kopi Tumpah', en: 'Spilled Coffee' },
+    badge: { id: 'KOPI', en: 'COFFEE' },
     description: {
       id: 'Paket dengan >= 3 huruf vokal melaju 15% lebih cepat.',
       en: 'Packets containing >= 3 vowels travel 15% faster.',
@@ -931,8 +970,8 @@ export const BOSS_BLINDS: BossBlind[] = [
   },
   {
     id: 'overheat_boss',
-    name: 'Ruang Server Panas',
-    badge: 'PANAS+',
+    name: { id: 'Ruang Server Panas', en: 'Overheated Server' },
+    badge: { id: 'PANAS+', en: 'HEAT+' },
     description: {
       id: 'Setiap typo yang tidak tertahan membakar 4 HP PCB Utama.',
       en: 'Every unshielded typo burns 4 Main PCB HP.',
@@ -1616,6 +1655,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'classic_office_tkl',
     name: 'Keyboard Kantor TKL Klasik',
+    shortName: 'Kantor TKL',
+    category: 'classic',
     isStarter: true,
     cost: 0,
     skinId: 'office_matte_black',
@@ -1645,6 +1686,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'laptop_chiclet_75',
     name: 'Keyboard Laptop Tipis 75%',
+    shortName: 'Laptop 75%',
+    category: 'classic',
     cost: 25,
     skinId: 'chiclet_silver_white',
     shape: 'laptop_chiclet',
@@ -1673,6 +1716,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'vintage_full_104',
     name: 'Keyboard Jadul Full-Size 104',
+    shortName: 'Jadul 104',
+    category: 'classic',
     cost: 35,
     skinId: 'full_104_cream',
     shape: 'full_104',
@@ -1701,6 +1746,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'gaming_65_oled',
     name: 'Gaming 65% OLED',
+    shortName: 'Gaming 65%',
+    category: 'custom',
     cost: 35,
     skinId: 'cyberpunk_neon',
     shape: 'oled_65',
@@ -1729,6 +1776,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'true_split_rgb',
     name: 'True Split RGB',
+    shortName: 'True Split',
+    category: 'custom',
     cost: 50,
     skinId: 'industrial_metal',
     shape: 'true_split',
@@ -1757,6 +1806,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'ergo_wave',
     name: 'Ergo Wave',
+    shortName: 'Ergo Wave',
+    category: 'custom',
     cost: 40,
     skinId: 'sakura_pastel',
     shape: 'ergo_wave',
@@ -1769,7 +1820,7 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
     },
     traitDesc: {
       id: 'Kapasitas Tameng +20% (cap 60%) & Tangkis Balik pantul 50%. (-10% DMG SERANG)',
-      en: '+20% Shield cap (60%) & 50% Counter reflect. (-10% SERANG DMG)',
+      en: '+20% Shield cap (60%) & 50% Counter reflect. (-10% ATTACK DMG)',
     },
     pros: CHARACTER_BALANCE.ergo_wave.pros,
     cons: CHARACTER_BALANCE.ergo_wave.cons,
@@ -1785,6 +1836,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'maltron_3d',
     name: 'Maltron 3D',
+    shortName: 'Maltron 3D',
+    category: 'custom',
     cost: 80,
     promoCode: 'MALTRON-3D',
     skinId: 'gold_edition',
@@ -1798,7 +1851,7 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
     },
     traitDesc: {
       id: 'Bar Jurus terisi ×1.15 lebih cepat di tiap kata. (Jatah Acak Kata 1x/fase)',
-      en: '×1.15 faster Jurus charge per word. (1 Word Reroll/phase)',
+      en: '×1.15 faster Ult charge per word. (1 Word Reroll/phase)',
     },
     pros: CHARACTER_BALANCE.maltron_3d.pros,
     cons: CHARACTER_BALANCE.maltron_3d.cons,
@@ -1814,6 +1867,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'retro_typewriter_1985',
     name: 'Mesin Tik Retro 1985',
+    shortName: 'Retro 1985',
+    category: 'vintage',
     cost: 90,
     skinId: 'ibm_model_m',
     shape: 'typewriter_vintage',
@@ -1826,7 +1881,7 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
     },
     traitDesc: {
       id: '+$1 Dana per paket musuh hancur. (-10% kecepatan isi Bar Jurus)',
-      en: '+$1 Cash per destroyed enemy packet. (-10% Jurus charge rate)',
+      en: '+$1 Cash per destroyed enemy packet. (-10% Ult charge rate)',
     },
     pros: CHARACTER_BALANCE.retro_typewriter_1985.pros,
     cons: CHARACTER_BALANCE.retro_typewriter_1985.cons,
@@ -1842,6 +1897,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'antique_typewriter_1910',
     name: 'Mesin Tik Antik 1910',
+    shortName: 'Antik 1910',
+    category: 'vintage',
     cost: 120,
     promoCode: 'SAVEROOM-96',
     skinId: 'save_room_typewriter',
@@ -1871,6 +1928,8 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
   {
     id: 'calc_2005',
     name: 'Kalkulator Kasir 2005',
+    shortName: 'Kasir 2005',
+    category: 'vintage',
     cost: 65,
     skinId: 'kalkulator_raksasa',
     shape: 'calculator',
@@ -1897,6 +1956,10 @@ export const KEYBOARD_CHARACTERS: KeyboardCharacter[] = [
     },
   },
 ];
+
+export function getCharacterShortName(char: KeyboardCharacter): string {
+  return char.shortName || char.name;
+}
 
 export const PROMO_CODES: Record<
   string,

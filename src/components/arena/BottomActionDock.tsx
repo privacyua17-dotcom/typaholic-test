@@ -354,8 +354,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
     <section
       className={`relative shrink-0 w-full max-w-[1440px] mx-auto rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#1D202E]/95 keeb-shadow ${
         isVirtualKeyboardOpen || isTouchDevice
-          ? 'p-1.5 space-y-1.5'
-          : 'p-1.5 lg:p-2.5 space-y-1.5'
+          ? 'p-1 space-y-1'
+          : 'p-1 lg:p-2.5 space-y-1 lg:space-y-1.5'
       }`}
     >
       {/* Floating Mobile Emote Popover (above dock) */}
@@ -410,7 +410,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           className="lg:hidden absolute bottom-full left-2 right-2 mb-1.5 z-50 rounded-xl border-2 border-[#57DCE0]/75 bg-[#151826]/98 p-2 shadow-2xl"
         >
           <div className="flex items-center justify-between mb-1.5">
-            <span className="font-pixel text-[8px] text-[#57DCE0]">
+            <span className="font-pixel text-[10px] text-[#57DCE0]">
               {lang === 'id' ? `SKILL AKTIF (${activeArtisans.length}/${MAX_SKILL_SLOTS})` : `ACTIVE SKILLS (${activeArtisans.length}/${MAX_SKILL_SLOTS})`}
             </span>
             <button
@@ -452,12 +452,12 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 >
                   <SkillCardArt id={art.id} size={20} />
                   <div className="min-w-0">
-                    <div className="font-mono-keeb text-[9.5px] font-extrabold text-white truncate">
+                    <div className="font-mono-keeb text-[10px] font-extrabold text-white truncate">
                       {art.isFoil ? '✨ ' : ''}
                       {art.name}
                     </div>
                     <div
-                      className="font-mono-keeb text-[8.5px] font-bold leading-none"
+                      className="font-mono-keeb text-[10px] font-bold leading-none"
                       style={{ color: art.accentColor }}
                     >
                       {getArtisanEffectTag(art.id, lang)}
@@ -471,7 +471,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
       )}
 
       {/* === COMPACT 2-ROW MOBILE / TOUCH DOCK (< 1024px) === */}
-      <div className="lg:hidden relative flex flex-col gap-1.5">
+      <div className="lg:hidden relative flex flex-col gap-1">
         {/* Compact floating DMG & PECAH! feedback chips (non-shifting) */}
         {(damageBreakdown || comboShatter) && (
           <div className="pointer-events-none absolute -top-7 left-1 right-1 z-30 flex items-center justify-between gap-1.5">
@@ -502,8 +502,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           </div>
         )}
 
-        {/* Row 1 (36px): [Typing Pill w/ Target + ⚡Skills + ×Combo] [🔀2] [💬] [⌨️ Pad/HP] [🛒] */}
-        <div className="flex items-center gap-1 w-full min-w-0 h-[36px]">
+        {/* Row 1 (30px): [Typing Pill w/ Target + ⚡Skills + ×Combo] [🔀2] [💬] [⌨️ Pad/HP] [🛒] */}
+        <div className="flex items-center gap-1 w-full min-w-0 h-[30px]">
           {/* Live Typing Pill */}
           <div
             onClick={() => {
@@ -514,7 +514,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               }
             }}
             {...preventBlurProps}
-            className={`flex-1 min-w-0 h-[36px] flex items-center justify-between gap-1 rounded-xl border-2 bg-[#0E111B] px-2 overflow-hidden transition-colors cursor-pointer ${
+            className={`flex-1 min-w-0 h-[30px] flex items-center justify-between gap-1 rounded-lg border-2 bg-[#0E111B] px-2 overflow-hidden transition-colors cursor-pointer ${
               typoBorderActive
                 ? 'border-[#FF5559] shadow-[0_0_10px_rgba(255,85,89,0.35)]'
                 : comboShatter
@@ -531,12 +531,12 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 &gt;
               </span>
               <span
-                className={`font-mono-keeb font-extrabold tracking-wider truncate ${
+                className={`font-mono-keeb text-sm sm:text-base lg:text-xl font-bold tracking-wider truncate ${
                   typedBuffer
-                    ? 'text-sm text-[#57DCE0]'
+                    ? 'text-[#57DCE0]'
                     : targetLockLabel
-                    ? 'text-[10px] text-[#57DCE0]'
-                    : 'text-[10.5px] text-[#F4EBDD]/50'
+                    ? 'text-[#57DCE0]'
+                    : 'text-[#F4EBDD]/55'
                 }`}
               >
                 {typedBuffer
@@ -575,8 +575,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             <div className="flex items-center gap-1 shrink-0">
               {activeDisruptions.length > 0 && (
                 <span
-                  aria-label={DISRUPTION_INFO[activeDisruptions[0].type].badge}
-                  className="inline-flex items-center rounded bg-[#462135] px-1 py-[1px] font-mono-keeb text-[9px] text-[#FF5559]"
+                  aria-label={DISRUPTION_INFO[activeDisruptions[0].type].badge[lang]}
+                  className="inline-flex items-center rounded bg-[#462135] px-1 py-[1px] font-mono-keeb text-[10px] text-[#FF5559]"
                 >
                   ⚡
                 </span>
@@ -591,7 +591,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   setEmoteMenuOpen(false);
                   setSkillPopoverOpen((o) => !o);
                 }}
-                className="inline-flex items-center rounded-md border border-[#343B52] bg-[#181D2C] px-1 py-[2px] font-mono-keeb text-[9px] font-extrabold text-[#57DCE0] leading-none cursor-pointer"
+                className="inline-flex items-center rounded-md border border-[#343B52] bg-[#181D2C] px-1 py-[2px] font-mono-keeb text-[10px] font-extrabold text-[#57DCE0] leading-none cursor-pointer"
                 aria-label={lang === 'id' ? 'Lihat Skill Aktif' : 'View Active Skills'}
               >
                 ⚡{activeArtisans.length}
@@ -629,7 +629,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             onClick={onFlushDeck}
             disabled={flushesLeft <= 0}
             aria-label={lang === 'id' ? 'Acak Kata' : 'Reroll Words'}
-            className="inline-flex items-center justify-center gap-0.5 h-[36px] min-w-[38px] px-1.5 rounded-xl border-2 border-[#181822] bg-[#F4EBDD] font-mono-keeb text-[11px] font-extrabold text-[#181822] disabled:opacity-40 cursor-pointer shrink-0 tabular-nums"
+            className="inline-flex items-center justify-center gap-0.5 h-[30px] min-w-[36px] px-1.5 rounded-lg border-2 border-[#181822] bg-[#F4EBDD] font-mono-keeb text-[10.5px] font-extrabold text-[#181822] disabled:opacity-40 cursor-pointer shrink-0 tabular-nums"
           >
             <RefreshCw className="w-3.5 h-3.5 shrink-0" />
             <span>{flushesLeft}</span>
@@ -645,7 +645,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 setEmoteMenuOpen((o) => !o);
               }}
               aria-label={lang === 'id' ? 'Emote' : 'Emotes'}
-              className={`inline-flex items-center justify-center h-[36px] w-[34px] rounded-xl border-2 cursor-pointer shrink-0 transition-colors ${
+              className={`inline-flex items-center justify-center h-[30px] w-[32px] rounded-lg border-2 cursor-pointer shrink-0 transition-colors ${
                 emoteMenuOpen
                   ? 'border-[#57DCE0] bg-[#122936] text-[#57DCE0]'
                   : emotesMuted
@@ -679,7 +679,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   ? 'Pindah ke Keyboard HP'
                   : 'Switch to Phone Keyboard'
               }
-              className={`inline-flex items-center justify-center gap-0.5 h-[36px] px-1.5 rounded-xl border-2 font-pixel text-[8px] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center justify-center gap-0.5 h-[30px] px-1.5 rounded-lg border-2 font-pixel text-[10px] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                 mobileInputMode === 'os'
                   ? 'border-[#57DCE0] bg-[#122936] text-[#57DCE0]'
                   : 'border-[#F5C84C] bg-[#312814] text-[#F5C84C]'
@@ -701,7 +701,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   ? `Quickbuy $${quickbuyPrice}`
                   : 'Quickbuy'
               }
-              className={`inline-flex items-center justify-center h-[36px] min-w-[34px] px-1 rounded-xl border-2 border-[#181822] font-mono-keeb text-[9.5px] font-extrabold cursor-pointer disabled:opacity-45 shrink-0 ${
+              className={`inline-flex items-center justify-center h-[30px] min-w-[32px] px-1 rounded-lg border-2 border-[#181822] font-mono-keeb text-[10px] font-extrabold cursor-pointer disabled:opacity-45 shrink-0 ${
                 quickbuyAffordable
                   ? 'bg-[#8CCF8A] text-[#181822] animate-pulse'
                   : 'bg-[#292D3E] text-[#F5C84C]'
@@ -712,9 +712,9 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           )}
         </div>
 
-        {/* Row 2 (50px): 3 Crisp Action Cards — SERANG | TANGKIS | JURUS */}
+        {/* Row 2 (48px): 3 Crisp Action Cards — SERANG | TANGKIS | JURUS */}
         {!hideActionCardsOnMobileArcade && (
-          <div className="grid grid-cols-3 gap-1.5 h-[50px]">
+          <div className="grid grid-cols-3 gap-1 h-[48px]">
             {/* SERANG */}
             <button
               type="button"
@@ -724,7 +724,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               style={{
                 transform: popTargetId === 'SERANG' ? 'translateY(-1px)' : undefined,
               }}
-              className={`relative h-[50px] rounded-xl border-2 border-[#57DCE0] bg-[#123444] px-2 py-1 flex flex-col justify-center text-left transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed overflow-hidden ${
+              className={`relative h-[48px] rounded-lg border-2 border-[#57DCE0] bg-[#123444] px-1.5 py-0.5 flex flex-col justify-center text-left transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed overflow-hidden ${
                 manualFocus === 'SERANG' || serangMatches
                   ? 'ring-2 ring-white brightness-110'
                   : serangDimmed
@@ -742,10 +742,10 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               {catBlocksSerang && (
                 <div className="absolute inset-0 z-20 bg-[#181822]/80 flex items-center justify-center gap-1 px-1">
                   <CatPawSprite size={22} />
-                  <span className="font-pixel text-[7px] text-[#FF9159]">MEONG!</span>
+                  <span className="font-pixel text-[10px] text-[#FF9159]">MEONG!</span>
                 </div>
               )}
-              <div className="relative z-10 flex items-center justify-between gap-1 font-pixel text-[7.5px] text-[#57DCE0] leading-none">
+              <div className="relative z-10 flex items-center justify-between gap-1 font-pixel text-[10px] text-[#57DCE0] leading-none">
                 <span>{lang === 'en' ? 'ATTACK' : 'SERANG'}</span>
                 <Swords className="w-2.5 h-2.5 shrink-0 opacity-80" />
               </div>
@@ -772,7 +772,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               style={{
                 transform: popTargetId === 'TANGKIS' ? 'translateY(-1px)' : undefined,
               }}
-              className={`relative h-[50px] rounded-xl border-2 px-2 py-1 flex flex-col justify-center text-left transition-all cursor-pointer disabled:opacity-55 overflow-hidden ${
+              className={`relative h-[48px] rounded-lg border-2 px-1.5 py-0.5 flex flex-col justify-center text-left transition-all cursor-pointer disabled:opacity-55 overflow-hidden ${
                 hasCriticalPacket && defReady
                   ? 'border-[#34D399] bg-[#124B36] shadow-[0_0_16px_rgba(52,211,153,0.6)] animate-pulse'
                   : 'border-[#8CCF8A] bg-[#153826]'
@@ -794,10 +794,10 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               {catBlocksTangkis && (
                 <div className="absolute inset-0 z-20 bg-[#181822]/80 flex items-center justify-center gap-1 px-1">
                   <CatPawSprite size={22} />
-                  <span className="font-pixel text-[7px] text-[#FF9159]">MEONG!</span>
+                  <span className="font-pixel text-[10px] text-[#FF9159]">MEONG!</span>
                 </div>
               )}
-              <div className="relative z-10 flex items-center justify-between gap-1 font-pixel text-[7.5px] leading-none">
+              <div className="relative z-10 flex items-center justify-between gap-1 font-pixel text-[10px] leading-none">
                 <span className={hasCriticalPacket && defReady ? 'text-[#6EE7B7]' : 'text-[#8CCF8A]'}>
                   {hasCriticalPacket && defReady
                     ? lang === 'en'
@@ -838,7 +838,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               style={{
                 transform: popTargetId === 'JURUS' ? 'translateY(-1px)' : undefined,
               }}
-              className={`relative h-[50px] rounded-xl border-2 px-2 py-1 flex flex-col justify-center text-left transition-transform overflow-hidden ${
+              className={`relative h-[48px] rounded-lg border-2 px-1.5 py-0.5 flex flex-col justify-center text-left transition-transform overflow-hidden ${
                 jurusCooling
                   ? 'border-[#FF6A3D] bg-[#3B1714] opacity-90 cursor-not-allowed'
                   : comboReady
@@ -854,7 +854,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 />
               )}
               <div
-                className={`relative z-10 flex items-center justify-between gap-1 font-pixel text-[7.5px] leading-none ${
+                className={`relative z-10 flex items-center justify-between gap-1 font-pixel text-[10px] leading-none ${
                   jurusCooling ? 'text-[#FF9159]' : 'text-[#F5C84C]'
                 }`}
               >
@@ -866,7 +866,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 </span>
               </div>
               {jurusCooling ? (
-                <div className="relative z-10 font-pixel text-[8.5px] text-[#FF9159] text-center mt-1">
+                <div className="relative z-10 font-pixel text-[10px] text-[#FF9159] text-center mt-1">
                   {Math.ceil(jurusRemMs / 1000)}s
                 </div>
               ) : comboReady ? (
@@ -899,7 +899,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               {...preventBlurProps}
               className={`${
                 isTouchDevice ? 'inline-flex' : 'inline-flex md:hidden'
-              } items-center gap-1 rounded-xl border-2 px-2 py-1 font-pixel text-[9px] min-h-[30px] sm:min-h-[34px] cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+              } items-center gap-1 rounded-xl border-2 px-2 py-1 font-pixel text-[10px] min-h-[30px] sm:min-h-[34px] cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                 isMobileKeyboardActive
                   ? 'border-[#8CCF8A] bg-[#153624] text-[#8CCF8A]'
                   : 'border-[#F5C84C] bg-[#312814] text-[#F5C84C] animate-pulse'
@@ -925,7 +925,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 onToggleMobileInputMode();
               }}
               {...preventBlurProps}
-              className={`inline-flex items-center gap-1 rounded-xl border-2 px-2 py-1 font-pixel text-[9px] min-h-[30px] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-xl border-2 px-2 py-1 font-pixel text-[10px] min-h-[30px] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                 mobileInputMode === 'os'
                   ? 'border-[#57DCE0] bg-[#122936] text-[#57DCE0]'
                   : 'border-[#F5C84C] bg-[#312814] text-[#F5C84C]'
@@ -944,15 +944,15 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           )}
 
           {activeDisruptions.length > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-lg border border-[#181822] bg-[#462135] px-2 py-1 font-pixel text-[9px] text-[#FF5559] whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center gap-1 rounded-lg border border-[#181822] bg-[#462135] px-2 py-1 font-pixel text-[10px] text-[#FF5559] whitespace-nowrap shrink-0">
               <Zap className="w-3 h-3 shrink-0" />
-              {DISRUPTION_INFO[activeDisruptions[0].type].badge}
+              {DISRUPTION_INFO[activeDisruptions[0].type].badge[lang]}
             </span>
           )}
 
           {/* 4-Slot Active Skill Cards HUD with readable effect tags + clickable [i] Merge Inspector + Trigger Pulse & FOIL */}
           <div className="hidden md:flex items-center gap-1 rounded-xl border border-[#343B52] bg-[#131622] px-1.5 py-1">
-            <span className="font-pixel text-[8px] text-[#F4EBDD]/55 mr-0.5 tabular-nums">
+            <span className="font-pixel text-[10px] text-[#F4EBDD]/55 mr-0.5 tabular-nums">
               {activeArtisans.length}/{MAX_SKILL_SLOTS}
             </span>
             {Array.from({ length: MAX_SKILL_SLOTS }).map((_, idx) => {
@@ -988,7 +988,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 >
                   <SkillCardArt id={art.id} size={18} />
                   <span
-                    className="mt-0.5 font-mono-keeb text-[7px] font-extrabold leading-none tracking-tight whitespace-nowrap"
+                    className="mt-0.5 font-mono-keeb text-[10px] font-extrabold leading-none tracking-tight whitespace-nowrap"
                     style={{ color: art.accentColor }}
                   >
                     {getArtisanEffectTag(art.id, lang)}
@@ -1008,7 +1008,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               ) : (
                 <div
                   key={`empty_${idx}`}
-                  className="w-[38px] h-[30px] rounded border border-dashed border-[#343B52] bg-[#181B26] flex items-center justify-center font-pixel text-[7px] text-[#F4EBDD]/20"
+                  className="w-[38px] h-[30px] rounded border border-dashed border-[#343B52] bg-[#181B26] flex items-center justify-center font-pixel text-[10px] text-[#F4EBDD]/20"
                 >
                   —
                 </div>
@@ -1041,10 +1041,8 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               &gt;
             </span>
             <span
-              className={`font-mono-keeb font-extrabold tracking-widest truncate ${
-                typedBuffer
-                  ? 'text-base sm:text-xl text-[#57DCE0]'
-                  : 'text-xs sm:text-sm text-[#F4EBDD]/40'
+              className={`font-mono-keeb text-sm sm:text-base lg:text-xl font-bold tracking-widest truncate ${
+                typedBuffer ? 'text-[#57DCE0]' : 'text-[#F4EBDD]/45'
               }`}
             >
               {typedBuffer
@@ -1070,7 +1068,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           {/* Right side of typing box: Simplified Hit Toast, Combo Counter, Target Lock Pill, [⌫] Clear */}
           <div className="flex items-center gap-1.5 shrink-0">
             {cleanSweepCallout && (
-              <span className="rounded-md border border-[#181822] bg-[#F5C84C] px-2 py-0.5 font-pixel text-[9px] text-[#181822] whitespace-nowrap animate-pulse">
+              <span className="rounded-md border border-[#181822] bg-[#F5C84C] px-2 py-0.5 font-pixel text-[10px] text-[#181822] whitespace-nowrap animate-pulse">
                 ⚡ {cleanSweepCallout}
               </span>
             )}
@@ -1167,7 +1165,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               {...preventBlurProps}
               onClick={onQuickbuy}
               disabled={!quickbuyAffordable}
-              className={`md:hidden inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] px-2 py-1 font-pixel text-[9px] min-h-[30px] cursor-pointer disabled:opacity-45 shrink-0 ${
+              className={`md:hidden inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] px-2 py-1 font-pixel text-[10px] min-h-[30px] cursor-pointer disabled:opacity-45 shrink-0 ${
                 quickbuyAffordable
                   ? 'bg-[#8CCF8A] text-[#181822]'
                   : 'bg-[#292D3E] text-[#F5C84C]'
@@ -1184,7 +1182,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             <button
               type="button"
               onClick={onPause}
-              className="md:hidden inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#2F2F40] px-2 py-1 font-pixel text-[9px] text-[#F5C84C] min-h-[30px] cursor-pointer shrink-0"
+              className="md:hidden inline-flex items-center gap-1 rounded-xl border-2 border-[#181822] bg-[#2F2F40] px-2 py-1 font-pixel text-[10px] text-[#F5C84C] min-h-[30px] cursor-pointer shrink-0"
             >
               <span>{lang === 'id' ? 'JEDA' : 'PAUSE'}</span>
             </button>
@@ -1283,7 +1281,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   />
                 ))}
               </div>
-              <span className="font-pixel text-[9px] sm:text-[10px] text-[#FF5559] tracking-wide whitespace-nowrap">
+              <span className="font-pixel text-[10px] text-[#FF5559] tracking-wide whitespace-nowrap">
                 {lang === 'id'
                   ? `PECAH! -${comboShatter.count}x`
                   : `SHATTER! -${comboShatter.count}x`}
@@ -1306,7 +1304,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 ×{cleanStreak}
               </span>
               <span
-                className="font-pixel text-[8px] sm:text-[9px] tracking-wider whitespace-nowrap"
+                className="font-pixel text-[10px] tracking-wider whitespace-nowrap"
                 style={{ color: comboInfo.color }}
               >
                 {comboInfo.label[lang]}
@@ -1318,7 +1316,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 <span className="text-[#F4EBDD]/35">·</span>
                 <span className="text-[#57DCE0]">+{ultPctBonus}% ULT</span>
                 {comboInfo.cashEveryThree && (
-                  <span className="rounded border border-[#F5C84C]/70 bg-[#3B2E12] px-1 py-[1px] font-pixel text-[7px] text-[#F5C84C]">
+                  <span className="rounded border border-[#F5C84C]/70 bg-[#3B2E12] px-1 py-[1px] font-pixel text-[10px] text-[#F5C84C]">
                     +$1/3K
                   </span>
                 )}
@@ -1419,7 +1417,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           {catBlocksSerang && (
             <div className="absolute inset-0 z-20 bg-[#181822]/75 flex items-center justify-center gap-2 px-2">
               <CatPawSprite size={38} />
-              <span className="font-pixel text-[9px] text-[#FF9159]">
+              <span className="font-pixel text-[10px] text-[#FF9159]">
                 {lang === 'id' ? 'MEONG! BERSIHKAN PAKET!' : 'MEOW! CLEAR A PACKET!'}
               </span>
             </div>
@@ -1443,14 +1441,14 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               )}
             </span>
             <div className="min-w-0">
-              <div className="flex items-center gap-1 font-pixel text-[8px] sm:text-[10px] text-[#57DCE0] flex-nowrap whitespace-nowrap overflow-hidden">
+              <div className="flex items-center gap-1 font-pixel text-[10px] text-[#57DCE0] flex-nowrap whitespace-nowrap overflow-hidden">
                 <span className="hidden md:inline">{lang === 'en' ? '[1] ATTACK' : '[1] SERANG'}</span>
                 <span className="md:hidden">{lang === 'en' ? 'ATTACK' : 'SERANG'}</span>
                 {serangSlot.card.enhancement && (() => {
                   const badge = getEnhancementBadge(serangSlot.card.enhancement);
                   return (
                     <span
-                      className="hidden sm:inline rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[8px] font-extrabold"
+                      className="hidden sm:inline rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold"
                       style={{ color: badge.color }}
                     >
                       {badge.label}
@@ -1461,7 +1459,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   const clip = getClipBadge(serangSlot.card.clip);
                   return (
                     <span
-                      className="hidden sm:inline rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[8px] font-extrabold"
+                      className="hidden sm:inline rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold"
                       style={{ color: clip.color }}
                     >
                       {clip.label}
@@ -1524,7 +1522,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
           {catBlocksTangkis && (
             <div className="absolute inset-0 z-20 bg-[#181822]/75 flex items-center justify-center gap-2 px-2">
               <CatPawSprite size={38} />
-              <span className="font-pixel text-[9px] text-[#FF9159]">
+              <span className="font-pixel text-[10px] text-[#FF9159]">
                 {lang === 'id' ? 'MEONG! BERSIHKAN PAKET!' : 'MEOW! CLEAR A PACKET!'}
               </span>
             </div>
@@ -1534,14 +1532,14 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
               <Shield className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <div className="flex items-center gap-1 font-pixel text-[8px] sm:text-[10px] text-[#8CCF8A] flex-nowrap whitespace-nowrap overflow-hidden">
+              <div className="flex items-center gap-1 font-pixel text-[10px] text-[#8CCF8A] flex-nowrap whitespace-nowrap overflow-hidden">
                 <span className="hidden md:inline">{lang === 'en' ? '[2] PARRY' : '[2] TANGKIS'}</span>
                 <span className="md:hidden">{lang === 'en' ? 'PARRY' : 'TANGKIS'}</span>
                 {defenseSlot.card.enhancement && (() => {
                   const badge = getEnhancementBadge(defenseSlot.card.enhancement);
                   return (
                     <span
-                      className="hidden sm:inline rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[8px] font-extrabold"
+                      className="hidden sm:inline rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold"
                       style={{ color: badge.color }}
                     >
                       {badge.label}
@@ -1552,7 +1550,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                   const clip = getClipBadge(defenseSlot.card.clip);
                   return (
                     <span
-                      className="hidden sm:inline rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[8px] font-extrabold"
+                      className="hidden sm:inline rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold"
                       style={{ color: clip.color }}
                     >
                       {clip.label}
@@ -1632,7 +1630,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             </span>
             <div className="min-w-0 flex-1">
               <div
-                className={`flex items-center justify-between gap-1 font-pixel text-[8px] sm:text-[10px] ${
+                className={`flex items-center justify-between gap-1 font-pixel text-[10px] ${
                   jurusCooling ? 'text-[#FF9159]' : 'text-[#F5C84C]'
                 }`}
               >
@@ -1649,7 +1647,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
                 </span>
               </div>
               {jurusCooling ? (
-                <div className="font-pixel text-[9px] sm:text-[11px] text-[#FF9159] mt-1">
+                <div className="font-pixel text-[10px] sm:text-[11px] text-[#FF9159] mt-1">
                   {lang === 'id'
                     ? `PENDINGINAN ${Math.ceil(jurusRemMs / 1000)}s`
                     : `COOLING ${Math.ceil(jurusRemMs / 1000)}s`}
@@ -1681,7 +1679,7 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
             </div>
           </div>
           {comboReady && (
-            <span className="hidden md:inline relative z-10 rounded-lg border border-[#181822] bg-[#F5C84C] px-2 py-1 font-pixel text-[9px] text-[#181822] shrink-0">
+            <span className="hidden md:inline relative z-10 rounded-lg border border-[#181822] bg-[#F5C84C] px-2 py-1 font-pixel text-[10px] text-[#181822] shrink-0">
               ENTER
             </span>
           )}

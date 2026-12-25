@@ -336,12 +336,14 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
       className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-2.5 py-3 sm:px-4 sm:py-6 flex items-center justify-center overflow-x-hidden`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
-        <div className="absolute inset-0 bg-black/25" />
+        <div className="hidden lg:block">
+          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#11121F]/80 lg:bg-[#11121F]/45" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[980px] rounded-2xl border-[3px] border-[#181822] bg-[#1E2130]/95 p-2.5 sm:p-6 lg:p-7 keeb-shadow-lg space-y-2 sm:space-y-4 lg:space-y-5">
-        <header className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b-2 border-[#343B52] pb-2 sm:pb-3.5">
+      <div className="relative z-10 w-full max-w-[960px] pixel-panel p-2.5 sm:p-5 lg:p-6 space-y-2.5 sm:space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#2F3454] pb-2 sm:pb-3">
           <TypaholicLogoPixel version="RANKED 1V1 // LIVE QUEUE" lang={lang} />
           <div className="flex items-center gap-2 flex-wrap">
             <div
@@ -376,10 +378,10 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               <button
                 type="button"
                 onClick={handleCancel}
-                className="inline-flex items-center gap-1 rounded-lg border-2 border-[#181822] bg-[#2F2F40] px-3 py-1 font-pixel text-[10px] text-[#F4EBDD] hover:bg-[#3B3B50] cursor-pointer"
+                className="pixel-btn inline-flex items-center gap-1 rounded-lg bg-[#242740] px-3 py-1.5 font-mono-keeb text-[11px] font-bold text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer min-h-[38px]"
               >
                 <X className="w-3.5 h-3.5" />
-                <span>[ESC] {lang === 'id' ? 'Batal' : 'Cancel'}</span>
+                <span><span className="hidden sm:inline">[ESC] </span>{lang === 'id' ? 'Batal' : 'Cancel'}</span>
               </button>
             )}
           </div>
@@ -397,16 +399,28 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
 
             <div className="relative z-10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <AvatarWithFrame
-                  avatarId={playerAvatar}
-                  customPhotoUrl={profile.customAvatarDataUrl}
-                  frameId={playerFrame}
-                  bgColor={playerBgColor}
-                  rankPoints={effectiveRp}
-                  size={40}
-                />
+                <span className="sm:hidden inline-flex shrink-0">
+                  <AvatarWithFrame
+                    avatarId={playerAvatar}
+                    customPhotoUrl={profile.customAvatarDataUrl}
+                    frameId={playerFrame}
+                    bgColor={playerBgColor}
+                    rankPoints={effectiveRp}
+                    size={32}
+                  />
+                </span>
+                <span className="hidden sm:inline-flex shrink-0">
+                  <AvatarWithFrame
+                    avatarId={playerAvatar}
+                    customPhotoUrl={profile.customAvatarDataUrl}
+                    frameId={playerFrame}
+                    bgColor={playerBgColor}
+                    rankPoints={effectiveRp}
+                    size={40}
+                  />
+                </span>
                 <div className="min-w-0">
-                  <div className="font-pixel text-[8px] sm:text-[9px] text-[#57DCE0]">
+                  <div className="font-pixel text-[10px] text-[#57DCE0]">
                     {lang === 'id' ? 'PROFIL · KAMU' : 'YOUR PROFILE'}
                   </div>
                   <div className="font-display text-base sm:text-xl font-extrabold text-white truncate leading-tight">
@@ -419,7 +433,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               </div>
 
               <span
-                className="inline-flex items-center gap-1 rounded-lg border-2 px-1.5 sm:px-2 py-0.5 sm:py-1 font-pixel text-[8px] sm:text-[9px] shrink-0"
+                className="inline-flex items-center gap-1 rounded-lg border-2 px-1.5 sm:px-2 py-0.5 sm:py-1 font-pixel text-[10px] shrink-0"
                 style={{
                   backgroundColor: playerTier.bgColor,
                   color: playerTier.color,
@@ -428,13 +442,13 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               >
                 <RankEmblemArt tierId={playerTier.id} size={14} />
                 <span>
-                  {playerTier.shortLabel} · {effectiveRp} RP
+                  {playerTier.shortLabelI18n[lang]} · {effectiveRp} RP
                 </span>
               </span>
             </div>
 
             <div className="relative z-10 flex lg:flex-col items-center gap-2">
-              <div className="w-full max-w-[140px] lg:max-w-[280px] shrink-0 mx-auto rounded-xl border border-[#181822] bg-[#111520]/85 p-1 sm:p-2">
+              <div className="w-full max-w-[115px] sm:max-w-[160px] lg:max-w-[260px] shrink-0 mx-auto rounded-xl border border-[#181822] bg-[#111520]/85 p-1 sm:p-2">
                 <KeyboardVisual
                   shape={playerChar.shape}
                   skin={playerSkin}
@@ -458,7 +472,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
           <div className="lg:col-span-1 flex lg:flex-col items-center justify-center gap-2 py-0 lg:py-1">
             <div className="flex lg:hidden w-full h-8 items-center justify-center gap-2 px-2">
               <div className="flex-1 h-px bg-[#57DCE0]/40" />
-              <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#57DCE0]/70 bg-[#0F131E] px-2.5 py-0.5 font-pixel text-[9px] text-[#57DCE0]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#57DCE0]/70 bg-[#0F131E] px-2.5 py-0.5 font-pixel text-[10px] text-[#57DCE0]">
                 {locked ? (
                   <Swords className="w-3.5 h-3.5 text-[#F5C84C]" />
                 ) : (
@@ -544,7 +558,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                     <button
                       type="button"
                       onClick={lockBotOpponent}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#F5C84C] px-3 py-2 font-pixel text-[9px] text-[#181822] hover:brightness-105 cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#F5C84C] px-3 py-2 font-pixel text-[10px] text-[#181822] hover:brightness-105 cursor-pointer"
                     >
                       <Bot className="w-3.5 h-3.5" />
                       <span>
@@ -580,17 +594,29 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
 
                 <div className="relative z-10 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <AvatarWithFrame
-                      avatarId={liveOpponentMeta?.avatarId || 'penguin_king'}
-                      customPhotoUrl={liveOpponentMeta?.customAvatarDataUrl}
-                      frameId={liveOpponentMeta?.avatarFrameId}
-                      bgColor={liveOpponentMeta?.avatarBgColor}
-                      rankPoints={lockedOpponent.rp}
-                      size={40}
-                    />
+                    <span className="sm:hidden inline-flex shrink-0">
+                      <AvatarWithFrame
+                        avatarId={liveOpponentMeta?.avatarId || 'penguin_king'}
+                        customPhotoUrl={liveOpponentMeta?.customAvatarDataUrl}
+                        frameId={liveOpponentMeta?.avatarFrameId}
+                        bgColor={liveOpponentMeta?.avatarBgColor}
+                        rankPoints={lockedOpponent.rp}
+                        size={32}
+                      />
+                    </span>
+                    <span className="hidden sm:inline-flex shrink-0">
+                      <AvatarWithFrame
+                        avatarId={liveOpponentMeta?.avatarId || 'penguin_king'}
+                        customPhotoUrl={liveOpponentMeta?.customAvatarDataUrl}
+                        frameId={liveOpponentMeta?.avatarFrameId}
+                        bgColor={liveOpponentMeta?.avatarBgColor}
+                        rankPoints={lockedOpponent.rp}
+                        size={40}
+                      />
+                    </span>
                     <div className="min-w-0">
                       <div
-                        className={`inline-flex items-center gap-1 font-pixel text-[8px] sm:text-[9px] ${
+                        className={`inline-flex items-center gap-1 font-pixel text-[10px] ${
                           isLiveMatch ? 'text-[#57DCE0]' : 'text-[#F5C84C]'
                         }`}
                       >
@@ -612,7 +638,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                     </div>
                   </div>
                   <span
-                    className="inline-flex items-center gap-1 rounded-lg border-2 px-1.5 sm:px-2 py-0.5 sm:py-1 font-pixel text-[8px] sm:text-[9px] shrink-0"
+                    className="inline-flex items-center gap-1 rounded-lg border-2 px-1.5 sm:px-2 py-0.5 sm:py-1 font-pixel text-[10px] shrink-0"
                     style={{
                       backgroundColor: oppTier.bgColor,
                       color: oppTier.color,
@@ -621,13 +647,13 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
                   >
                     <RankEmblemArt tierId={oppTier.id} size={14} />
                     <span>
-                      {oppTier.shortLabel} · {lockedOpponent.rp} RP
+                      {oppTier.shortLabelI18n[lang]} · {lockedOpponent.rp} RP
                     </span>
                   </span>
                 </div>
 
                 <div className="relative z-10 flex lg:flex-col items-center gap-2">
-                  <div className="w-full max-w-[140px] lg:max-w-[280px] shrink-0 mx-auto rounded-xl border border-[#181822] bg-[#12161E]/85 p-1 sm:p-2">
+                  <div className="w-full max-w-[115px] sm:max-w-[160px] lg:max-w-[260px] shrink-0 mx-auto rounded-xl border border-[#181822] bg-[#12161E]/85 p-1 sm:p-2">
                     <KeyboardVisual
                       shape={oppChar.shape}
                       skin={oppSkin}
@@ -686,7 +712,7 @@ export const MatchmakingLoading: React.FC<MatchmakingLoadingProps> = ({
               <button
                 type="button"
                 onClick={handleProceed}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#8CCF8A] px-3.5 py-2 sm:py-1.5 font-pixel text-[10px] text-[#181822] keeb-shadow-sm cursor-pointer hover:brightness-105"
+                className="pixel-btn w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#78C87A] px-3.5 py-2 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer min-h-[38px]"
               >
                 <FastForward className="w-3.5 h-3.5" />
                 <span className="hidden md:inline">[SPACE] {lang === 'id' ? 'Lewati' : 'Skip'}</span>

@@ -69,7 +69,7 @@ export const ARENA_I18N: Record<Language, ArenaI18nStrings> = {
     criticalParry: 'CRITICAL! PARRY!',
     layerBadge: (layer: number) => `LAYER ${layer}`,
     ultBanner: '[ENTER] ULT!',
-    comboBroken: 'BROKEN!',
+    comboBroken: 'SHATTERED!',
     comboWord: 'COMBO',
     tabEmpty: 'TAB: Empty',
     clipTag: 'CLIP',

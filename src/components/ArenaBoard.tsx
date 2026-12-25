@@ -920,17 +920,19 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     }
   }, [mobileKeyboardMode, profile?.mobileKeyboardMode]);
 
+  const mobileInputModeRef = useRef(mobileInputMode);
+  mobileInputModeRef.current = mobileInputMode;
+
   const handleToggleMobileInputMode = useCallback(() => {
-    setMobileInputMode((prev) => {
-      const next = prev === 'arcade' ? 'os' : 'arcade';
-      try {
-        window.localStorage.setItem('typaholic_mobile_input_mode', next);
-      } catch {
-        // ignore storage errors
-      }
-      onChangeMobileKeyboardMode?.(next === 'os' ? 'device_keyboard' : 'web_pad');
-      return next;
-    });
+    const next: 'arcade' | 'os' = mobileInputModeRef.current === 'arcade' ? 'os' : 'arcade';
+    mobileInputModeRef.current = next;
+    setMobileInputMode(next);
+    try {
+      window.localStorage.setItem('typaholic_mobile_input_mode', next);
+    } catch {
+      // ignore storage errors
+    }
+    onChangeMobileKeyboardMode?.(next === 'os' ? 'device_keyboard' : 'web_pad');
   }, [onChangeMobileKeyboardMode]);
 
   const [skillPulseEvent, setSkillPulseEvent] = useState<{
@@ -2353,8 +2355,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         soundEngine.playDisruptionStatic();
         pushFeed(
           lang === 'id'
-            ? `Gangguan masuk: ${DISRUPTION_INFO[disruption].name}!`
-            : `Glitch hit: ${DISRUPTION_INFO[disruption].name}!`,
+            ? `Gangguan masuk: ${DISRUPTION_INFO[disruption].name.id}!`
+            : `Glitch hit: ${DISRUPTION_INFO[disruption].name.en}!`,
           'disruption'
         );
       }
@@ -3083,15 +3085,17 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         return;
       }
 
-      setActiveDisruptions((prev) => {
-        const filtered = prev.filter((d) => d.expiresAt > now);
-        if (filtered.length < prev.length) {
+      const prevDisruptions = activeDisruptionsRef.current;
+      if (prevDisruptions.length > 0) {
+        const filtered = prevDisruptions.filter((d) => d.expiresAt > now);
+        if (filtered.length < prevDisruptions.length) {
+          activeDisruptionsRef.current = filtered;
+          setActiveDisruptions(filtered);
           const imUntil = now + DISRUPTION_TIMERS.immunityMs;
           immunityUntilRef.current = imUntil;
           setImmunityUntil(imUntil);
         }
-        return filtered;
-      });
+      }
 
       if (!isLan) {
         const nextSec = timeLeftRef.current - 1;
@@ -4282,8 +4286,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           soundEngine.playDisruptionStatic();
           pushFeed(
             lang === 'id'
-              ? `Gangguan masuk: ${DISRUPTION_INFO[evt.disruption].name}!`
-              : `Glitch hit: ${DISRUPTION_INFO[evt.disruption].name}!`,
+              ? `Gangguan masuk: ${DISRUPTION_INFO[evt.disruption].name.id}!`
+              : `Glitch hit: ${DISRUPTION_INFO[evt.disruption].name.en}!`,
             'disruption'
           );
         }
@@ -4698,7 +4702,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
         soundEngine.playGuardClank();
         pushFloating(
           'player',
-          lang === 'id' ? 'LAPIS 1 PECAH!' : 'LAYER 1 BROKEN!',
+          lang === 'id' ? 'LAPIS 1 PECAH!' : 'LAYER 1 SHATTERED!',
           '#A98BEF'
         );
         return;
@@ -6343,8 +6347,8 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
     const inGrace = opts?.spawnedAt ? nowTick - opts.spawnedAt < 1200 : false;
     const fontClass =
       opts?.size === 'packet'
-        ? 'text-sm sm:text-lg'
-        : 'text-sm sm:text-base lg:text-2xl';
+        ? 'text-sm sm:text-lg lg:text-xl'
+        : 'text-[15px] sm:text-xl lg:text-2xl';
     return (
       <div
         className={`flex items-center justify-center gap-0.5 font-mono-keeb ${fontClass} font-extrabold tracking-wide leading-none`}
@@ -6657,7 +6661,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
               .map((f) => (
                 <div
                   key={f.id}
-                  className="rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-pixel text-[9px] animate-bounce"
+                  className="rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-pixel text-[10px] animate-bounce"
                   style={{ color: f.color }}
                 >
                   {f.text}
@@ -6678,7 +6682,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                 <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
                   <DeskmatArtOverlay deskmatId={playerDeskmat.id} variant="card" />
                 </div>
-                <div className="relative z-10 flex items-center justify-between gap-1 text-[9px] font-pixel text-[#57DCE0]">
+                <div className="relative z-10 flex items-center justify-between gap-1 text-[10px] font-pixel text-[#57DCE0]">
                   <div className="min-w-0">
                     <div className="inline-flex items-center gap-1 truncate max-w-full">
                       {is2v2 && <Users className="w-3 h-3 shrink-0" />}
@@ -6686,13 +6690,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                         {is2v2 ? `[P1] ${resolvedPlayerName}` : `P1 · ${resolvedPlayerName}`}
                       </span>
                     </div>
-                    <div className="font-mono-keeb text-[8px] text-[#F4EBDD]/75 truncate leading-none mt-0.5">
+                    <div className="font-mono-keeb text-[10px] text-[#F4EBDD]/75 truncate leading-none mt-0.5">
                       {playerChar.name}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <span
-                      className="rounded border px-1 py-0.5 font-pixel text-[7px]"
+                      className="rounded border px-1 py-0.5 font-pixel text-[10px]"
                       title={playerDeskmat.materialEffect[lang]}
                       style={{
                         backgroundColor: getDeskmatMaterialBadgeStyle(playerDeskmat.material).bg,
@@ -6740,7 +6744,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <span className="text-[9px] font-mono-keeb text-[#F4EBDD]/60 truncate">
+                    <span className="text-[10px] font-mono-keeb text-[#F4EBDD]/60 truncate">
                       {skin.name}
                     </span>
                   )}
@@ -6772,13 +6776,13 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                   <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
                     <DeskmatArtOverlay deskmatId={partnerDeskmat.id} variant="card" />
                   </div>
-                  <div className="relative z-10 flex items-center justify-between gap-1 font-pixel text-[8px] text-[#8CCF8A]">
+                  <div className="relative z-10 flex items-center justify-between gap-1 font-pixel text-[10px] text-[#8CCF8A]">
                     <span className="truncate">[P2] {partnerName}</span>
                     <span className="shrink-0">
                       {lang === 'en' ? 'ULT' : 'JRS'} {partnerOverdrive}%
                     </span>
                   </div>
-                  <div className="relative z-10 flex items-center justify-between gap-1 text-[9px] font-mono-keeb text-[#F4EBDD]/85 leading-tight">
+                  <div className="relative z-10 flex items-center justify-between gap-1 text-[10px] font-mono-keeb text-[#F4EBDD]/85 leading-tight">
                     <span className="truncate font-bold">
                       {partnerChar.name} · {partnerSkin.name}
                     </span>
@@ -6786,7 +6790,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                       {hasHumanPartner ? 'LAN' : `${squadProfiles.partner.baseWpm} WPM`}
                     </span>
                   </div>
-                  <div className="relative z-10 text-[9px] font-mono-keeb text-[#F5C84C]/90 truncate">
+                  <div className="relative z-10 text-[10px] font-mono-keeb text-[#F5C84C]/90 truncate">
                     {partnerChar.traitTitle[lang]} · {partnerDeskmat.name[lang]}
                   </div>
 
@@ -6837,7 +6841,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
               )}
             </div>
             {/* Monitor Chin + Power LED */}
-            <div className="h-4 shrink-0 flex items-center justify-between px-2.5 text-[7px] font-pixel text-[#94A3B8]/80">
+            <div className="h-4 shrink-0 flex items-center justify-between px-2.5 text-[10px] font-pixel text-[#94A3B8]/80">
               <span>MON-L // P1</span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#57DCE0] shadow-[0_0_6px_#57DCE0]" />
@@ -6865,7 +6869,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             <div className="flex-1 min-h-0 rounded-xl lg:border-2 lg:border-[#252A3B] lg:bg-[#0E111B] p-0 lg:p-1 flex flex-col gap-1 overflow-hidden">
               {renderUnifiedBattleStage()}
             </div>
-            <div className="hidden lg:flex h-4 shrink-0 items-center justify-between px-3 text-[7px] font-pixel text-[#94A3B8]/85">
+            <div className="hidden lg:flex h-4 shrink-0 items-center justify-between px-3 text-[10px] font-pixel text-[#94A3B8]/85">
               <span>MAIN ARENA MONITOR // 144HZ</span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#F5C84C] shadow-[0_0_6px_#F5C84C]" />
@@ -6887,7 +6891,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
               .map((f) => (
                 <div
                   key={f.id}
-                  className="rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-pixel text-[9px] animate-bounce"
+                  className="rounded border border-[#181822] bg-[#181822]/90 px-1.5 py-0.5 font-pixel text-[10px] animate-bounce"
                   style={{ color: f.color }}
                 >
                   {f.text}
@@ -6907,7 +6911,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                 <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
                   <DeskmatArtOverlay deskmatId={rivalDeskmat.id} variant="card" />
                 </div>
-                <div className="relative z-10 flex items-center justify-between gap-1 text-[9px] font-pixel text-[#FF5559]">
+                <div className="relative z-10 flex items-center justify-between gap-1 text-[10px] font-pixel text-[#FF5559]">
                   <span className="shrink-0 opacity-85 truncate max-w-[110px]">
                     {rivalDeskmat.badgeText}
                   </span>
@@ -6958,7 +6962,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                   <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
                     <DeskmatArtOverlay deskmatId={rival2Deskmat.id} variant="card" />
                   </div>
-                  <div className="relative z-10 flex items-center justify-between font-pixel text-[8px] text-[#FF91B5]">
+                  <div className="relative z-10 flex items-center justify-between font-pixel text-[10px] text-[#FF91B5]">
                     <span className="opacity-80">{rival2Deskmat.badgeText}</span>
                     <span className="truncate">[R2] {rival2Name}</span>
                   </div>
@@ -6979,7 +6983,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                       lang={lang}
                     />
                   </div>
-                  <div className="relative z-10 flex items-center justify-between text-[9px] font-mono-keeb text-[#F4EBDD]/75">
+                  <div className="relative z-10 flex items-center justify-between text-[10px] font-mono-keeb text-[#F4EBDD]/75">
                     <span className="truncate">{rival2Deskmat.name[lang]}</span>
                     <span className="text-[#FF91B5] font-bold">
                       {isLan && hasHumanRival ? 'ONLINE' : `${squadProfiles.rival2.baseWpm} WPM`}
@@ -6989,7 +6993,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
               )}
             </div>
             {/* Monitor Chin + Power LED */}
-            <div className="h-4 shrink-0 flex items-center justify-between px-2.5 text-[7px] font-pixel text-[#94A3B8]/80">
+            <div className="h-4 shrink-0 flex items-center justify-between px-2.5 text-[10px] font-pixel text-[#94A3B8]/80">
               <span>MON-R // R1</span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#FF5559] shadow-[0_0_6px_#FF5559]" />
@@ -7344,12 +7348,12 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
 
       {/* ESC Pause Overlay */}
       {isPaused && (
-        <div className="fixed inset-0 z-50 bg-black/78 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-[440px] rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-6 keeb-shadow-lg space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/78 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-sm pixel-panel p-3.5 sm:p-5 space-y-3.5">
             {showSurrenderConfirm ? (
               <>
                 <div className="text-center space-y-1.5">
-                  <div className="font-pixel text-base text-[#FF5559]">
+                  <div className="font-mono-keeb text-sm sm:text-base font-extrabold text-[#EB5358]">
                     {earlySurrenderWarning
                       ? lang === 'id'
                         ? 'KELUAR DINI — TANPA HADIAH?'
@@ -7358,7 +7362,7 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                       ? 'AKHIRI RUN & AMBIL HADIAH?'
                       : 'END RUN & CLAIM REWARDS?'}
                   </div>
-                  <p className="text-xs text-[#F4EBDD]/80">
+                  <p className="text-xs text-[#EFEAD8]/80 leading-relaxed">
                     {earlySurrenderWarning
                       ? lang === 'id'
                         ? 'Keluar sebelum 20 detik / 5 kata / 150 DMG memberi 0 Koin, 0 EXP, dan 0 Misi Harian.'
@@ -7375,14 +7379,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                       setIsPaused(false);
                       surrenderMatch();
                     }}
-                    className="rounded-xl border-2 border-[#181822] bg-[#FF5559] px-3 py-2.5 font-pixel text-[11px] text-white cursor-pointer"
+                    className="pixel-btn min-h-[40px] rounded-xl bg-[#EB5358] px-3 py-2 font-mono-keeb text-xs font-extrabold text-white cursor-pointer"
                   >
-                    {lang === 'id' ? '[1] Akhiri & Ambil Hadiah' : '[1] End & Claim Rewards'}
+                    {lang === 'id' ? '[1] Akhiri & Klaim' : '[1] End & Claim'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowSurrenderConfirm(false)}
-                    className="rounded-xl border-2 border-[#181822] bg-[#57DCE0] px-3 py-2.5 font-pixel text-[11px] text-[#181822] cursor-pointer"
+                    className="pixel-btn min-h-[40px] rounded-xl bg-[#52D6DE] px-3 py-2 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer"
                   >
                     {lang === 'id' ? '[2] Lanjut Main' : '[2] Keep Playing'}
                   </button>
@@ -7391,10 +7395,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
             ) : (
               <>
                 <div className="text-center">
-                  <div className="font-pixel text-base text-[#F5C84C]">
+                  <div className="font-mono-keeb text-base font-extrabold text-[#F0B93C]">
                     {lang === 'id' ? 'PERTEMPURAN DIJEDA' : 'BATTLE PAUSED'}
                   </div>
-                  <p className="text-xs text-[#F4EBDD]/75 mt-1">
+                  <p className="text-xs text-[#9BA3C2] mt-1">
                     {lang === 'id'
                       ? 'Timer, paket serangan, dan AI lawan dibekukan sementara.'
                       : 'Timer, moving packets, and Rival AI are frozen.'}
@@ -7405,21 +7409,21 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsPaused(false)}
-                    className="w-full flex items-center justify-between rounded-xl border-2 border-[#181822] bg-[#57DCE0] px-4 py-2.5 font-pixel text-xs text-[#181822] cursor-pointer"
+                    className="pixel-btn min-h-[42px] w-full flex items-center justify-between rounded-xl bg-[#52D6DE] px-4 py-2 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2">
                       <Play className="w-4 h-4" /> [1] {lang === 'id' ? 'Lanjut' : 'Resume'}
                     </span>
-                    <span>ENTER</span>
+                    <span className="hidden sm:inline">ENTER</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={onRestartMatch}
-                    className="w-full flex items-center justify-between rounded-xl border-2 border-[#181822] bg-[#242432] px-4 py-2.5 font-pixel text-xs text-white cursor-pointer"
+                    className="pixel-btn min-h-[42px] w-full flex items-center justify-between rounded-xl bg-[#242740] px-4 py-2 font-mono-keeb text-xs font-extrabold text-[#EFEAD8] cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2">
-                      <RotateCcw className="w-4 h-4 text-[#F5C84C]" /> [3]{' '}
+                      <RotateCcw className="w-4 h-4 text-[#F0B93C]" /> [3]{' '}
                       {lang === 'id' ? 'Ulangi' : 'Restart'}
                     </span>
                   </button>
@@ -7427,14 +7431,14 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
                   <button
                     type="button"
                     onClick={openSurrenderConfirm}
-                    className="w-full flex items-center justify-between rounded-xl border-2 border-[#181822] bg-[#FF5559] px-4 py-2.5 font-pixel text-xs text-white cursor-pointer"
+                    className="pixel-btn min-h-[42px] w-full flex items-center justify-between rounded-xl bg-[#EB5358] px-4 py-2 font-mono-keeb text-xs font-extrabold text-white cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2 text-left">
                       <Home className="w-4 h-4 shrink-0" />
                       <span>
                         {lang === 'id'
-                          ? '[4] MENYERAH / AKHIRI RUN (AMBIL HADIAH)'
-                          : '[4] SURRENDER / END RUN (CLAIM REWARDS)'}
+                          ? '[4] Menyerah / Akhiri Run'
+                          : '[4] Surrender / End Run'}
                       </span>
                     </span>
                   </button>

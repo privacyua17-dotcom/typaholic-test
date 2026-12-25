@@ -183,23 +183,25 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
 
   return (
     <div
-      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-3 py-4 sm:px-6 sm:py-6 flex flex-col items-center justify-center overflow-x-hidden`}
+      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-2.5 py-3 sm:px-6 sm:py-6 flex flex-col items-center justify-center overflow-x-hidden`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
-        <div className="absolute inset-0 bg-black/40" />
+        <div className="hidden lg:block">
+          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#11121F]/80 lg:bg-[#11121F]/50" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[980px] rounded-2xl border-[3px] border-[#181822] bg-[#1E202E]/96 keeb-shadow-lg overflow-hidden flex flex-col">
+      <div className="relative z-10 w-full max-w-md md:max-w-[920px] pixel-panel overflow-hidden flex flex-col">
         {/* Top Header Bar: Brand, Language Switch, Always-Visible Skip & Fast Room Join */}
-        <header className="flex flex-wrap items-center justify-between gap-2.5 border-b-2 border-[#313448] bg-[#151722] px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#2F3454] bg-[#11121F] px-3 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex items-center gap-2 min-w-0">
             <TypaholicLogoPixel version={t.badge} lang={lang} />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Compact Bilingual Switch */}
-            <div className="inline-flex rounded-lg border-2 border-[#181822] bg-[#242738] p-0.5 font-pixel text-[10px]">
+            <div className="inline-flex rounded-lg border-2 border-[#0D0E17] bg-[#242740] p-0.5 font-mono-keeb text-[11px] font-bold">
               {(['id', 'en'] as Language[]).map((l) => (
                 <button
                   key={l}
@@ -211,8 +213,8 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                   }}
                   className={`min-h-[34px] px-2.5 rounded-md cursor-pointer transition-colors ${
                     lang === l
-                      ? 'bg-[#57DCE0] text-[#181822]'
-                      : 'text-[#F4EBDD]/75 hover:text-white'
+                      ? 'bg-[#52D6DE] text-[#0D0E17]'
+                      : 'text-[#9BA3C2] hover:text-[#EFEAD8]'
                   }`}
                 >
                   {l.toUpperCase()}
@@ -228,7 +230,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                   soundEngine.playKeystroke(3);
                   onJoinPendingRoom();
                 }}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#57DCE0] px-3.5 py-2 font-pixel text-[10px] text-[#181822] keeb-shadow-sm hover:brightness-105 cursor-pointer"
+                className="pixel-btn min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#52D6DE] px-3 py-1.5 font-mono-keeb text-[11px] font-extrabold text-[#0D0E17] cursor-pointer"
               >
                 <Wifi className="w-3.5 h-3.5 shrink-0" />
                 <span>{t.joinInviteFast(pendingRoomCode)}</span>
@@ -242,7 +244,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                 soundEngine.playKeystroke(2);
                 onFinishToMenu();
               }}
-              className="min-h-[40px] rounded-xl border-2 border-[#3A3E56] bg-[#26293B] px-3.5 py-2 font-mono-keeb text-xs font-extrabold text-[#F5C84C] hover:border-[#F5C84C] hover:bg-[#2E3247] cursor-pointer"
+              className="pixel-btn min-h-[38px] rounded-xl bg-[#242740] px-3.5 py-1.5 font-mono-keeb text-xs font-extrabold text-[#F0B93C] hover:bg-[#2F3454] cursor-pointer"
             >
               {t.skipTop}
             </button>
@@ -275,8 +277,8 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
         )}
 
         {/* Step Stepper Pills */}
-        <div className="bg-[#181A26] border-b border-[#2D3044] px-4 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="bg-[#1A1C2E] border-b border-[#2F3454] px-3 py-2 sm:px-5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {([1, 2, 3, 4] as WelcomeStep[]).map((num) => {
               const active = step === num;
               const done = step > num;
@@ -289,12 +291,12 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                     soundEngine.playKeystroke(num);
                     setStep(num);
                   }}
-                  className={`min-h-[36px] rounded-lg border-2 px-2.5 sm:px-3 py-1 font-pixel text-[10px] cursor-pointer transition-all ${
+                  className={`min-h-[34px] rounded-lg border-2 px-2.5 py-1 font-mono-keeb text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     active
-                      ? 'border-[#57DCE0] bg-[#57DCE0] text-[#181822]'
+                      ? 'border-[#0D0E17] bg-[#52D6DE] text-[#0D0E17]'
                       : done
-                      ? 'border-[#8CCF8A]/70 bg-[#173224] text-[#8CCF8A]'
-                      : 'border-[#2D3044] bg-[#222536] text-[#F4EBDD]/70 hover:text-white'
+                      ? 'border-[#78C87A]/70 bg-[#1A2D26] text-[#78C87A]'
+                      : 'border-[#2F3454] bg-[#242740] text-[#9BA3C2] hover:text-[#EFEAD8]'
                   }`}
                 >
                   {num}. {t.stepTitles[num - 1].split(' ')[0]}
@@ -302,18 +304,18 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
               );
             })}
           </div>
-          <span className="font-pixel text-[10px] text-[#F5C84C] tabular-nums">
+          <span className="font-mono-keeb text-[11px] font-bold text-[#F0B93C] tabular-nums shrink-0">
             {t.stepCounter(step, 4)}
           </span>
         </div>
 
         {/* Main Step Body */}
-        <div className="p-4 sm:p-6 space-y-5">
+        <div className="p-3 sm:p-5 space-y-3 sm:space-y-4">
           <div className="space-y-1">
-            <h1 className="font-pixel text-base sm:text-xl text-[#57DCE0] leading-snug">
+            <h1 className="font-mono-keeb font-extrabold text-sm sm:font-pixel sm:text-xl text-[#57DCE0] leading-snug">
               {t.stepTitles[step - 1]}
             </h1>
-            <p className="text-xs sm:text-sm text-[#F4EBDD]/85 leading-relaxed">
+            <p className="font-sans text-[11px] sm:text-sm text-[#F4EBDD]/85 leading-relaxed">
               {t.stepSubtitles[step - 1]}
             </p>
           </div>
@@ -369,7 +371,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                     {['SWITCH', 'MOD', 'ACC', 'KEY'].map((tag) => (
                       <div
                         key={tag}
-                        className="rounded border border-[#181822] bg-[#171925] py-1 text-center font-pixel text-[8px] text-[#F5C84C]"
+                        className="rounded border border-[#181822] bg-[#171925] py-1 text-center font-pixel text-[10px] text-[#F5C84C]"
                       >
                         {tag}
                       </div>
@@ -400,7 +402,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                       key={row.keyLabel}
                       className="rounded-lg border border-[#33384E] bg-[#161824] px-3 py-2 flex items-start gap-2.5 text-xs"
                     >
-                      <span className="shrink-0 min-w-[68px] text-center rounded border border-[#181822] bg-[#2D3248] px-2 py-0.5 font-pixel text-[9px] text-[#F5C84C]">
+                      <span className="shrink-0 min-w-[68px] text-center rounded border border-[#181822] bg-[#2D3248] px-2 py-0.5 font-pixel text-[10px] text-[#F5C84C]">
                         {row.keyLabel}
                       </span>
                       <span className="text-[#F4EBDD]/90 leading-snug">{row.action}</span>
@@ -422,7 +424,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                         key={row.keyLabel}
                         className="rounded-lg border border-[#33384E] bg-[#161824] px-3 py-2 flex items-start gap-2.5 text-xs"
                       >
-                        <span className="shrink-0 rounded border border-[#181822] bg-[#1B3A2A] px-2 py-0.5 font-pixel text-[8px] text-[#8CCF8A]">
+                        <span className="shrink-0 rounded border border-[#181822] bg-[#1B3A2A] px-2 py-0.5 font-pixel text-[10px] text-[#8CCF8A]">
                           {row.keyLabel}
                         </span>
                         <span className="text-[#F4EBDD]/90 leading-snug">{row.action}</span>
@@ -438,7 +440,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                       ? '⌨️ KETUK UNTUK BUKA KEYBOARD HP'
                       : '⌨️ TAP TO OPEN PHONE KEYBOARD'}
                   </div>
-                  <div className="grid grid-cols-3 gap-1.5 font-pixel text-[8px]">
+                  <div className="grid grid-cols-3 gap-1.5 font-pixel text-[10px]">
                     <span className="rounded border border-[#57DCE0] bg-[#123444] py-1.5 text-center text-[#57DCE0]">
                       {lang === 'id' ? 'SERANG' : 'ATTACK'}
                     </span>
@@ -676,7 +678,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
         </div>
 
         {/* Footer Stepper Navigation */}
-        <footer className="border-t-2 border-[#313448] bg-[#151722] px-4 py-3 sm:px-6 flex items-center justify-between gap-3">
+        <footer className="border-t-2 border-[#2F3454] bg-[#11121F] px-3 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-3">
           <button
             type="button"
             disabled={step === 1}
@@ -684,7 +686,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
               soundEngine.playKeystroke(1);
               setStep((s) => Math.max(1, s - 1) as WelcomeStep);
             }}
-            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border-2 border-[#2D3148] bg-[#222536] px-4 py-2 font-pixel text-[10px] text-[#F4EBDD] disabled:opacity-40 cursor-pointer"
+            className="pixel-btn min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#242740] px-3.5 py-2 font-mono-keeb text-xs font-bold text-[#EFEAD8] disabled:opacity-40 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t.prevBtn}</span>
@@ -695,7 +697,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
               <span
                 key={dot}
                 className={`h-2 rounded-full transition-all ${
-                  step === dot ? 'w-6 bg-[#57DCE0]' : 'w-2 bg-[#3A3F58]'
+                  step === dot ? 'w-6 bg-[#52D6DE]' : 'w-2 bg-[#2F3454]'
                 }`}
               />
             ))}
@@ -708,7 +710,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                 soundEngine.playKeystroke(3);
                 setStep((s) => Math.min(4, s + 1) as WelcomeStep);
               }}
-              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#F5C84C] px-4 py-2 font-pixel text-[10px] text-[#181822] keeb-shadow-sm cursor-pointer"
+              className="pixel-btn min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#F0B93C] px-3.5 py-2 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer"
             >
               <span>{t.nextBtn}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -720,7 +722,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                 soundEngine.playKeystroke(2);
                 onFinishToMenu();
               }}
-              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#8CCF8A] px-4 py-2 font-pixel text-[10px] text-[#181822] keeb-shadow-sm cursor-pointer"
+              className="pixel-btn min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#78C87A] px-3.5 py-2 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer"
             >
               <Zap className="w-3.5 h-3.5" />
               <span>{lang === 'id' ? 'Ke Menu' : 'To Menu'}</span>

@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ARENA_BACKGROUNDS,
+  getCharacterShortName,
+  KEYBOARD_CATEGORY_LABELS,
   KEYBOARD_CHARACTERS,
   KEYBOARD_SKINS,
   PROMO_CODES,
 } from '../data/catalog';
 import { SIGNATURE_JURUS_NAMES } from '../data/balance';
 import {
+  ARCHETYPE_LABELS,
   DESKMAT_RARITY_STYLES,
   getDeskmatById,
   getDeskmatMaterialBadgeStyle,
@@ -16,6 +19,7 @@ import {
   ArenaBackgroundId,
   DeskmatMaterialArchetype,
   DeskmatRarity,
+  KeyboardCategory,
   KeyboardCharacter,
   KeyboardCharacterId,
   KeyboardSkin,
@@ -28,6 +32,7 @@ import { UltimateVfxOverlay } from './arena/UltimateVfxOverlay';
 import { ProjectilePixelArt } from './BrandAndVfxAssets';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { KeyboardVisual } from './KeyboardVisual';
+import { PixelCoinIcon } from './PixelHudIcons';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import { ArrowLeft, Check, Gift, Lock, Palette, Sparkles, Volume2, Zap } from 'lucide-react';
 
@@ -95,9 +100,11 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
   );
   const [matFilter, setMatFilter] = useState<'all' | DeskmatMaterialArchetype>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | DeskmatRarity>('all');
+  const [charCatFilter, setCharCatFilter] = useState<'all' | KeyboardCategory>('all');
   const [selectedCharId, setSelectedCharId] = useState<KeyboardCharacterId>(
     equippedCharacterId
   );
+  const [selectedDeskmatId, setSelectedDeskmatId] = useState<ArenaBackgroundId>(equippedBgId);
   const [previewSkinId, setPreviewSkinId] = useState<SkinId>(equippedSkinId);
   const [pressedTestKeys, setPressedTestKeys] = useState<Set<string>>(new Set());
   const [previewUltBeam, setPreviewUltBeam] = useState<ActiveUltSweepBeam | null>(null);
@@ -137,6 +144,10 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
   useEffect(() => {
     setSelectedCharId(equippedCharacterId);
   }, [equippedCharacterId]);
+
+  useEffect(() => {
+    setSelectedDeskmatId(equippedBgId);
+  }, [equippedBgId]);
 
   const inspectedChar =
     KEYBOARD_CHARACTERS.find((c) => c.id === selectedCharId) || KEYBOARD_CHARACTERS[0];
@@ -306,29 +317,33 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 pt-6 pb-20 sm:px-8 lg:pb-6 overflow-x-hidden`}
+      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-2.5 pt-3 pb-20 sm:px-8 sm:pt-6 lg:pb-6 overflow-x-hidden`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
-        <div className="absolute inset-0 bg-black/25" />
+        <div className="hidden lg:block w-full h-full">
+          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#11121F]/35" />
       </div>
-      <div className="relative z-10 mx-auto max-w-[1160px] space-y-5">
+      <div className="relative z-10 mx-auto max-w-[1160px] space-y-3 sm:space-y-5">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#3A3A4E] pb-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-4 border-b-2 border-[#2F3454] pb-2 sm:pb-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#2F2F40] px-3.5 py-2 text-xs font-bold text-white cursor-pointer whitespace-nowrap"
+              className="pixel-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#242740] px-2 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-bold text-[#EFEAD8] cursor-pointer whitespace-nowrap shrink-0"
+              aria-label={lang === 'id' ? 'Kembali' : 'Back'}
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>{lang === 'id' ? 'Kembali [ESC]' : 'Back [ESC]'}</span>
+              <span className="hidden sm:inline">{lang === 'id' ? 'Kembali [ESC]' : 'Back [ESC]'}</span>
             </button>
-            <div>
-              <h1 className="font-pixel text-xl sm:text-2xl text-white">
-                {lang === 'id' ? 'TOKO & KOLEKSI BENGKEL' : 'WORKSHOP & COLLECTION'}
+            <div className="min-w-0">
+              <h1 className="font-mono-keeb font-extrabold text-[15px] sm:font-pixel sm:text-2xl text-[#EFEAD8] leading-tight">
+                <span className="sm:hidden">{lang === 'id' ? 'TOKO BENGKEL' : 'WORKSHOP'}</span>
+                <span className="hidden sm:inline">{lang === 'id' ? 'TOKO & KOLEKSI BENGKEL' : 'WORKSHOP & COLLECTION'}</span>
               </h1>
-              <p className="text-xs text-[#F4EBDD]/70">
+              <p className="hidden sm:block font-sans text-xs text-[#9BA3C2]">
                 {lang === 'id'
                   ? 'Pilih Karakter Keyboard, skin eksklusif & preview jurus Ulti secara langsung.'
                   : 'Pick any Keyboard Character, customize exclusive skins, and preview Ult VFX live.'}
@@ -336,16 +351,19 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border-2 border-[#181822] bg-[#20202C] px-4 py-2 font-mono-keeb text-base font-extrabold text-[#F5C84C] tabular-nums">
-            🪙 {profile.keebCoins} {lang === 'id' ? 'Koin Bengkel' : 'Workshop Coins'}
+          <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0D0E17] bg-[#1A1C2E] px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono-keeb text-xs sm:text-base font-extrabold text-[#F0B93C] tabular-nums whitespace-nowrap shrink-0 keeb-shadow-sm">
+            <PixelCoinIcon size={15} />
+            {profile.keebCoins}
+            <span className="hidden sm:inline"> {lang === 'id' ? 'Koin Bengkel' : 'Workshop Coins'}</span>
           </div>
         </div>
 
-        {/* Segmented Tabs */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Segmented Tabs: 1-row 3-column bar on mobile, spacious flex on sm+ */}
+        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
           {[
             {
               id: 'characters' as const,
+              shortLabel: lang === 'id' ? 'Karakter' : 'Boards',
               label:
                 lang === 'id'
                   ? '[1] 10 Karakter & Skin Eksklusif'
@@ -353,6 +371,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
             },
             {
               id: 'backgrounds' as const,
+              shortLabel: 'Deskmat',
               label:
                 lang === 'id'
                   ? `[2] ${ARENA_BACKGROUNDS.length} Latar Deskmat`
@@ -360,6 +379,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
             },
             {
               id: 'promo' as const,
+              shortLabel: lang === 'id' ? 'Kode' : 'Code',
               label: lang === 'id' ? '[3] Klaim Kode Bengkel' : '[3] Redeem Code',
             },
           ].map((t) => (
@@ -367,24 +387,195 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`rounded-xl border-2 border-[#181822] px-4 py-2 font-pixel text-xs cursor-pointer transition-colors whitespace-nowrap ${
+              className={`rounded-xl border-2 border-[#0D0E17] px-2 py-2 sm:px-4 sm:py-2 font-mono-keeb text-[11px] font-extrabold sm:font-pixel sm:text-xs cursor-pointer transition-colors whitespace-nowrap text-center ${
                 tab === t.id
-                  ? 'bg-[#57DCE0] text-[#181822]'
-                  : 'bg-[#2F2F40] text-[#F4EBDD] hover:bg-[#3A3A50]'
+                  ? 'bg-[#52D6DE] text-[#0D0E17]'
+                  : 'bg-[#242740] text-[#EFEAD8] hover:bg-[#2F3454]'
               }`}
             >
-              {t.label}
+              <span className="sm:hidden">{t.shortLabel}</span>
+              <span className="hidden sm:inline">{t.label}</span>
             </button>
           ))}
         </div>
 
         {/* Tab 1: MOBA Character Selector + Interactive Skin/Colorway Drawer + Live Ult VFX */}
         {tab === 'characters' && (
-          <div className="space-y-5">
-            {/* Step 1 + Step 2 Live Skin/Colorway Drawer */}
-            <section className="rounded-2xl border-[3px] border-[#181822] bg-[#20202C] p-5 keeb-shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="space-y-3 sm:space-y-5">
+            {/* Mobile Icon-First Top Equipped Stage + Compact Inspector (< sm) */}
+            <section className="sm:hidden rounded-2xl border-2 border-[#0D0E17] bg-[#1A1C2E] p-2.5 keeb-shadow space-y-2">
+              <div
+                className={`relative min-h-[125px] rounded-xl border-2 border-[#0D0E17] ${activeDeskmat.cssClass} p-2 flex items-center justify-center overflow-hidden`}
+                style={{ boxShadow: `inset 0 0 0 1.5px ${activeDeskmat.stitchColor}` }}
+              >
+                <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
+                  <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="card" />
+                </div>
+                <div className="relative z-10 w-full max-w-[220px] mx-auto">
+                  <KeyboardVisual
+                    shape={inspectedChar.shape}
+                    skin={drawerSkin}
+                    pressedKeys={pressedTestKeys}
+                    wpm={profile.bestWpm || 78}
+                    combo={previewUltBeam ? 12 : 1}
+                    flowIntensity={previewUltBeam ? 1.65 : 1.25}
+                    isUltSweeping={Boolean(previewUltBeam)}
+                    onVirtualKeyClick={triggerPreviewKey}
+                  />
+                </div>
+                <UltimateVfxOverlay beam={previewUltBeam} lang={lang} />
+                {ultBannerTitle && (
+                  <div className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 z-40 rounded-md border border-[#0D0E17] bg-[#11121F]/92 px-2 py-0.5 font-pixel text-[10px] text-[#F0B93C] whitespace-nowrap">
+                    ⚡ {ultBannerTitle}
+                  </div>
+                )}
+              </div>
+
+              {/* 3-Column Skin Selector Grid (No Scrollbar!) */}
+              <div className="grid grid-cols-3 gap-1.5">
+                {charExclusiveSkins.map((sk) => {
+                  const skUnlocked = profile.unlockedSkins.includes(sk.id);
+                  const isPreviewed = drawerSkin.id === sk.id;
+                  return (
+                    <button
+                      key={`mob_sk_${sk.id}`}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.unlock();
+                        soundEngine.playKeystroke(2, inspectedChar.switchProfile);
+                        setPreviewSkinId(sk.id);
+                        if (skUnlocked && inspectedCharEquipped) {
+                          onEquipSkin(sk.id);
+                        }
+                      }}
+                      className={`min-w-0 flex flex-col items-center justify-center gap-1 rounded-lg border-2 px-1.5 py-1.5 font-sans text-[10px] font-bold cursor-pointer transition-colors ${
+                        isPreviewed
+                          ? 'border-[#52D6DE] bg-[#11121F] text-[#EFEAD8]'
+                          : 'border-[#0D0E17] bg-[#242740] text-[#9BA3C2]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1">
+                        <span
+                          className="inline-block h-2.5 w-2.5 rounded-sm border border-[#0D0E17] shrink-0"
+                          style={{ backgroundColor: sk.vfx.accentColor }}
+                        />
+                        {!skUnlocked && <Lock className="w-2.5 h-2.5 text-[#F0B93C] shrink-0" />}
+                      </div>
+                      <span className="leading-tight line-clamp-2 text-center w-full">
+                        {sk.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Compact Inspector Bar: Name + Trait + [⚡ Preview Ulti] + Action */}
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#11121F]/80 px-2.5 py-2 flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-display text-xs font-extrabold text-[#F0B93C] leading-tight">
+                        {inspectedChar.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.unlock();
+                          if (inspectedChar.switchProfile === 'typewriter_classic') {
+                            soundEngine.playCarriageDing();
+                          } else {
+                            soundEngine.playKeystroke(3, inspectedChar.switchProfile);
+                          }
+                        }}
+                        className="rounded border border-[#0D0E17] bg-[#242740] p-1 text-[#F0B93C] shrink-0 cursor-pointer"
+                        aria-label="Test Switch"
+                      >
+                        <Volume2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <p className="font-sans text-[11px] text-[#78C87A] leading-snug mt-0.5">
+                      {inspectedChar.traitTitle[lang]}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => triggerUltPreview()}
+                    className="pixel-btn flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[#F0B93C] px-2.5 py-1.5 font-mono-keeb text-[10px] font-extrabold text-[#0D0E17] cursor-pointer whitespace-nowrap"
+                  >
+                    <Zap className="w-3 h-3 shrink-0" />
+                    <span>{lang === 'id' ? 'Preview Ulti' : 'Preview Ult'}</span>
+                  </button>
+
+                  {inspectedCharUnlocked ? (
+                    !drawerSkinUnlocked ? (
+                      drawerSkin.cost < 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setTab('promo')}
+                          className="flex-1 rounded-lg border-2 border-[#181822] bg-[#A98BEF] px-2.5 py-1.5 font-mono-keeb text-[10px] font-extrabold text-[#181822] cursor-pointer whitespace-nowrap"
+                        >
+                          {lang === 'id' ? 'Klaim Kode' : 'Redeem Code'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={profile.keebCoins < drawerSkin.cost}
+                          onClick={() => {
+                            soundEngine.playCashChime();
+                            onPurchaseSkin(drawerSkin.id, drawerSkin.cost);
+                          }}
+                          className="flex-1 rounded-lg border-2 border-[#181822] bg-[#F5C84C] px-2.5 py-1.5 font-mono-keeb text-[10px] font-extrabold text-[#181822] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                        >
+                          {lang === 'id' ? 'Beli' : 'Buy'} 🪙 {drawerSkin.cost}
+                        </button>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.unlock();
+                          soundEngine.playKeystroke(3, inspectedChar.switchProfile);
+                          onEquipCharacter(inspectedChar.id);
+                        }}
+                        className={`flex-1 rounded-lg border-2 border-[#181822] px-2.5 py-1.5 font-mono-keeb text-[10px] font-extrabold cursor-pointer whitespace-nowrap ${
+                          inspectedCharEquipped
+                            ? 'bg-[#8CCF8A] text-[#181822]'
+                            : 'bg-[#57DCE0] text-[#181822]'
+                        }`}
+                      >
+                        {inspectedCharEquipped
+                          ? lang === 'id'
+                            ? 'Dipakai'
+                            : 'Active'
+                          : lang === 'id'
+                          ? 'Pakai'
+                          : 'Equip'}
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!inspectedCharCanBuy}
+                      onClick={() => {
+                        soundEngine.playCashChime();
+                        onPurchaseCharacter(inspectedChar.id, inspectedChar.cost);
+                      }}
+                      className="flex-1 rounded-lg border-2 border-[#181822] bg-[#F5C84C] px-2.5 py-1.5 font-mono-keeb text-[10px] font-extrabold text-[#181822] disabled:bg-[#2A2A3B] disabled:text-[#F4EBDD]/40 cursor-pointer whitespace-nowrap"
+                    >
+                      {lang === 'id' ? 'Beli' : 'Buy'} 🪙 {inspectedChar.cost}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* Step 1 + Step 2 Live Skin/Colorway Drawer (Desktop sm+) */}
+            <section className="hidden sm:grid rounded-2xl border-[3px] border-[#181822] bg-[#20202C] p-5 keeb-shadow-lg grid-cols-1 lg:grid-cols-12 gap-5 items-center">
               {/* Live SVG Preview + Full Canvas Ultimate VFX Stage */}
-              <div className="lg:col-span-6 space-y-3">
+              <div className="lg:col-span-6 space-y-2 sm:space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
@@ -402,7 +593,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     <span
-                      className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px]"
+                      className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[10px]"
                       style={{
                         backgroundColor: activeDeskmatRarity.pillBg,
                         color: activeDeskmatRarity.pillText,
@@ -412,7 +603,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                       {lang === 'id' ? activeDeskmatRarity.label : activeDeskmatRarity.labelEn}
                     </span>
                     <span
-                      className="rounded border px-2 py-0.5 font-pixel text-[9px]"
+                      className="rounded border px-2 py-0.5 font-pixel text-[10px]"
                       style={{
                         backgroundColor: getDeskmatMaterialBadgeStyle(activeDeskmat.material).bg,
                         color: getDeskmatMaterialBadgeStyle(activeDeskmat.material).text,
@@ -425,13 +616,13 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                 </div>
 
                 <div
-                  className={`relative min-h-[195px] sm:min-h-[225px] rounded-2xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-4 flex items-center justify-center overflow-hidden`}
+                  className={`relative min-h-[135px] sm:min-h-[225px] rounded-2xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-2.5 sm:p-4 flex items-center justify-center overflow-hidden`}
                   style={{ boxShadow: `inset 0 0 0 2px ${activeDeskmat.stitchColor}` }}
                 >
                   <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
                     <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="card" />
                   </div>
-                  <div className="relative z-10 w-full max-w-[380px] mx-auto">
+                  <div className="relative z-10 w-full max-w-[220px] sm:max-w-[360px] mx-auto">
                     <KeyboardVisual
                       shape={inspectedChar.shape}
                       skin={drawerSkin}
@@ -445,7 +636,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                   </div>
                   <UltimateVfxOverlay beam={previewUltBeam} lang={lang} />
                   {ultBannerTitle && (
-                    <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-40 rounded-lg border-2 border-[#181822] bg-[#141622]/92 px-3 py-1 font-pixel text-[9px] sm:text-[10px] text-[#F5C84C] shadow-lg whitespace-nowrap">
+                    <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-40 rounded-lg border-2 border-[#181822] bg-[#141622]/92 px-3 py-1 font-pixel text-[10px] text-[#F5C84C] shadow-lg whitespace-nowrap">
                       ⚡ {ultBannerTitle}
                     </div>
                   )}
@@ -468,7 +659,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                         soundEngine.playKeystroke(1);
                         setAutoUltPreview((prev) => !prev);
                       }}
-                      className={`inline-flex items-center gap-1 rounded-lg border border-[#181822] px-2.5 py-1 font-pixel text-[9px] cursor-pointer transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded-lg border border-[#181822] px-2.5 py-1 font-pixel text-[10px] cursor-pointer transition-colors ${
                         autoUltPreview
                           ? 'bg-[#8CCF8A] text-[#181822]'
                           : 'bg-[#161620] text-[#F4EBDD]/70 hover:text-white'
@@ -727,9 +918,117 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
               </div>
             </section>
 
-            {/* Step 1: 10 Keyboard Character Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {KEYBOARD_CHARACTERS.map((char) => {
+            {/* Keyboard Category Filter Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['all', 'classic', 'custom', 'vintage'] as const).map((cat) => {
+                const active = charCatFilter === cat;
+                const count =
+                  cat === 'all'
+                    ? KEYBOARD_CHARACTERS.length
+                    : KEYBOARD_CHARACTERS.filter((c) => c.category === cat).length;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playKeystroke(1);
+                      setCharCatFilter(cat);
+                    }}
+                    className={`rounded-lg border border-[#181822] px-2.5 py-1 font-mono-keeb text-[11px] font-bold cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-[#57DCE0] text-[#181822]'
+                        : 'bg-[#2B2B3C] text-[#F4EBDD]/80 hover:bg-[#35354B]'
+                    }`}
+                  >
+                    {cat === 'all'
+                      ? lang === 'id'
+                        ? `Semua (${count})`
+                        : `All (${count})`
+                      : `${KEYBOARD_CATEGORY_LABELS[cat][lang]} (${count})`}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Mobile Icon-First 3-Column Character Grid (< sm) */}
+            <div className="grid grid-cols-3 gap-2 sm:hidden">
+              {KEYBOARD_CHARACTERS.filter(
+                (c) => charCatFilter === 'all' || c.category === charCatFilter
+              ).map((char) => {
+                const unlocked = profile.unlockedCharacters.includes(char.id);
+                const equipped = equippedCharacterId === char.id;
+                const isInspected = selectedCharId === char.id;
+                const savedSkinForCard = profile.equippedSkinByCharacter?.[char.id];
+                const cardPalette = equipped
+                  ? activeEquippedSkin
+                  : KEYBOARD_SKINS.find(
+                      (s) => s.id === savedSkinForCard && s.ownerCharacterId === char.id
+                    ) ||
+                    KEYBOARD_SKINS.find((s) => s.id === char.skinId) ||
+                    KEYBOARD_SKINS[0];
+                return (
+                  <button
+                    key={`mob_char_${char.id}`}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.unlock();
+                      soundEngine.playKeystroke(2, char.switchProfile);
+                      setSelectedCharId(char.id);
+                    }}
+                    className={`rounded-xl border-2 p-1.5 flex flex-col items-center justify-between gap-1 text-center cursor-pointer transition-transform active:scale-95 ${
+                      equipped
+                        ? 'border-[#78C87A] bg-[#192B24]'
+                        : isInspected
+                        ? 'border-[#F0B93C] bg-[#2F3454]'
+                        : 'border-[#0D0E17] bg-[#242740]'
+                    }`}
+                  >
+                    <div
+                      className={`relative w-full h-12 rounded-lg border border-[#0D0E17] ${activeDeskmat.cssClass} flex items-center justify-center overflow-hidden p-1`}
+                    >
+                      <div className="w-full max-w-[82px]">
+                        <KeyboardVisual shape={char.shape} skin={cardPalette} />
+                      </div>
+                      {!unlocked && (
+                        <Lock className="absolute top-1 right-1 w-2.5 h-2.5 text-[#F0B93C]" />
+                      )}
+                      {equipped && (
+                        <Check className="absolute top-1 right-1 w-3 h-3 text-[#78C87A]" />
+                      )}
+                    </div>
+                    <span className="font-sans text-[10px] font-bold text-[#EFEAD8] leading-tight line-clamp-2 w-full">
+                      {getCharacterShortName(char)}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold leading-none ${
+                        equipped
+                          ? 'bg-[#78C87A] text-[#0D0E17]'
+                          : unlocked
+                          ? 'bg-[#11121F] text-[#52D6DE]'
+                          : 'bg-[#2C2414] text-[#F0B93C]'
+                      }`}
+                    >
+                      {equipped ? (
+                        lang === 'id' ? 'Aktif' : 'On'
+                      ) : unlocked ? (
+                        lang === 'id' ? 'Milikmu' : 'Owned'
+                      ) : (
+                        <>
+                          <PixelCoinIcon size={11} />
+                          {char.cost}
+                        </>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Step 1: 10 Keyboard Character Cards (Desktop sm+) */}
+            <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {KEYBOARD_CHARACTERS.filter(
+                (c) => charCatFilter === 'all' || c.category === charCatFilter
+              ).map((char) => {
                 const unlocked = profile.unlockedCharacters.includes(char.id);
                 const equipped = equippedCharacterId === char.id;
                 const isInspected = selectedCharId === char.id;
@@ -757,7 +1056,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                         triggerUltPreview(char, cardPalette);
                       }
                     }}
-                    className={`rounded-2xl border-[3px] border-[#181822] p-4 keeb-shadow flex flex-col justify-between gap-3 cursor-pointer transition-transform hover:-translate-y-0.5 ${
+                    className={`rounded-2xl border-2 sm:border-[3px] border-[#181822] p-2.5 sm:p-4 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 cursor-pointer transition-transform hover:-translate-y-0.5 ${
                       equipped
                         ? 'bg-[#1F2D36] ring-2 ring-[#57DCE0]'
                         : isInspected
@@ -765,9 +1064,9 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                         : 'bg-[#2F2F40]'
                     }`}
                   >
-                    <div className="space-y-3">
+                    <div className="space-y-2 sm:space-y-3">
                       <div
-                        className={`relative overflow-hidden rounded-xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-3 flex flex-col gap-2`}
+                        className={`relative overflow-hidden rounded-xl border-2 border-[#181822] ${activeDeskmat.cssClass} p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2`}
                         style={{ boxShadow: `inset 0 0 0 1px ${activeDeskmat.stitchColor}88` }}
                       >
                         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
@@ -793,7 +1092,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                           </div>
                         </div>
 
-                        <div className="relative z-10 w-full max-w-[230px] mx-auto">
+                        <div className="relative z-10 w-full max-w-[175px] sm:max-w-[230px] mx-auto">
                           <KeyboardVisual shape={char.shape} skin={cardPalette} />
                         </div>
                       </div>
@@ -849,7 +1148,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                           setSelectedCharId(char.id);
                           onEquipCharacter(char.id);
                         }}
-                        className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#181822] py-2.5 font-pixel text-xs cursor-pointer ${
+                        className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#181822] py-2 sm:py-2.5 font-mono-keeb text-[11px] font-extrabold sm:font-pixel sm:text-xs cursor-pointer ${
                           equipped
                             ? 'bg-[#8CCF8A] text-[#181822]'
                             : 'bg-[#F4EBDD] text-[#181822] hover:bg-white'
@@ -906,7 +1205,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                 <div className="text-xs font-mono-keeb text-[#F4EBDD]/85">
                   {lang === 'id'
                     ? '0% Pay-to-Win · 4 Tipe Material sudah tersedia di Tier BIASA/JARANG, Rarity mencerminkan detail seni.'
-                    : '0% Pay-to-Win · All 4 Material Archetypes exist at BIASA/JARANG; Rarity signifies artistic craftsmanship.'}
+                    : '0% Pay-to-Win · All 4 Material Archetypes exist at COMMON/UNCOMMON; Rarity signifies artistic craftsmanship.'}
                 </div>
                 <span className="font-mono-keeb text-[11px] font-bold text-[#57DCE0] tabular-nums">
                   {filteredDeskmats.length}/{ARENA_BACKGROUNDS.length}{' '}
@@ -937,7 +1236,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                               }
                             : undefined
                         }
-                        className={`rounded-lg border px-2.5 py-1 font-pixel text-[9px] cursor-pointer transition-colors ${
+                        className={`rounded-lg border px-2.5 py-1 font-pixel text-[10px] cursor-pointer transition-colors ${
                           active
                             ? rStyle
                               ? ''
@@ -967,13 +1266,17 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                           soundEngine.playKeystroke(1);
                           setMatFilter(arch);
                         }}
-                        className={`rounded-lg border border-[#181822] px-2.5 py-1 font-pixel text-[9px] cursor-pointer transition-colors ${
+                        className={`rounded-lg border border-[#181822] px-2.5 py-1 font-pixel text-[10px] cursor-pointer transition-colors ${
                           active
                             ? 'bg-[#F5C84C] text-[#181822]'
                             : 'bg-[#2B2B3C] text-[#F4EBDD]/80 hover:bg-[#35354B]'
                         }`}
                       >
-                        {arch === 'all' ? (lang === 'id' ? 'SEMUA TIPE' : 'ALL TYPES') : arch.toUpperCase()}
+                        {arch === 'all'
+                          ? lang === 'id'
+                            ? 'SEMUA TIPE'
+                            : 'ALL TYPES'
+                          : ARCHETYPE_LABELS[arch][lang]}
                       </button>
                     );
                   })}
@@ -981,7 +1284,154 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Mobile Compact Deskmat Inspector Bar (< sm) */}
+            {(() => {
+              const inspMat =
+                filteredDeskmats.find((d) => d.id === selectedDeskmatId) ||
+                getDeskmatById(selectedDeskmatId);
+              const inspUnlocked = profile.unlockedBackgrounds.includes(inspMat.id);
+              const inspEquipped = equippedBgId === inspMat.id;
+              const inspCanBuy = !inspUnlocked && profile.keebCoins >= inspMat.cost;
+              const inspRarity = DESKMAT_RARITY_STYLES[inspMat.rarity];
+              return (
+                <div className="sm:hidden rounded-xl border-2 border-[#52D6DE]/75 bg-[#1A1C2E] p-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <div
+                      className={`relative h-11 w-14 shrink-0 overflow-hidden rounded-lg border-2 border-[#0D0E17] ${inspMat.cssClass}`}
+                    >
+                      <DeskmatArtOverlay deskmatId={inspMat.id} variant="preview" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1 min-w-0">
+                        <span className="font-display text-xs font-extrabold text-[#EFEAD8] leading-tight">
+                          {inspMat.name[lang]}
+                        </span>
+                        <span
+                          className="rounded px-1 py-0.5 font-mono-keeb text-[10px] font-extrabold leading-none shrink-0"
+                          style={{
+                            backgroundColor: inspRarity.pillBg,
+                            color: inspRarity.pillText,
+                          }}
+                        >
+                          {lang === 'id' ? inspRarity.label : inspRarity.labelEn}
+                        </span>
+                      </div>
+                      <p className="font-sans text-[11px] text-[#9BA3C2] leading-snug line-clamp-2 mt-0.5">
+                        {inspMat.materialEffect[lang]}
+                      </p>
+                    </div>
+                  </div>
+
+                  {inspUnlocked ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playKeystroke(4);
+                        onEquipBackground(inspMat.id);
+                      }}
+                      className={`pixel-btn rounded-lg px-2.5 py-1.5 font-mono-keeb text-[10px] font-extrabold shrink-0 cursor-pointer whitespace-nowrap ${
+                        inspEquipped
+                          ? 'bg-[#78C87A] text-[#0D0E17]'
+                          : 'bg-[#52D6DE] text-[#0D0E17]'
+                      }`}
+                    >
+                      {inspEquipped
+                        ? lang === 'id'
+                          ? 'Dipakai'
+                          : 'Active'
+                        : lang === 'id'
+                        ? 'Pakai'
+                        : 'Equip'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!inspCanBuy}
+                      onClick={() => {
+                        soundEngine.playCashChime();
+                        onPurchaseBackground(inspMat.id, inspMat.cost);
+                      }}
+                      className="pixel-btn inline-flex items-center gap-1 rounded-lg bg-[#F0B93C] px-2.5 py-1.5 font-mono-keeb text-[10px] font-extrabold text-[#0D0E17] disabled:opacity-45 shrink-0 cursor-pointer whitespace-nowrap"
+                    >
+                      <PixelCoinIcon size={12} />
+                      {inspMat.cost}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Mobile Icon-First 3-Column Deskmat Grid (< sm) */}
+            <div className="grid grid-cols-3 gap-2 sm:hidden">
+              {filteredDeskmats.map((bg) => {
+                const unlocked = profile.unlockedBackgrounds.includes(bg.id);
+                const equipped = equippedBgId === bg.id;
+                const isSelected = selectedDeskmatId === bg.id;
+                const rStyle = DESKMAT_RARITY_STYLES[bg.rarity];
+                return (
+                  <button
+                    key={`mob_bg_${bg.id}`}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playKeystroke(2);
+                      setSelectedDeskmatId(bg.id);
+                    }}
+                    style={{
+                      borderColor: equipped
+                        ? '#78C87A'
+                        : isSelected
+                        ? '#52D6DE'
+                        : rStyle.borderColor,
+                    }}
+                    className={`rounded-xl border-2 p-1.5 flex flex-col items-center justify-between gap-1 text-center cursor-pointer transition-transform active:scale-95 ${
+                      equipped
+                        ? 'bg-[#192B24]'
+                        : isSelected
+                        ? 'bg-[#202B3A]'
+                        : 'bg-[#242740]'
+                    }`}
+                  >
+                    <div
+                      className={`relative w-full h-11 overflow-hidden rounded-lg border border-[#0D0E17] ${bg.cssClass}`}
+                    >
+                      <DeskmatArtOverlay deskmatId={bg.id} variant="preview" />
+                      {equipped && (
+                        <Check className="absolute top-1 right-1 w-3 h-3 text-[#78C87A] drop-shadow" />
+                      )}
+                      {!unlocked && (
+                        <Lock className="absolute top-1 right-1 w-2.5 h-2.5 text-[#F0B93C] drop-shadow" />
+                      )}
+                    </div>
+                    <span className="font-sans text-[10px] font-bold text-[#EFEAD8] leading-tight line-clamp-2 w-full">
+                      {bg.name[lang]}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold leading-none ${
+                        equipped
+                          ? 'bg-[#78C87A] text-[#0D0E17]'
+                          : unlocked
+                          ? 'bg-[#11121F] text-[#52D6DE]'
+                          : 'bg-[#2C2414] text-[#F0B93C]'
+                      }`}
+                    >
+                      {equipped ? (
+                        lang === 'id' ? 'Aktif' : 'On'
+                      ) : unlocked ? (
+                        lang === 'id' ? 'Milikmu' : 'Owned'
+                      ) : (
+                        <>
+                          <PixelCoinIcon size={11} />
+                          {bg.cost}
+                        </>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop Full Deskmat Grid (sm+) */}
+            <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {filteredDeskmats.map((bg) => {
                 const unlocked = profile.unlockedBackgrounds.includes(bg.id);
                 const equipped = equippedBgId === bg.id;
@@ -995,7 +1445,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                     style={{
                       borderColor: equipped ? '#57DCE0' : rStyle.borderColor,
                     }}
-                    className={`relative overflow-hidden rounded-2xl border-[3px] p-3.5 keeb-shadow flex flex-col justify-between gap-3 ${
+                    className={`relative overflow-hidden rounded-2xl border-2 sm:border-[3px] p-2.5 sm:p-3.5 keeb-shadow flex flex-col justify-between gap-2 sm:gap-3 ${
                       equipped ? 'bg-[#1F2D36] ring-2 ring-[#57DCE0]' : 'bg-[#2F2F40]'
                     }`}
                   >
@@ -1007,12 +1457,12 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                     )}
                     <div className="relative z-10">
                       <div
-                        className={`relative overflow-hidden h-24 rounded-xl border-2 border-[#181822] mb-2.5 flex flex-col justify-between p-2 ${bg.cssClass}`}
+                        className={`relative overflow-hidden h-16 sm:h-24 rounded-xl border-2 border-[#181822] mb-2 sm:mb-2.5 flex flex-col justify-between p-1.5 sm:p-2 ${bg.cssClass}`}
                       >
                         <DeskmatArtOverlay deskmatId={bg.id} variant="preview" />
                         <div className="relative z-10 flex items-center justify-between gap-1">
                           <span
-                            className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px]"
+                            className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[10px]"
                             style={{
                               backgroundColor: rStyle.pillBg,
                               color: rStyle.pillText,
@@ -1024,13 +1474,13 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                         </div>
                         <div className="relative z-10 flex items-end justify-between gap-1.5">
                           <span
-                            className="rounded border border-[#181822] px-2 py-0.5 font-pixel text-[9px] text-[#181822]"
+                            className="rounded border border-[#181822] px-2 py-0.5 font-pixel text-[10px] text-[#181822]"
                             style={{ backgroundColor: bg.accentColor }}
                           >
                             {bg.materialLabel[lang]}
                           </span>
                           <span
-                            className="rounded border px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold"
+                            className="rounded border px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold"
                             style={{
                               backgroundColor: matBadge.bg,
                               color: matBadge.text,
@@ -1071,7 +1521,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                           soundEngine.playKeystroke(4);
                           onEquipBackground(bg.id);
                         }}
-                        className={`relative z-10 w-full rounded-xl border-2 border-[#181822] py-2 font-pixel text-xs cursor-pointer ${
+                        className={`relative z-10 w-full rounded-xl border-2 border-[#181822] py-2 font-mono-keeb text-[11px] font-extrabold sm:font-pixel sm:text-xs cursor-pointer ${
                           equipped
                             ? 'bg-[#8CCF8A] text-[#181822]'
                             : 'bg-[#F4EBDD] text-[#181822]'
@@ -1093,7 +1543,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                           soundEngine.playCashChime();
                           onPurchaseBackground(bg.id, bg.cost);
                         }}
-                        className="relative z-10 w-full rounded-xl border-2 border-[#181822] bg-[#F5C84C] py-2 font-pixel text-xs text-[#181822] disabled:bg-[#20202C] disabled:text-[#F4EBDD]/40 cursor-pointer"
+                        className="relative z-10 w-full rounded-xl border-2 border-[#181822] bg-[#F5C84C] py-2 font-mono-keeb text-[11px] font-extrabold sm:font-pixel sm:text-xs text-[#181822] disabled:bg-[#20202C] disabled:text-[#F4EBDD]/40 cursor-pointer"
                       >
                         {lang === 'id' ? `BELI · 🪙 ${bg.cost}` : `BUY · 🪙 ${bg.cost}`}
                       </button>

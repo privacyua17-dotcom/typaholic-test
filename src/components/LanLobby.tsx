@@ -188,6 +188,8 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [wsDiagStatus, setWsDiagStatus] = useState<'idle' | 'testing' | 'ok' | 'fail'>('idle');
   const [wsLatencyMs, setWsLatencyMs] = useState<number | null>(null);
+  const [mobileLobbyTab, setMobileLobbyTab] = useState<'rooms' | 'create'>('rooms');
+  const [showRoomRules, setShowRoomRules] = useState(false);
 
   const joinInputRef = useRef<HTMLInputElement | null>(null);
   const autoJoinedCodeRef = useRef<string | null>(null);
@@ -887,11 +889,13 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 py-6 sm:px-8 overflow-x-hidden`}
+      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-2.5 pt-2.5 pb-20 sm:px-8 sm:py-6 overflow-x-hidden`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
-        <div className="absolute inset-0 bg-black/25" />
+        <div className="hidden lg:block">
+          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#12141E]/75 lg:bg-black/25" />
       </div>
       {/* Troubleshooting Modal */}
       {showHelpModal && (
@@ -901,7 +905,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[560px] rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-5 sm:p-6 keeb-shadow-lg space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-[560px] rounded-xl sm:rounded-2xl border border-white/10 sm:border-[3px] sm:border-[#181822] bg-[#1D2030] sm:bg-[#2F2F40] p-3 sm:p-6 keeb-shadow-lg space-y-3 sm:space-y-4 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between border-b-2 border-[#3E3E54] pb-3">
               <div className="flex items-center gap-2 font-pixel text-sm text-[#F5C84C]">
@@ -997,20 +1001,20 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
 
       <div className="relative z-10 mx-auto max-w-[1060px] space-y-5">
         {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#3A3A4E] pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl border-[3px] border-[#181822] bg-[#2F2F40] flex items-center justify-center keeb-shadow-sm shrink-0">
+        <header className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-white/10 sm:border-b-2 sm:border-[#3A3A4E] pb-2.5 sm:pb-4">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl border border-white/10 sm:border-[3px] sm:border-[#181822] bg-[#1D2030] sm:bg-[#2F2F40] flex items-center justify-center keeb-shadow-sm shrink-0">
               {isRemoteHost ? (
-                <Globe className="w-5 h-5 text-[#57DCE0]" />
+                <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-[#57DCE0]" />
               ) : (
-                <Wifi className="w-5 h-5 text-[#57DCE0]" />
+                <Wifi className="w-4 h-4 sm:w-5 sm:h-5 text-[#57DCE0]" />
               )}
             </div>
             <div>
-              <h1 className="font-pixel text-base sm:text-xl text-white tracking-tight">
+              <h1 className="font-mono-keeb font-bold text-[15px] sm:font-pixel sm:text-xl text-[#EAE4D7] sm:text-white tracking-tight">
                 Online / LAN Arena (1v1 & 2v2)
               </h1>
-              <p className="text-xs sm:text-sm text-[#F4EBDD]/75 mt-0.5">
+              <p className="hidden sm:block text-xs sm:text-sm text-[#F4EBDD]/75 mt-0.5">
                 {lang === 'id'
                   ? 'Duel real-time 1v1 & 2v2 antar perangkat di server / Wi-Fi yang sama'
                   : 'Real-time 1v1 & 2v2 typing duel across devices on the same server or Wi-Fi'}
@@ -1101,7 +1105,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
         </header>
 
         {/* Top URL Share Banner */}
-        <section className="rounded-2xl border-[3px] border-[#181822] bg-[#20202C] p-4 sm:p-5 keeb-shadow space-y-2.5">
+        <section className="rounded-xl sm:rounded-2xl border border-white/10 sm:border-[3px] sm:border-[#181822] bg-[#1D2030] sm:bg-[#20202C] p-2.5 sm:p-5 keeb-shadow space-y-2.5">
           <div className="text-xs font-bold text-[#F4EBDD]/85 flex items-center gap-2">
             <Link2 className="w-4 h-4 text-[#57DCE0]" />
             <span>
@@ -1118,7 +1122,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
             <button
               type="button"
               onClick={() => handleCopy(resolvedPublicUrl, 'banner')}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#181822] bg-[#57DCE0] px-4 py-2.5 font-pixel text-xs text-[#181822] hover:brightness-105 cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#181822] bg-[#57DCE0] px-3 py-2 sm:px-4 sm:py-2.5 font-mono-keeb text-[11px] font-extrabold sm:font-pixel sm:text-xs text-[#181822] hover:brightness-105 cursor-pointer shrink-0"
             >
               {copiedKey === 'banner' ? (
                 <Check className="w-4 h-4" />
@@ -1166,10 +1170,44 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
           </div>
         )}
 
+        {/* Mobile 2-Tab Switch when outside a room */}
+        {!roomCode && (
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border-2 border-[#0D0E17] bg-[#1A1C2E] p-1 lg:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playKeystroke(1);
+                setMobileLobbyTab('rooms');
+              }}
+              className={`min-h-[38px] rounded-lg px-2 py-1.5 font-mono-keeb text-xs font-extrabold cursor-pointer ${
+                mobileLobbyTab === 'rooms'
+                  ? 'bg-[#52D6DE] text-[#0D0E17]'
+                  : 'text-[#9BA3C2] hover:text-[#EFEAD8]'
+              }`}
+            >
+              {lang === 'id' ? `Room Terbuka (${openRooms.length})` : `Open Rooms (${openRooms.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playKeystroke(2);
+                setMobileLobbyTab('create');
+              }}
+              className={`min-h-[38px] rounded-lg px-2 py-1.5 font-mono-keeb text-xs font-extrabold cursor-pointer ${
+                mobileLobbyTab === 'create'
+                  ? 'bg-[#F0B93C] text-[#0D0E17]'
+                  : 'text-[#9BA3C2] hover:text-[#EFEAD8]'
+              }`}
+            >
+              {lang === 'id' ? 'Buat Room Baru' : 'Create Room'}
+            </button>
+          </div>
+        )}
+
         {/* 2-Column Main Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start">
           {/* Left Card: Host / Join OR Active Waiting Room */}
-          <div className="lg:col-span-6 rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-5 keeb-shadow space-y-4">
+          <div className={`${!roomCode && mobileLobbyTab !== 'create' ? 'hidden lg:block' : 'block'} lg:col-span-6 pixel-panel rounded-xl sm:rounded-2xl p-2.5 sm:p-5 space-y-3 sm:space-y-4`}>
             {!roomCode ? (
               <>
                 <div className="flex items-center justify-between border-b-2 border-[#3E3E54] pb-3">
@@ -1385,14 +1423,34 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                   </div>
                 </div>
 
-                {/* Live Room Rules (Host Editable / Guest Read-Only) */}
-                <MatchRulesPanel
-                  lang={lang}
-                  settings={roomCustomSettings}
-                  onChange={handleHostUpdateRoomRules}
-                  readOnly={role !== 'host'}
-                  compact
-                />
+                {/* Collapsible Live Room Rules (Host Editable / Guest Read-Only) */}
+                <div className="rounded-xl border-2 border-[#0D0E17] bg-[#11121F] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowRoomRules((v) => !v)}
+                    className="w-full min-h-[38px] px-3 py-2 flex items-center justify-between gap-2 font-mono-keeb text-[11px] font-bold text-[#EFEAD8] cursor-pointer"
+                  >
+                    <span className="truncate">
+                      ⚙️ {leagueBadgeLabel(league)} · {formatMatchFormatShort(roomCustomSettings, lang)} · {roomCustomSettings.roundSeconds}s
+                    </span>
+                    <span className="text-[#52D6DE] shrink-0">
+                      {showRoomRules
+                        ? lang === 'id' ? 'Tutup' : 'Hide'
+                        : lang === 'id' ? 'Aturan' : 'Rules'}
+                    </span>
+                  </button>
+                  {showRoomRules && (
+                    <div className="p-2 pt-0">
+                      <MatchRulesPanel
+                        lang={lang}
+                        settings={roomCustomSettings}
+                        onChange={handleHostUpdateRoomRules}
+                        readOnly={role !== 'host'}
+                        compact
+                      />
+                    </div>
+                  )}
+                </div>
 
                 {/* Player Slots: 2 slots (1v1) or 4 slots (2v2 Team Aqua vs Team Coral) */}
                 {roomTeamMode === '2v2' ? (
@@ -1459,7 +1517,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                                 </div>
                                 {occTier && (
                                   <span
-                                    className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[8px] shrink-0"
+                                    className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[10px] shrink-0"
                                     style={{
                                       backgroundColor: occTier.bgColor,
                                       color: occTier.color,
@@ -1540,7 +1598,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                                 {lang === 'id' ? 'PEMAIN 1 · HOST' : 'PLAYER 1 · HOST'}
                               </div>
                               <span
-                                className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[8px]"
+                                className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[10px]"
                                 style={{
                                   backgroundColor: hostTier.bgColor,
                                   color: hostTier.color,
@@ -1596,7 +1654,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                               </div>
                               {guestState && (
                                 <span
-                                  className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[8px]"
+                                  className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-pixel text-[10px]"
                                   style={{
                                     backgroundColor: guestTier.bgColor,
                                     color: guestTier.color,
@@ -1677,16 +1735,16 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                   </div>
                 )}
 
-                {/* Ready / Start Actions */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                {/* Ready / Start Actions (Sticky bottom bar on mobile) */}
+                <div className="sticky bottom-2 z-20 rounded-xl border-2 border-[#0D0E17] bg-[#1A1C2E]/95 p-2 sm:p-0 sm:border-0 sm:bg-transparent sm:static flex flex-wrap items-center gap-2 sm:gap-3 pt-1">
                   {role === 'guest' && (
                     <button
                       type="button"
                       onClick={handleToggleReady}
-                      className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-[3px] border-[#181822] px-5 py-3 font-pixel text-xs text-[#181822] keeb-shadow-sm cursor-pointer ${
+                      className={`pixel-btn flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer ${
                         roomPlayers.find((p) => p.slotIndex === mySlotIndex)?.ready ?? guestState?.ready
-                          ? 'bg-[#F5C84C]'
-                          : 'bg-[#8CCF8A]'
+                          ? 'bg-[#F0B93C]'
+                          : 'bg-[#78C87A]'
                       }`}
                     >
                       <Users className="w-4 h-4" />
@@ -1707,8 +1765,8 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                       <button
                         type="button"
                         onClick={handleToggleReady}
-                        className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-[3px] border-[#181822] px-4 py-3 font-pixel text-xs text-[#181822] keeb-shadow-sm cursor-pointer ${
-                          hostState?.ready ? 'bg-[#8CCF8A]' : 'bg-[#F5C84C]'
+                        className={`pixel-btn flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer ${
+                          hostState?.ready ? 'bg-[#78C87A]' : 'bg-[#F0B93C]'
                         }`}
                       >
                         <span>
@@ -1726,7 +1784,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
                         <button
                           type="button"
                           onClick={handleHostForceStart}
-                          className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-[3px] border-[#181822] bg-[#57DCE0] px-4 py-3 font-pixel text-xs text-[#181822] keeb-shadow-sm cursor-pointer"
+                          className="pixel-btn flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#52D6DE] px-4 py-2.5 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer"
                         >
                           <Swords className="w-4 h-4" />
                           <span>
@@ -1748,7 +1806,7 @@ export const LanLobby: React.FC<LanLobbyProps> = ({
           </div>
 
           {/* Right Card: Open Rooms (X) */}
-          <div className="lg:col-span-6 rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-5 keeb-shadow space-y-4">
+          <div className={`${!roomCode && mobileLobbyTab !== 'rooms' ? 'hidden lg:block' : 'block'} lg:col-span-6 pixel-panel rounded-xl sm:rounded-2xl p-2.5 sm:p-5 space-y-3 sm:space-y-4`}>
             <div className="flex items-center justify-between border-b-2 border-[#3E3E54] pb-3">
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-[#57DCE0]" />

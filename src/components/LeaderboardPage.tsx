@@ -1,15 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  CheckCircle2,
   Crown,
   Flame,
   Globe,
   HardDrive,
+  Lock,
   RefreshCw,
+  Shield,
   Trophy,
   Zap,
 } from 'lucide-react';
 import { getDeskmatById } from '../data/deskmats';
+import {
+  RANKED_TIERS,
+  getNextRankedTier,
+  getTierProgressPct,
+} from '../data/ranked';
 import { soundEngine } from '../engine/audio';
 import { CloudUserSession } from '../services/cloudSave';
 import {
@@ -73,6 +81,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
   onBack,
 }) => {
   const deskmat = getDeskmatById(backgroundId || profile.equippedBackgroundId);
+  const [viewMode, setViewMode] = useState<'rankings' | 'tiers'>('rankings');
   const [sortBy, setSortBy] = useState<LeaderboardSortKey>('rank_points');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [source, setSource] = useState<'global_live' | 'local_fallback'>('local_fallback');
@@ -168,35 +177,38 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full overflow-x-hidden ${deskmat.cssClass} px-3 pt-4 pb-20 sm:px-6 sm:pt-6 lg:pb-6`}
+      className={`relative min-h-screen w-full overflow-x-hidden ${deskmat.cssClass} px-2.5 pt-3 pb-20 sm:px-6 sm:pt-6 lg:pb-6`}
     >
-      <div className="pointer-events-none fixed inset-0 overflow-hidden opacity-60">
-        <DeskmatArtOverlay deskmatId={deskmat.id} variant="stage" />
+      <div className="pointer-events-none fixed inset-0 overflow-hidden lg:opacity-60">
+        <div className="hidden lg:block">
+          <DeskmatArtOverlay deskmatId={deskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#11121F]/80 lg:hidden" />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-[1040px] space-y-4">
+      <div className="relative z-10 mx-auto w-full max-w-[1040px] space-y-2.5 sm:space-y-4">
         {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[3px] border-[#181822] bg-[#1E2130]/95 px-4 py-3 keeb-shadow">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="pixel-panel flex flex-wrap items-center justify-between gap-2 sm:gap-3 p-2.5 sm:px-4 sm:py-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => {
                 soundEngine.playKeystroke(1);
                 onBack();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#2D3145] px-3 py-2 font-pixel text-[10px] text-[#F4EBDD] hover:bg-[#3A3F58] cursor-pointer shrink-0"
+              className="pixel-btn inline-flex items-center gap-1.5 rounded-xl bg-[#242740] px-2.5 py-2 sm:px-3 font-mono-keeb text-[11.5px] font-bold text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer shrink-0 min-h-[38px]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>[ESC] {lang === 'id' ? 'Kembali' : 'Back'}</span>
+              <span><span className="hidden sm:inline">[ESC] </span>{lang === 'id' ? 'Kembali' : 'Back'}</span>
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Trophy className="w-4 h-4 text-[#F5C84C] shrink-0" />
-                <h1 className="font-pixel text-sm sm:text-base text-white truncate">
-                  {lang === 'id' ? 'PAPAN PERINGKAT TOP 50' : 'TOP 50 LEADERBOARD'}
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F5C84C] shrink-0" />
+                <h1 className="font-mono-keeb font-bold text-[15px] sm:font-pixel sm:text-base text-[#EAE4D7] sm:text-white truncate">
+                  {lang === 'id' ? 'Papan Peringkat Top 50' : 'Top 50 Leaderboard'}
                 </h1>
               </div>
-              <p className="font-mono-keeb text-[11px] text-[#F4EBDD]/70">
+              <p className="hidden sm:block font-sans text-[11px] text-[#F4EBDD]/70">
                 {lang === 'id'
                   ? 'Bandingkan RP Ranked, Rekor WPM, dan Stage Endless terbaik.'
                   : 'Compare Ranked RP, Peak WPM, and highest Endless Stage.'}
@@ -206,7 +218,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1 font-pixel text-[9px] ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1 font-pixel text-[10px] ${
                 source === 'global_live'
                   ? 'border-[#8CCF8A] bg-[#173024] text-[#8CCF8A]'
                   : 'border-[#F5C84C] bg-[#302714] text-[#F5C84C]'
@@ -233,30 +245,42 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
         </header>
 
         {/* Pinned Current Player Card */}
-        <section className="rounded-2xl border-[3px] border-[#57DCE0] bg-[#13222C]/95 p-3.5 sm:p-4 keeb-shadow flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex flex-col items-center justify-center rounded-xl border-2 border-[#181822] bg-[#57DCE0] px-2.5 py-1.5 text-[#181822] shrink-0 min-w-[54px]">
-              <span className="font-mono-keeb text-[9px] font-bold leading-none">
+        <section className="pixel-panel !border-[#52D6DE] !bg-[#152432]/95 p-2.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex flex-col items-center justify-center rounded-xl border-2 border-[#181822] bg-[#57DCE0] px-2 py-1 sm:px-2.5 sm:py-1.5 text-[#181822] shrink-0 min-w-[46px] sm:min-w-[54px]">
+              <span className="font-mono-keeb text-[10px] font-bold leading-none">
                 {lang === 'id' ? 'POSISI' : 'RANK'}
               </span>
-              <span className="font-pixel text-sm leading-tight tabular-nums">
+              <span className="font-pixel text-xs sm:text-sm leading-tight tabular-nums">
                 {selfRankDisplay}
               </span>
             </div>
-            <AvatarWithFrame
-              avatarId={selfEntry.avatarId}
-              customPhotoUrl={selfEntry.customAvatarDataUrl}
-              frameId={selfEntry.avatarFrameId}
-              bgColor={selfEntry.avatarBgColor}
-              rankPoints={selfEntry.rankPoints}
-              size={48}
-            />
+            <span className="sm:hidden inline-flex shrink-0">
+              <AvatarWithFrame
+                avatarId={selfEntry.avatarId}
+                customPhotoUrl={selfEntry.customAvatarDataUrl}
+                frameId={selfEntry.avatarFrameId}
+                bgColor={selfEntry.avatarBgColor}
+                rankPoints={selfEntry.rankPoints}
+                size={32}
+              />
+            </span>
+            <span className="hidden sm:inline-flex shrink-0">
+              <AvatarWithFrame
+                avatarId={selfEntry.avatarId}
+                customPhotoUrl={selfEntry.customAvatarDataUrl}
+                frameId={selfEntry.avatarFrameId}
+                bgColor={selfEntry.avatarBgColor}
+                rankPoints={selfEntry.rankPoints}
+                size={48}
+              />
+            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-display text-lg font-extrabold text-white truncate">
                   {selfEntry.username}
                 </span>
-                <span className="rounded border border-[#57DCE0]/60 bg-[#57DCE0]/15 px-1.5 py-0.5 font-pixel text-[8px] text-[#57DCE0]">
+                <span className="rounded border border-[#57DCE0]/60 bg-[#57DCE0]/15 px-1.5 py-0.5 font-pixel text-[10px] text-[#57DCE0]">
                   {lang === 'id' ? 'KAMU' : 'YOU'}
                 </span>
               </div>
@@ -275,13 +299,13 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3 font-mono-keeb text-center shrink-0">
             <div className="rounded-lg border border-[#2D354C] bg-[#0F1622] px-2.5 py-1.5">
-              <div className="text-[9px] text-[#F4EBDD]/60">RANKED</div>
+              <div className="text-[10px] text-[#F4EBDD]/60">RANKED</div>
               <div className="font-pixel text-xs text-[#F5C84C] tabular-nums">
                 {selfEntry.rankPoints} RP
               </div>
             </div>
             <div className="rounded-lg border border-[#2D354C] bg-[#0F1622] px-2.5 py-1.5">
-              <div className="text-[9px] text-[#F4EBDD]/60">
+              <div className="text-[10px] text-[#F4EBDD]/60">
                 {lang === 'id' ? 'REKOR WPM' : 'PEAK WPM'}
               </div>
               <div className="font-pixel text-xs text-[#57DCE0] tabular-nums">
@@ -289,7 +313,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
               </div>
             </div>
             <div className="rounded-lg border border-[#2D354C] bg-[#0F1622] px-2.5 py-1.5">
-              <div className="text-[9px] text-[#F4EBDD]/60">ENDLESS</div>
+              <div className="text-[10px] text-[#F4EBDD]/60">ENDLESS</div>
               <div className="font-pixel text-xs text-[#FF9159] tabular-nums">
                 STG {selfEntry.bestEndlessStage}
               </div>
@@ -297,8 +321,212 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
           </div>
         </section>
 
+        {/* View Toggle: Top 50 Rankings vs Jalur Tier Ladder */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playKeystroke(2);
+              setViewMode('rankings');
+            }}
+            className={`pixel-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-mono-keeb text-xs font-extrabold transition cursor-pointer min-h-[40px] ${
+              viewMode === 'rankings'
+                ? 'bg-[#52D6DE] text-[#0D0E17]'
+                : 'bg-[#1A1C2E]/95 text-[#9BA3C2] hover:bg-[#242740]'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5 shrink-0" />
+            <span>{lang === 'id' ? 'Top 50 Peringkat' : 'Top 50 Rankings'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playKeystroke(3);
+              setViewMode('tiers');
+            }}
+            className={`pixel-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-mono-keeb text-xs font-extrabold transition cursor-pointer min-h-[40px] ${
+              viewMode === 'tiers'
+                ? 'bg-[#F0B93C] text-[#0D0E17]'
+                : 'bg-[#1A1C2E]/95 text-[#9BA3C2] hover:bg-[#242740]'
+            }`}
+          >
+            <Shield className="w-3.5 h-3.5 shrink-0" />
+            <span>{lang === 'id' ? 'Jalur Tier Rank' : 'Rank Tier Ladder'}</span>
+          </button>
+        </div>
+
+        {viewMode === 'tiers' ? (
+          <section className="pixel-panel p-2.5 sm:p-5 space-y-3">
+            {(() => {
+              const playerRp = Math.max(0, Math.round(selfEntry.rankPoints));
+              const nextTier = getNextRankedTier(playerRp);
+              const overallProgressPct = getTierProgressPct(playerRp);
+              return (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C3147] pb-2.5">
+                    <div>
+                      <h2 className="font-mono-keeb text-sm font-extrabold sm:font-pixel sm:text-sm text-[#F5C84C]">
+                        {lang === 'id' ? 'JALUR TIER RANKED 1V1' : 'RANKED 1V1 TIER LADDER'}
+                      </h2>
+                      <p className="font-sans text-[11px] text-[#F4EBDD]/70">
+                        {nextTier
+                          ? lang === 'id'
+                            ? `${nextTier.minRp - playerRp} RP lagi menuju ${nextTier.label.id} (${nextTier.minRp} RP)`
+                            : `${nextTier.minRp - playerRp} RP remaining to ${nextTier.label.en} (${nextTier.minRp} RP)`
+                          : lang === 'id'
+                          ? 'Kamu berada di puncak tangga Endgame!'
+                          : 'You reached the Endgame apex!'}
+                      </p>
+                    </div>
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-pixel text-[10px] tabular-nums"
+                      style={{
+                        backgroundColor: selfTier.bgColor,
+                        borderColor: selfTier.borderColor,
+                        color: selfTier.color,
+                      }}
+                    >
+                      <RankEmblemArt tierId={selfTier.id} size={16} />
+                      <span>{playerRp} RP</span>
+                    </span>
+                  </div>
+
+                  {/* Milestone Progression Nodes */}
+                  <div className="relative space-y-2.5 pl-1">
+                    {RANKED_TIERS.map((tier, idx) => {
+                      const isCurrent = tier.id === selfTier.id;
+                      const isUnlocked = playerRp >= tier.minRp;
+                      const isCompleted =
+                        isUnlocked && tier.maxRp !== null && playerRp > tier.maxRp;
+                      const rpRangeLabel =
+                        tier.maxRp === null ? `${tier.minRp}+ RP` : `${tier.minRp}–${tier.maxRp} RP`;
+                      const isLast = idx === RANKED_TIERS.length - 1;
+
+                      return (
+                        <div key={tier.id} className="relative flex items-stretch gap-3">
+                          {/* Connecting vertical rail */}
+                          {!isLast && (
+                            <span
+                              className="pointer-events-none absolute left-[21px] sm:left-[25px] top-11 -bottom-3 w-0.5 rounded-full"
+                              style={{
+                                backgroundColor: isCompleted ? tier.color : '#2B3046',
+                              }}
+                            />
+                          )}
+
+                          {/* Tier Emblem Node */}
+                          <div
+                            className={`relative z-10 flex h-11 w-11 sm:h-13 sm:w-13 shrink-0 items-center justify-center rounded-xl border-2 transition ${
+                              isCurrent ? 'ring-2 ring-offset-2 ring-offset-[#1A1D2B]' : ''
+                            }`}
+                            style={{
+                              backgroundColor: isUnlocked ? tier.bgColor : '#151722',
+                              borderColor: isCurrent
+                                ? tier.color
+                                : isCompleted
+                                ? tier.borderColor
+                                : '#2C3147',
+                              boxShadow: isCurrent ? `0 0 18px ${tier.color}55` : undefined,
+                            }}
+                          >
+                            <div className={isUnlocked ? '' : 'opacity-45 grayscale'}>
+                              <RankEmblemArt tierId={tier.id} size={32} />
+                            </div>
+                          </div>
+
+                          {/* Tier Card Details */}
+                          <div
+                            className="flex-1 min-w-0 rounded-xl border-2 p-2.5 sm:p-3 transition"
+                            style={{
+                              backgroundColor: isCurrent
+                                ? tier.bgColor
+                                : isCompleted
+                                ? '#172326'
+                                : '#141724',
+                              borderColor: isCurrent
+                                ? tier.color
+                                : isCompleted
+                                ? `${tier.borderColor}88`
+                                : '#262B3F',
+                            }}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className="font-mono-keeb text-xs sm:text-sm font-extrabold leading-tight"
+                                  style={{ color: isUnlocked ? tier.color : '#94A3B8' }}
+                                >
+                                  {tier.label[lang]}
+                                </span>
+                                {isCurrent && (
+                                  <span
+                                    className="rounded px-1.5 py-0.5 font-pixel text-[10px] text-[#181822] shrink-0"
+                                    style={{ backgroundColor: tier.color }}
+                                  >
+                                    {lang === 'id' ? 'SAAT INI' : 'CURRENT'}
+                                  </span>
+                                )}
+                                {isCompleted && (
+                                  <CheckCircle2
+                                    className="w-3.5 h-3.5 shrink-0"
+                                    style={{ color: tier.color }}
+                                  />
+                                )}
+                                {!isUnlocked && (
+                                  <Lock className="w-3 h-3 shrink-0 text-[#64748B]" />
+                                )}
+                              </div>
+
+                              <span className="font-mono-keeb text-[10px] sm:text-[11px] font-bold text-[#F4EBDD]/80 tabular-nums shrink-0">
+                                {rpRangeLabel}
+                              </span>
+                            </div>
+
+                            <p className="mt-1 font-sans text-[11px] text-[#F4EBDD]/70 leading-snug">
+                              {tier.desc[lang]}
+                            </p>
+
+                            {isCurrent && (
+                              <div className="mt-2 space-y-1">
+                                <div className="flex items-center justify-between font-mono-keeb text-[10px] text-[#F4EBDD]/85 tabular-nums">
+                                  <span>
+                                    {playerRp} RP · {overallProgressPct}%
+                                  </span>
+                                  <span>
+                                    {nextTier
+                                      ? `${nextTier.minRp - playerRp} RP ${
+                                          lang === 'id' ? 'tersisa' : 'left'
+                                        }`
+                                      : lang === 'id'
+                                      ? 'Maksimal'
+                                      : 'Maxed'}
+                                  </span>
+                                </div>
+                                <div className="relative h-2.5 rounded-md border border-[#181822] bg-[#0F111A] overflow-hidden">
+                                  <div
+                                    className="h-full transition-all duration-500"
+                                    style={{
+                                      width: `${overallProgressPct}%`,
+                                      backgroundColor: tier.color,
+                                    }}
+                                  />
+                                  <div className="absolute inset-0 hp-segments pointer-events-none" />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              );
+            })()}
+          </section>
+        ) : (
+          <>
         {/* Sort Tabs */}
-        <nav className="grid grid-cols-3 gap-2">
+        <nav className="flex sm:grid sm:grid-cols-3 gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {SORT_TABS.map((tab) => {
             const active = sortBy === tab.id;
             const Icon = tab.icon;
@@ -310,15 +538,16 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                   soundEngine.playKeystroke(2);
                   setSortBy(tab.id);
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl border-[3px] px-2.5 py-2.5 font-pixel text-[10px] sm:text-xs transition cursor-pointer ${
+                className={`pixel-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-mono-keeb text-[11.5px] font-extrabold transition cursor-pointer whitespace-nowrap shrink-0 min-h-[38px] ${
                   active
-                    ? 'border-[#181822] bg-[#F5C84C] text-[#181822] keeb-shadow-sm'
-                    : 'border-[#181822] bg-[#1E2130]/95 text-[#F4EBDD]/80 hover:bg-[#2A2F44]'
+                    ? 'bg-[#F0B93C] text-[#0D0E17]'
+                    : 'bg-[#1A1C2E]/95 text-[#9BA3C2] hover:bg-[#242740]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">
-                  [{tab.hotkey}] {tab.label[lang]}
+                <span>
+                  <span className="hidden sm:inline">[{tab.hotkey}] </span>
+                  {tab.label[lang]}
                 </span>
               </button>
             );
@@ -353,7 +582,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
               return (
                 <div
                   key={`podium_${entry.playerKey}`}
-                  className={`rounded-2xl border-[3px] p-3.5 keeb-shadow flex flex-col items-center text-center gap-2 ${orderClass}`}
+                  className={`rounded-2xl border-2 sm:border-[3px] p-2.5 sm:p-3.5 keeb-shadow flex flex-col items-center text-center gap-1.5 sm:gap-2 ${orderClass}`}
                   style={{
                     borderColor: medalColor,
                     backgroundColor: entry.isCurrentUser ? '#152B36' : medalBg,
@@ -363,14 +592,26 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                     <Crown className="w-3.5 h-3.5" />
                     <span>#{idx + 1}</span>
                   </div>
-                  <AvatarWithFrame
-                    avatarId={entry.avatarId}
-                    customPhotoUrl={entry.customAvatarDataUrl}
-                    frameId={entry.avatarFrameId}
-                    bgColor={entry.avatarBgColor}
-                    rankPoints={entry.rankPoints}
-                    size={idx === 0 ? 58 : 48}
-                  />
+                  <span className="sm:hidden inline-flex">
+                    <AvatarWithFrame
+                      avatarId={entry.avatarId}
+                      customPhotoUrl={entry.customAvatarDataUrl}
+                      frameId={entry.avatarFrameId}
+                      bgColor={entry.avatarBgColor}
+                      rankPoints={entry.rankPoints}
+                      size={32}
+                    />
+                  </span>
+                  <span className="hidden sm:inline-flex">
+                    <AvatarWithFrame
+                      avatarId={entry.avatarId}
+                      customPhotoUrl={entry.customAvatarDataUrl}
+                      frameId={entry.avatarFrameId}
+                      bgColor={entry.avatarBgColor}
+                      rankPoints={entry.rankPoints}
+                      size={idx === 0 ? 58 : 48}
+                    />
+                  </span>
                   <div className="w-full min-w-0">
                     <div className="font-display text-base font-extrabold text-white truncate">
                       {entry.username}
@@ -381,7 +622,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                       style={{ color: tier.color }}
                     >
                       <RankEmblemArt tierId={tier.id} size={12} />
-                      <span>{tier.name}</span>
+                      <span>{tier.label[lang]}</span>
                     </div>
                   </div>
                   {renderPrimaryMetric(entry)}
@@ -396,8 +637,8 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
         )}
 
         {/* Full Top 50 Table / Cards */}
-        <section className="rounded-2xl border-[3px] border-[#181822] bg-[#1A1D2B]/95 overflow-hidden keeb-shadow">
-          <div className="grid grid-cols-12 gap-2 border-b-2 border-[#2A3046] bg-[#131622] px-3 sm:px-4 py-2 font-pixel text-[9px] text-[#F4EBDD]/65">
+        <section className="pixel-panel overflow-hidden">
+          <div className="grid grid-cols-12 gap-2 border-b-2 border-[#2F3454] bg-[#11121F] px-2.5 sm:px-4 py-2 font-mono-keeb text-[10.5px] font-bold text-[#9BA3C2]">
             <div className="col-span-2 sm:col-span-1">#</div>
             <div className="col-span-6 sm:col-span-5">{lang === 'id' ? 'PEMAIN' : 'PLAYER'}</div>
             <div className="hidden sm:block sm:col-span-2 text-center">W-L</div>
@@ -433,42 +674,54 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                 return (
                   <div
                     key={entry.playerKey}
-                    className={`grid grid-cols-12 gap-2 items-center px-3 sm:px-4 py-2.5 transition ${
+                    className={`grid grid-cols-12 gap-2 items-center px-2.5 sm:px-4 py-2 sm:py-2.5 transition ${
                       entry.isCurrentUser
                         ? 'bg-[#17303C] ring-1 ring-inset ring-[#57DCE0]/60'
                         : 'hover:bg-[#23273A]'
                     }`}
                   >
                     <div
-                      className="col-span-2 sm:col-span-1 font-pixel text-xs tabular-nums"
+                      className="col-span-2 sm:col-span-1 font-pixel text-[11px] sm:text-xs tabular-nums"
                       style={{ color: rankColor }}
                     >
                       #{rankNum}
                     </div>
 
-                    <div className="col-span-6 sm:col-span-5 flex items-center gap-2.5 min-w-0">
-                      <AvatarWithFrame
-                        avatarId={entry.avatarId}
-                        customPhotoUrl={entry.customAvatarDataUrl}
-                        frameId={entry.avatarFrameId}
-                        bgColor={entry.avatarBgColor}
-                        rankPoints={entry.rankPoints}
-                        size={36}
-                      />
+                    <div className="col-span-6 sm:col-span-5 flex items-center gap-2 sm:gap-2.5 min-w-0">
+                      <span className="sm:hidden inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={entry.avatarId}
+                          customPhotoUrl={entry.customAvatarDataUrl}
+                          frameId={entry.avatarFrameId}
+                          bgColor={entry.avatarBgColor}
+                          rankPoints={entry.rankPoints}
+                          size={28}
+                        />
+                      </span>
+                      <span className="hidden sm:inline-flex shrink-0">
+                        <AvatarWithFrame
+                          avatarId={entry.avatarId}
+                          customPhotoUrl={entry.customAvatarDataUrl}
+                          frameId={entry.avatarFrameId}
+                          bgColor={entry.avatarBgColor}
+                          rankPoints={entry.rankPoints}
+                          size={36}
+                        />
+                      </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="font-display text-sm font-extrabold text-white truncate">
                             {entry.username}
                           </span>
                           {entry.isCurrentUser && (
-                            <span className="rounded bg-[#57DCE0] px-1 py-0.5 font-pixel text-[7px] text-[#181822] shrink-0">
+                            <span className="rounded bg-[#57DCE0] px-1 py-0.5 font-pixel text-[10px] text-[#181822] shrink-0">
                               {lang === 'id' ? 'KAMU' : 'YOU'}
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-1.5 font-mono-keeb text-[10px] text-[#F4EBDD]/65 truncate">
                           <RankEmblemArt tierId={tier.id} size={11} />
-                          <span style={{ color: tier.color }}>{tier.shortLabel}</span>
+                          <span style={{ color: tier.color }}>{tier.shortLabelI18n[lang]}</span>
                           <span>· Lv.{entry.level}</span>
                         </div>
                       </div>
@@ -486,7 +739,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
                     <div className="col-span-4 sm:col-span-2 text-right">
                       {renderPrimaryMetric(entry)}
-                      <div className="sm:hidden font-mono-keeb text-[9px] text-[#F4EBDD]/60 tabular-nums">
+                      <div className="sm:hidden font-mono-keeb text-[10px] text-[#F4EBDD]/60 tabular-nums">
                         {entry.rankedWins}W-{entry.rankedLosses}L · {entry.bestWpm} WPM
                       </div>
                     </div>
@@ -496,6 +749,8 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
             </div>
           )}
         </section>
+          </>
+        )}
       </div>
     </div>
   );

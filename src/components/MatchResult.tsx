@@ -16,13 +16,17 @@ import { soundEngine } from '../engine/audio';
 import { getPosLabel } from '../data/vocabGloss';
 import { ArenaBackgroundId, Language, MatchStats, PlayerProfile } from '../types/game';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
+import { AvatarWithFrame } from './AvatarWithFrame';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import { SkillCardArt } from './SkillCardArt';
 import { WpmSparkline } from './WpmSparkline';
 import { RankEmblemArt } from './assets/RankEmblemArt';
+import { PixelCoinIcon } from './PixelHudIcons';
 import {
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Flame,
   History,
@@ -66,6 +70,9 @@ export const MatchResult: React.FC<MatchResultProps> = ({
   const [expBarWidth, setExpBarWidth] = useState(0);
   const [rankBarWidth, setRankBarWidth] = useState(0);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [wordVaultOpen, setWordVaultOpen] = useState(false);
+  const avatarVariant = profile.avatarId || profile.avatarVariant || 'cat_cool';
+  const resultRankPoints = stats.rankAfter ?? profile.rankPoints ?? 150;
 
   const xpNeeded = Math.max(100, profile.level * 100);
   const targetExpPct = Math.min(100, Math.round((profile.xp / xpNeeded) * 100));
@@ -222,14 +229,105 @@ export const MatchResult: React.FC<MatchResultProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 py-8 flex items-center justify-center overflow-x-hidden`}
+      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-2.5 py-4 sm:px-4 sm:py-8 flex items-center justify-center overflow-x-hidden`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
-        <div className="absolute inset-0 bg-black/25" />
+        <div className="hidden lg:block">
+          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#11121F]/78 lg:bg-black/25" />
       </div>
-      <div className="relative z-10 w-full max-w-[780px] rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40]/95 p-6 sm:p-8 keeb-shadow-lg space-y-5">
-        <div className="flex items-center justify-between gap-4 border-b-2 border-[#3E3E54] pb-4">
+      <div className="relative z-10 w-full max-w-[780px] rounded-xl sm:rounded-2xl border-2 border-[#0D0E17] sm:border-[3px] bg-[#1A1C2E]/96 sm:bg-[#242740]/96 p-2.5 sm:p-8 keeb-shadow-lg space-y-3 sm:space-y-5">
+        {/* Mobile Sunburst Hero Result Banner (< sm) */}
+        <div className="sm:hidden relative overflow-hidden rounded-xl border-2 border-[#0D0E17] bg-[#11121F] px-3 py-4 text-center flex flex-col items-center gap-2">
+          {/* CSS Conic Sunburst Glow */}
+          <div
+            className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 h-52 w-52 rounded-full opacity-30"
+            style={{
+              background: stats.won
+                ? 'repeating-conic-gradient(from 0deg, #F0B93C 0deg 15deg, transparent 15deg 30deg)'
+                : 'repeating-conic-gradient(from 0deg, #EB5358 0deg 15deg, transparent 15deg 30deg)',
+              maskImage: 'radial-gradient(circle, black 10%, transparent 72%)',
+              WebkitMaskImage: 'radial-gradient(circle, black 10%, transparent 72%)',
+            }}
+          />
+          <div className="relative z-10 font-mono-keeb text-[10px] font-bold text-[#F0B93C]">
+            {stats.isDailyRun
+              ? lang === 'id'
+                ? 'RUN HARIAN'
+                : 'DAILY RUN'
+              : stats.mode === 'solo_roguelike'
+              ? 'SOLO ENDLESS'
+              : stats.mode === 'ranked_1v1'
+              ? 'RANKED 1V1'
+              : stats.mode === 'lan_duel'
+              ? 'LAN 1V1'
+              : stats.mode === 'lan_2v2'
+              ? 'LAN 2V2'
+              : 'DUEL'}{' '}
+            · {stats.league.toUpperCase()}
+          </div>
+          <div className="relative z-10 flex items-center justify-center">
+            <div
+              className="absolute inset-0 rounded-full blur-md opacity-55"
+              style={{
+                backgroundColor: stats.won ? '#F0B93C' : '#EB5358',
+              }}
+            />
+            <div className="relative">
+              <AvatarWithFrame
+                avatarId={avatarVariant}
+                customPhotoUrl={profile.customAvatarDataUrl}
+                frameId={profile.avatarFrameId}
+                bgColor={profile.avatarBgColor}
+                rankPoints={resultRankPoints}
+                size={48}
+              />
+            </div>
+          </div>
+          <h1
+            className={`relative z-10 font-pixel text-xl tracking-wide leading-tight ${
+              stats.won ? 'text-[#FFE074]' : 'text-[#EB5358]'
+            }`}
+          >
+            {stats.won
+              ? lang === 'id'
+                ? 'MENANG!'
+                : 'VICTORY!'
+              : stats.abandonedEarly
+              ? lang === 'id'
+                ? 'KELUAR DINI'
+                : 'FORFEIT'
+              : lang === 'id'
+              ? 'KALAH'
+              : 'DEFEAT'}
+          </h1>
+
+          {/* Compact Reward Chips */}
+          <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 font-mono-keeb text-[11px] font-extrabold tabular-nums pt-0.5">
+            {stats.mode === 'ranked_1v1' && typeof stats.rankDelta === 'number' && (
+              <span
+                className={`rounded-md border border-[#0D0E17] px-2 py-0.5 ${
+                  stats.rankDelta >= 0
+                    ? 'bg-[#173024] text-[#78C87A]'
+                    : 'bg-[#3A1E24] text-[#EB5358]'
+                }`}
+              >
+                {stats.rankDelta >= 0 ? `+${stats.rankDelta}` : stats.rankDelta} RP
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#0D0E17] bg-[#2D2512] px-2 py-0.5 text-[#F0B93C]">
+              +<PixelCoinIcon size={13} />
+              {stats.coinsEarned}
+            </span>
+            <span className="rounded-md border border-[#0D0E17] bg-[#14281E] px-2 py-0.5 text-[#78C87A]">
+              +{stats.xpEarned} XP
+            </span>
+          </div>
+        </div>
+
+        {/* Desktop Header Banner (sm+) */}
+        <div className="hidden sm:flex items-center justify-between gap-4 border-b-2 border-[#3E3E54] pb-4">
           <div>
             <div className="font-pixel text-xs text-[#F5C84C]">
               {stats.isDailyRun
@@ -353,7 +451,7 @@ export const MatchResult: React.FC<MatchResultProps> = ({
                     </div>
                     <div>
                       <div className="font-pixel text-xs" style={{ color: afterTier.color }}>
-                        {afterTier.name.toUpperCase()} · {stats.rankAfter} RP
+                        {afterTier.label[lang].toUpperCase()} · {stats.rankAfter} RP
                       </div>
                       {stats.rankedOpponentName && (
                         <div className="font-mono-keeb text-[11px] text-[#F4EBDD]/75">
@@ -367,7 +465,7 @@ export const MatchResult: React.FC<MatchResultProps> = ({
                       <span className="inline-flex items-center gap-1 rounded-md border border-[#8CCF8A]/55 bg-[#15281F] px-2.5 py-1 font-pixel text-[10px] text-[#8CCF8A]">
                         <Shield className="w-3.5 h-3.5" />
                         <span>
-                          {lang === 'id' ? 'Membran Shield: 0 RP Hilang' : 'Membran Shield: 0 RP Lost'}
+                          {lang === 'id' ? 'Membran Shield: 0 RP Hilang' : 'Membrane Shield: 0 RP Lost'}
                         </span>
                       </span>
                     ) : (
@@ -397,11 +495,11 @@ export const MatchResult: React.FC<MatchResultProps> = ({
                   >
                     {promoted
                       ? lang === 'id'
-                        ? `NAIK TIER! ${beforeTier.name} -> ${afterTier.name}!`
-                        : `TIER PROMOTED! ${beforeTier.name} -> ${afterTier.name}!`
+                        ? `NAIK TIER! ${beforeTier.label.id} -> ${afterTier.label.id}!`
+                        : `TIER PROMOTED! ${beforeTier.label.en} -> ${afterTier.label.en}!`
                       : lang === 'id'
-                      ? `TURUN TIER: ${beforeTier.name} -> ${afterTier.name}`
-                      : `TIER DEMOTED: ${beforeTier.name} -> ${afterTier.name}`}
+                      ? `TURUN TIER: ${beforeTier.label.id} -> ${afterTier.label.id}`
+                      : `TIER DEMOTED: ${beforeTier.label.en} -> ${afterTier.label.en}`}
                   </div>
                 )}
 
@@ -413,8 +511,8 @@ export const MatchResult: React.FC<MatchResultProps> = ({
                     <span>
                       {nextTier
                         ? lang === 'id'
-                          ? `Menuju ${nextTier.name} (${nextTier.minRp} RP)`
-                          : `Next: ${nextTier.name} (${nextTier.minRp} RP)`
+                          ? `Menuju ${nextTier.label.id} (${nextTier.minRp} RP)`
+                          : `Next: ${nextTier.label.en} (${nextTier.minRp} RP)`
                         : lang === 'id'
                         ? 'Tier Tertinggi Tercapai!'
                         : 'Top Tier Reached!'}
@@ -488,7 +586,7 @@ export const MatchResult: React.FC<MatchResultProps> = ({
                 >
                   <SkillCardArt artId={item.artId} size={36} />
                   <div className="min-w-0">
-                    <div className="font-pixel text-[9px] text-[#57DCE0]">{item.tag}</div>
+                    <div className="font-pixel text-[10px] text-[#57DCE0]">{item.tag}</div>
                     <div className="font-display text-xs font-extrabold text-white truncate">
                       {item.name}
                     </div>
@@ -499,24 +597,40 @@ export const MatchResult: React.FC<MatchResultProps> = ({
           </div>
         )}
 
-        {/* Word Vault: Learned Vocabulary Cards from this match */}
+        {/* Word Vault: Collapsible on Mobile (< sm), Expanded on sm+ */}
         {stats.learnedWords && stats.learnedWords.length > 0 && (
-          <div className="rounded-xl border-2 border-[#57DCE0]/75 bg-[#122631]/95 p-3.5 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-pixel text-[11px] text-[#57DCE0]">
+          <div className="rounded-xl border-2 border-[#57DCE0]/75 bg-[#122631]/95 p-2.5 sm:p-3.5 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setWordVaultOpen((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 text-left sm:pointer-events-none cursor-pointer"
+            >
+              <div className="flex items-center gap-2 font-mono-keeb text-xs font-extrabold sm:font-pixel sm:text-[11px] text-[#57DCE0]">
                 <BookOpen className="w-4 h-4 shrink-0" />
                 <span>
                   {lang === 'id'
-                    ? 'KATA BARU DIKUASAI (WORD VAULT)'
-                    : 'NEW WORDS MASTERED (WORD VAULT)'}
+                    ? 'Word Vault (Kata Baru)'
+                    : 'Word Vault (New Words)'}
                 </span>
               </div>
-              <span className="rounded-md border border-[#57DCE0]/45 bg-[#0D1B23] px-2 py-0.5 font-mono-keeb text-[11px] font-bold text-[#8CCF8A]">
-                {profile.masteredWords?.length ?? 0}{' '}
-                {lang === 'id' ? 'Kata Terkuasai' : 'Words Mastered'}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="rounded-md border border-[#57DCE0]/45 bg-[#0D1B23] px-2 py-0.5 font-mono-keeb text-[10px] font-bold text-[#8CCF8A]">
+                  {stats.learnedWords.slice(0, 3).length} · {profile.masteredWords?.length ?? 0}
+                </span>
+                <span className="sm:hidden text-[#57DCE0]">
+                  {wordVaultOpen ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </span>
+              </div>
+            </button>
+            <div
+              className={`${
+                wordVaultOpen ? 'grid' : 'hidden'
+              } sm:grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5`}
+            >
               {stats.learnedWords.slice(0, 3).map((item) => (
                 <div
                   key={item.word}
@@ -718,8 +832,68 @@ export const MatchResult: React.FC<MatchResultProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons: [1] Main Lagi, [2] Toko, [3] Menu */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        {/* Action Buttons */}
+        {/* Mobile (< sm): Compact Secondary Row + 2 Bold Bottom CTAs */}
+        <div className="sm:hidden space-y-2 pt-1">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playKeystroke(3);
+                onOpenCollection();
+              }}
+              className={`pixel-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 font-mono-keeb text-[11px] font-extrabold cursor-pointer ${
+                canUnlockCharacter
+                  ? 'bg-[#F0B93C] text-[#0D0E17]'
+                  : 'bg-[#2D2144] text-[#EFEAD8]'
+              }`}
+            >
+              <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{lang === 'id' ? 'Toko' : 'Shop'}</span>
+            </button>
+            {onPracticeWeakness &&
+              ((stats.missedWords && stats.missedWords.length > 0) ||
+                (stats.missedTargetChars && Object.keys(stats.missedTargetChars).length > 0)) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playKeystroke(2);
+                    const weakWords = (stats.missedWords || []).map((w) => w.word.toUpperCase());
+                    const weakLetters = Object.entries(stats.missedTargetChars || {})
+                      .sort((a, b) => b[1] - a[1])
+                      .slice(0, 6)
+                      .map(([ch]) => ch.toUpperCase());
+                    onPracticeWeakness({ weakWords, weakLetters });
+                  }}
+                  className="pixel-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#3A2E14] px-2.5 py-2 font-mono-keeb text-[11px] font-extrabold text-[#F0B93C] cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{lang === 'id' ? 'Latih Typo' : 'Replay Typos'}</span>
+                </button>
+              )}
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={onReturnMenu}
+              className="pixel-btn inline-flex items-center justify-center gap-2 rounded-xl bg-[#242740] px-4 py-3 font-mono-keeb text-xs font-extrabold text-[#EFEAD8] cursor-pointer"
+            >
+              <Home className="w-4 h-4" />
+              <span>{lang === 'id' ? 'Menu' : 'Menu'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onPlayAgain}
+              className="pixel-btn inline-flex items-center justify-center gap-2 rounded-xl bg-[#52D6DE] px-4 py-3 font-pixel text-xs text-[#0D0E17] cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>{lang === 'id' ? 'Main Lagi' : 'Play Again'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop (sm+): Original Action Buttons Row */}
+        <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 pt-2">
           <button
             type="button"
             onClick={() => {
@@ -744,7 +918,7 @@ export const MatchResult: React.FC<MatchResultProps> = ({
             </span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {onPracticeWeakness &&
               ((stats.missedWords && stats.missedWords.length > 0) ||
                 (stats.missedTargetChars && Object.keys(stats.missedTargetChars).length > 0)) && (

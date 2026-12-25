@@ -98,14 +98,14 @@ export const ContractDraftModal: React.FC<ContractDraftModalProps> = ({
                 </div>
 
                 <div className="rounded-xl border border-[#8CCF8A]/40 bg-[#15281F] p-2.5 text-xs text-[#8CCF8A] leading-snug">
-                  <div className="font-pixel text-[9px] mb-1">
+                  <div className="font-pixel text-[10px] mb-1">
                     + {lang === 'id' ? 'KEUNTUNGAN' : 'UPSIDE'}
                   </div>
                   {contract.upside[lang]}
                 </div>
 
                 <div className="rounded-xl border border-[#FF9159]/40 bg-[#2C1E1A] p-2.5 text-xs text-[#FF9159] leading-snug">
-                  <div className="font-pixel text-[9px] mb-1 flex items-center gap-1">
+                  <div className="font-pixel text-[10px] mb-1 flex items-center gap-1">
                     <ShieldAlert className="w-3 h-3" />
                     <span>{lang === 'id' ? 'RISIKO' : 'TRADEOFF'}</span>
                   </div>

@@ -29,6 +29,7 @@ import {
   Sparkles,
   Swords,
   Target,
+  X,
   Zap,
 } from 'lucide-react';
 
@@ -239,19 +240,26 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(() => history[0]?.id ?? null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'eval' | 'log'>('eval');
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (anyModalOpen() || isTextInputElement(document.activeElement)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
+        if (mobileDetailOpen) {
+          soundEngine.playKeystroke(0);
+          setMobileDetailOpen(false);
+          return;
+        }
         soundEngine.playKeystroke(0);
         onBack();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onBack]);
+  }, [mobileDetailOpen, onBack]);
 
   const filteredHistory = useMemo(() => {
     if (filter === 'all') return history;
@@ -458,7 +466,7 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
               key={stat.label}
               className="rounded-xl border border-[#2C2F45] bg-[#161722] px-3 py-2"
             >
-              <div className="text-[9px] text-[#F4EBDD]/60">{stat.label}</div>
+              <div className="text-[10px] text-[#F4EBDD]/60">{stat.label}</div>
               <div className="text-sm font-extrabold mt-0.5" style={{ color: stat.color }}>
                 {stat.val}
               </div>
@@ -509,8 +517,8 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
                 >
                   <SkillCardArt id={sk.id} size={28} />
                   <div className="min-w-0 font-mono-keeb">
-                    <div className="text-[11px] font-bold text-white truncate">{sk.name}</div>
-                    <div className="text-[9px] text-[#57DCE0] truncate">{sk.description[lang]}</div>
+                    <div className="text-[11px] font-bold text-white leading-tight">{sk.name}</div>
+                    <div className="text-[10px] text-[#57DCE0] leading-snug line-clamp-2">{sk.description[lang]}</div>
                   </div>
                 </div>
               ))}
@@ -598,38 +606,40 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
 
   return (
     <div
-      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 pt-5 pb-20 sm:px-8 lg:pb-6 flex flex-col items-center`}
+      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-2.5 pt-3 pb-20 sm:px-8 sm:pt-5 lg:pb-6 flex flex-col items-center`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
-        <div className="absolute inset-0 bg-black/35" />
+        <div className="hidden lg:block">
+          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#11121F]/80 lg:bg-[#11121F]/50" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[1160px] space-y-5">
+      <div className="relative z-10 w-full max-w-[1160px] space-y-3 sm:space-y-4">
         {/* Header Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#3A3A4E] pb-3.5">
-          <div className="flex items-center gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b-2 border-[#2F3454] pb-2.5 sm:pb-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => {
                 soundEngine.playKeystroke(0);
                 onBack();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#242434] px-3.5 py-2 font-pixel text-[11px] text-white keeb-shadow-sm hover:bg-[#313148] cursor-pointer"
+              className="pixel-btn inline-flex items-center gap-1.5 rounded-xl bg-[#242740] px-2.5 py-2 sm:px-3.5 font-mono-keeb text-[11.5px] font-bold text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer min-h-[38px] shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{lang === 'id' ? 'KEMBALI [ESC]' : 'BACK [ESC]'}</span>
+              <span>{lang === 'id' ? 'Kembali' : 'Back'}<span className="hidden sm:inline"> [ESC]</span></span>
             </button>
-            <div>
-              <h1 className="font-pixel text-sm sm:text-base text-[#F5C84C] flex items-center gap-2">
-                <History className="w-4 h-4 text-[#57DCE0]" />
-                <span>
+            <div className="min-w-0">
+              <h1 className="font-mono-keeb font-extrabold text-[15px] sm:text-base text-[#F0B93C] flex items-center gap-1.5 sm:gap-2 truncate">
+                <History className="w-4 h-4 text-[#52D6DE] shrink-0" />
+                <span className="truncate">
                   {lang === 'id'
-                    ? 'RIWAYAT DUEL & EVALUASI KETIKAN'
-                    : 'MATCH HISTORY & TYPING REFLECTION'}
+                    ? 'Riwayat Duel & Evaluasi'
+                    : 'Match History & Reflection'}
                 </span>
               </h1>
-              <p className="font-mono-keeb text-[11px] text-[#F4EBDD]/70">
+              <p className="hidden sm:block font-sans text-[11px] text-[#9BA3C2]">
                 {lang === 'id'
                   ? 'Analisis lawan, racikan kartu, serta peta huruf & kata yang sering meleset.'
                   : 'Inspect past opponents, card builds, and your QWERTY typo heatmap.'}
@@ -640,19 +650,51 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
           <button
             type="button"
             onClick={handleLaunchWeaknessDrill}
-            className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#181822] bg-[#8CCF8A] px-4 py-2.5 font-pixel text-[11px] text-[#181822] keeb-shadow hover:-translate-y-0.5 transition-transform cursor-pointer"
+            className="pixel-btn inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-[#78C87A] px-3 py-2 sm:px-4 font-mono-keeb text-[11.5px] font-extrabold text-[#0D0E17] cursor-pointer min-h-[38px]"
           >
-            <Zap className="w-4 h-4" />
+            <Zap className="w-4 h-4 shrink-0" />
             <span>
               {lang === 'id'
-                ? 'Latih Kata & Huruf Kelemahan Ini!'
-                : 'Practice Weak Words & Keys!'}
+                ? 'Latih Kata Kelemahan'
+                : 'Drill Weak Keys'}
             </span>
           </button>
         </header>
 
+        {/* Mobile 2-Tab Switch (< lg) */}
+        <div className="grid grid-cols-2 gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playKeystroke(1);
+              setMobileTab('eval');
+            }}
+            className={`pixel-btn rounded-xl px-2.5 py-2 font-mono-keeb text-[11.5px] font-extrabold cursor-pointer min-h-[40px] ${
+              mobileTab === 'eval'
+                ? 'bg-[#52D6DE] text-[#0D0E17]'
+                : 'bg-[#242740] text-[#9BA3C2]'
+            }`}
+          >
+            {lang === 'id' ? 'Evaluasi & Peta Salah' : 'Heatmap & Eval'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playKeystroke(1);
+              setMobileTab('log');
+            }}
+            className={`pixel-btn rounded-xl px-2.5 py-2 font-mono-keeb text-[11.5px] font-extrabold cursor-pointer min-h-[40px] ${
+              mobileTab === 'log'
+                ? 'bg-[#F0B93C] text-[#0D0E17]'
+                : 'bg-[#242740] text-[#9BA3C2]'
+            }`}
+          >
+            {lang === 'id' ? `Riwayat Duel (${filteredHistory.length})` : `Match Log (${filteredHistory.length})`}
+          </button>
+        </div>
+
         {/* Global Typing Evaluation & Error Reflection Panel */}
-        <section className="rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/96 p-4 sm:p-5 keeb-shadow-lg space-y-4">
+        <section className={`${mobileTab === 'eval' ? 'block' : 'hidden'} lg:block pixel-panel p-3 sm:p-5 space-y-3 sm:space-y-4`}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#34344A] pb-3">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#57DCE0]" />
@@ -685,7 +727,7 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
                     ? 'PETA PANAS KESALAHAN QWERTY (KLIK/SOROT HURUF)'
                     : 'QWERTY ERROR HEATMAP (HOVER/TAP KEY)'}
                 </span>
-                <div className="flex items-center gap-2 font-mono-keeb text-[9px] text-[#F4EBDD]/70">
+                <div className="flex items-center gap-2 font-mono-keeb text-[10px] text-[#F4EBDD]/70">
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-sm bg-[#1F3A2B] border border-[#8CCF8A]/60" />
                     {lang === 'id' ? 'Stabil' : 'Clean'}
@@ -738,7 +780,7 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
                           }`}
                         >
                           <span className="text-xs font-extrabold leading-none">{ch}</span>
-                          <span className="text-[8px] font-bold opacity-85 tabular-nums mt-0.5">
+                          <span className="text-[10px] font-bold opacity-85 tabular-nums mt-0.5">
                             {errs > 0 ? `${errs}x` : '·'}
                           </span>
                         </button>
@@ -779,7 +821,7 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
                           : '#FF5559';
                       return (
                         <span
-                          className="inline-flex items-center gap-1 rounded border px-1.5 py-[1px] text-[9.5px] font-extrabold tabular-nums"
+                          className="inline-flex items-center gap-1 rounded border px-1.5 py-[1px] text-[10px] font-extrabold tabular-nums"
                           style={{
                             borderColor: badgeCol,
                             color: badgeCol,
@@ -829,7 +871,7 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
                 )}
 
                 <div className="pt-1 border-t border-[#26293D] space-y-1.5">
-                  <div className="font-pixel text-[9px] text-[#F5C84C]">
+                  <div className="font-pixel text-[10px] text-[#F5C84C]">
                     {lang === 'id' ? 'KATA YANG SERING MELESET' : 'FREQUENTLY MISTYPED WORDS'}
                   </div>
                   {telemetrySummary.topWords.length === 0 ? (
@@ -860,16 +902,16 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
         </section>
 
         {/* Bottom Split: Filterable Match List (5 cols) + Match Detail Inspector (7 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className={`${mobileTab === 'log' ? 'grid' : 'hidden'} lg:grid grid-cols-1 lg:grid-cols-12 gap-4 items-start`}>
           {/* Left: Filterable Match History List */}
-          <div className="lg:col-span-5 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/95 p-4 keeb-shadow-lg space-y-3">
+          <div className="lg:col-span-5 pixel-panel p-2.5 sm:p-4 space-y-2.5 sm:space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-pixel text-[11px] text-[#57DCE0]">
+              <span className="font-mono-keeb text-xs font-extrabold text-[#52D6DE]">
                 {lang === 'id'
-                  ? `DAFTAR DUEL (${filteredHistory.length})`
-                  : `MATCH LOG (${filteredHistory.length})`}
+                  ? `Daftar Duel (${filteredHistory.length})`
+                  : `Match Log (${filteredHistory.length})`}
               </span>
-              <div className="flex flex-wrap gap-1 font-mono-keeb text-[10px]">
+              <div className="flex gap-1 overflow-x-auto no-scrollbar font-mono-keeb text-[10.5px]">
                 {(
                   [
                     { id: 'all', idLabel: 'Semua', enLabel: 'All' },
@@ -918,6 +960,9 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
                       onClick={() => {
                         soundEngine.playKeystroke(2);
                         setSelectedId(item.id);
+                        if (window.innerWidth < 1024) {
+                          setMobileDetailOpen(true);
+                        }
                       }}
                       className={`w-full text-left rounded-xl border-2 p-3 transition-colors cursor-pointer space-y-1.5 ${
                         isActive
@@ -928,7 +973,7 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
                       <div className="flex items-center justify-between gap-2 font-mono-keeb text-[11px]">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
                               item.won
                                 ? 'bg-[#8CCF8A] text-[#181822]'
                                 : 'bg-[#FF5559] text-white'
@@ -982,23 +1027,23 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
             )}
           </div>
 
-          {/* Right: Match Detail Inspector */}
-          <div className="lg:col-span-7 rounded-2xl border-[3px] border-[#181822] bg-[#20202C]/95 p-4 sm:p-5 keeb-shadow-lg">
+          {/* Right: Match Detail Inspector (desktop inline) */}
+          <div className="hidden lg:block lg:col-span-7 pixel-panel p-5">
             {selectedMatch ? (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#34344A] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F3454] pb-3">
                   <div className="flex items-center gap-2">
                     {selectedMatch.won ? (
-                      <Flame className="w-4 h-4 text-[#8CCF8A]" />
+                      <Flame className="w-4 h-4 text-[#78C87A]" />
                     ) : (
-                      <Shield className="w-4 h-4 text-[#FF8C8F]" />
+                      <Shield className="w-4 h-4 text-[#EB5358]" />
                     )}
-                    <span className="font-pixel text-xs text-white">
+                    <span className="font-mono-keeb text-xs font-extrabold text-[#EFEAD8]">
                       {formatModeLabel(selectedMatch, lang)} ·{' '}
                       {selectedMatch.league.toUpperCase()}
                     </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-[#2C2F45] bg-[#161722] px-2.5 py-1 font-mono-keeb text-[10px] text-[#F5C84C]">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#2F3454] bg-[#11121F] px-2.5 py-1 font-mono-keeb text-[10.5px] text-[#F0B93C]">
                     <Swords className="w-3 h-3" />
                     <span>
                       vs {selectedMatch.opponentName || (lang === 'id' ? 'Rival Arena' : 'Arena Rival')}
@@ -1009,13 +1054,13 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
               </div>
             ) : (
               <div className="py-16 text-center space-y-2">
-                <Sparkles className="w-8 h-8 text-[#57DCE0] mx-auto opacity-80" />
-                <div className="font-pixel text-xs text-white">
+                <Sparkles className="w-8 h-8 text-[#52D6DE] mx-auto opacity-80" />
+                <div className="font-mono-keeb text-xs font-extrabold text-[#EFEAD8]">
                   {lang === 'id'
-                    ? 'BELUM ADA PERTANDINGAN'
-                    : 'NO MATCH DETAILS YET'}
+                    ? 'Belum Ada Pertandingan'
+                    : 'No Match Details Yet'}
                 </div>
-                <p className="font-mono-keeb text-xs text-[#F4EBDD]/65 max-w-md mx-auto">
+                <p className="font-mono-keeb text-xs text-[#9BA3C2] max-w-md mx-auto">
                   {lang === 'id'
                     ? 'Selesaikan Ranked 1v1, Solo Endless, atau Duel LAN untuk melihat analisis papan lawan, racikan skill, dan refleksi typo di sini.'
                     : 'Complete a Ranked 1v1, Solo Endless, or LAN Duel to review board matchups, card builds, and typo telemetry here.'}
@@ -1025,6 +1070,44 @@ export const MatchHistoryPage: React.FC<MatchHistoryPageProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Mobile Match Detail Modal/Sheet (< lg) */}
+      {mobileDetailOpen && selectedMatch && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 lg:hidden"
+          onClick={() => setMobileDetailOpen(false)}
+        >
+          <div
+            className="pixel-panel w-full max-w-lg max-h-[86vh] overflow-y-auto p-3.5 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-[#2F3454] pb-2.5 sticky top-0 bg-[#1A1C2E] z-10 -mx-1 px-1">
+              <div className="flex items-center gap-2 min-w-0">
+                {selectedMatch.won ? (
+                  <Flame className="w-4 h-4 text-[#78C87A] shrink-0" />
+                ) : (
+                  <Shield className="w-4 h-4 text-[#EB5358] shrink-0" />
+                )}
+                <span className="font-mono-keeb text-xs font-extrabold text-[#EFEAD8] truncate">
+                  {formatModeLabel(selectedMatch, lang)} · vs {selectedMatch.opponentName || (lang === 'id' ? 'Rival' : 'Rival')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playKeystroke(0);
+                  setMobileDetailOpen(false);
+                }}
+                aria-label={lang === 'id' ? 'Tutup detail' : 'Close detail'}
+                className="pixel-btn inline-flex items-center justify-center rounded-lg bg-[#2F3454] w-9 h-9 text-[#EFEAD8] cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {renderMatchInspector(selectedMatch)}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

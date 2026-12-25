@@ -195,7 +195,7 @@ export const DeskmatArtOverlay: React.FC<DeskmatArtOverlayProps> = ({
     return wrap(
       <>
         <div className="absolute inset-2.5 border border-[#8EDBFF]/55" />
-        <div className={`absolute top-3 left-3.5 font-mono-keeb font-extrabold text-[#8EDBFF]/75 ${isStage ? 'text-[10px]' : 'text-[8px]'}`}>
+        <div className={`absolute top-3 left-3.5 font-mono-keeb font-extrabold text-[#8EDBFF]/75 ${isStage ? 'text-[10px]' : 'text-[10px]'}`}>
           SPEC // MX-LINEAR REV.2
         </div>
         <svg viewBox="0 0 120 140" preserveAspectRatio="xMidYMid meet" className={`absolute top-2 right-2 ${cornerSize}`}>

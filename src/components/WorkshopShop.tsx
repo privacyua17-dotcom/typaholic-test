@@ -8,6 +8,7 @@ import {
   MERGE_RECIPES,
   ORING_CLIPS,
   RARITY_STYLES,
+  WORD_TIER_LABELS,
   getActiveBuildSynergies,
   getStageLabel,
 } from '../data/catalog';
@@ -39,6 +40,7 @@ import { CatStretchPixel } from './BrandAndVfxAssets';
 import { MidRunGearModal } from './MidRunGearModal';
 import { SkillCardArt } from './SkillCardArt';
 import { InspectableSkill, SkillMergePopover } from './SkillMergePopover';
+import { PixelCashNoteIcon } from './PixelHudIcons';
 import {
   ArrowLeft,
   ArrowRight,
@@ -280,6 +282,9 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
   const [showQuitConfirm, setShowQuitConfirm] = useState(false);
   const [showGearModal, setShowGearModal] = useState(false);
   const [inspectedSkill, setInspectedSkill] = useState<InspectableSkill | null>(null);
+  const [selectedInspect, setSelectedInspect] = useState<
+    { kind: 'shop'; slotId: string } | { kind: 'equipped'; index: number } | null
+  >(null);
   const canMidRunGearSwitch = Boolean(
     mode === 'solo_roguelike' &&
       !isTimedOverlay &&
@@ -706,25 +711,555 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
   const renderResponsiveSkillArt = (artId: string) => (
     <div className="flex justify-center py-0.5 sm:py-1">
       <span className="sm:hidden inline-flex">
-        <SkillCardArt id={artId} size={56} />
+        <SkillCardArt id={artId} size={38} />
       </span>
       <span className="hidden sm:inline-flex">
-        <SkillCardArt id={artId} size={80} />
+        <SkillCardArt id={artId} size={76} />
       </span>
     </div>
   );
 
+  // Ensure mobile Tap-to-Inspect always points to a valid shop or equipped card
+  const effectiveInspect = useMemo<
+    { kind: 'shop'; slotId: string } | { kind: 'equipped'; index: number } | null
+  >(() => {
+    if (selectedInspect?.kind === 'shop') {
+      const found = slots.find((s) => s.id === selectedInspect.slotId);
+      if (found) return selectedInspect;
+    }
+    if (selectedInspect?.kind === 'equipped') {
+      if (selectedInspect.index >= 0 && selectedInspect.index < artisans.length) {
+        return selectedInspect;
+      }
+    }
+    const firstUnsold = slots.find((s) => !s.sold);
+    if (firstUnsold) return { kind: 'shop', slotId: firstUnsold.id };
+    if (slots[0]) return { kind: 'shop', slotId: slots[0].id };
+    if (artisans.length > 0) return { kind: 'equipped', index: 0 };
+    return null;
+  }, [artisans.length, selectedInspect, slots]);
+
+  const getShortSlotTitle = (slot: ShopSlot): string => {
+    if (slot.kind === 'artisan' && slot.artisan) return slot.artisan.name;
+    if (slot.kind === 'word_pack') return lang === 'id' ? '2 Kata' : '2 Words';
+    if (slot.kind === 'enhancement' && slot.enhancement) return slot.enhancement.name;
+    if (slot.kind === 'clip' && slot.clip) return slot.clip.name;
+    return lang === 'id' ? 'Buang' : 'Purge';
+  };
+
+  const getSlotArtId = (slot: ShopSlot): string => {
+    if (slot.kind === 'artisan' && slot.artisan) return slot.artisan.id;
+    if (slot.kind === 'enhancement' && slot.enhancement) return slot.enhancement.id;
+    if (slot.kind === 'clip' && slot.clip) {
+      return slot.clip.id === 'gold' ? 'gold_clip' : slot.clip.id;
+    }
+    if (slot.kind === 'trim') return 'trim';
+    return 'word_pack';
+  };
+
+  const getSlotRarity = (slot: ShopSlot): SkillRarity => {
+    if (slot.kind === 'artisan' && slot.artisan) return slot.artisan.rarity;
+    if (slot.kind === 'enhancement') return 'JARANG';
+    if (slot.kind === 'clip') return 'LANGKA';
+    return 'BIASA';
+  };
+
+  const getSlotDesc = (slot: ShopSlot): string => {
+    if (slot.kind === 'artisan' && slot.artisan) return slot.artisan.description[lang];
+    if (slot.kind === 'word_pack' && slot.wordCards) {
+      return slot.wordCards
+        .map((w) => `${w.word} (${WORD_TIER_LABELS[w.tier][lang]})`)
+        .join(' · ');
+    }
+    if (slot.kind === 'enhancement' && slot.enhancement) return slot.enhancement.description[lang];
+    if (slot.kind === 'clip' && slot.clip) return slot.clip.description[lang];
+    return lang === 'id'
+      ? 'Hapus 1 kata lemah dari deck.'
+      : 'Purge 1 weak word from deck.';
+  };
+
+  const inspectedShopSlot =
+    effectiveInspect?.kind === 'shop'
+      ? slots.find((s) => s.id === effectiveInspect.slotId) || null
+      : null;
+  const inspectedEquippedIdx =
+    effectiveInspect?.kind === 'equipped' && effectiveInspect.index < artisans.length
+      ? effectiveInspect.index
+      : null;
+  const inspectedEquipped =
+    inspectedEquippedIdx !== null ? artisans[inspectedEquippedIdx] : null;
+
   return (
     <div className={`${isTimedOverlay ? '' : `min-h-screen w-full ${backgroundCssClass}`} relative`}>
       {/* Floating Hover Modal Overlay over Arena Deskmat */}
-      <div className="fixed inset-0 z-40 bg-[#101018]/80 backdrop-blur-sm overflow-y-auto px-2 py-2 sm:px-6 sm:py-6 flex items-start justify-center">
-        <div className="animate-shop-enter w-full max-w-[1060px] rounded-2xl border-[3px] border-[#181822] bg-[#242432] p-2.5 sm:p-5 keeb-shadow-lg space-y-3 sm:space-y-4 my-auto">
+      <div className="fixed inset-0 z-40 bg-[#11121F]/84 backdrop-blur-sm overflow-y-auto px-2 py-2 sm:px-6 sm:py-6 flex items-start sm:items-start justify-center">
+        <div className="animate-shop-enter w-full max-w-[1060px] rounded-2xl border-2 sm:border-[3px] border-[#0D0E17] bg-[#1A1C2E] p-2 sm:p-5 keeb-shadow-lg space-y-2 sm:space-y-4 my-auto">
+          {/* Mobile 1-Screen No-Scroll Icon-First Workshop (< sm) */}
+          <div className="sm:hidden flex flex-col gap-2">
+            {/* 1. Top Bar (46px): BENGKEL · R1/3 | $12 | [→ Lanjut] */}
+            <header className="h-[46px] rounded-xl border-2 border-[#0D0E17] bg-[#242740] px-2 flex items-center justify-between gap-1.5 keeb-shadow-sm">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="font-pixel text-[10px] text-[#F0B93C] truncate">
+                  {isTimedOverlay
+                    ? `BELANJA · F${roundCompleted}`
+                    : mode === 'solo_roguelike'
+                    ? `BENGKEL · S${roundCompleted}`
+                    : `BENGKEL · R${roundCompleted}${totalRounds === 0 ? '' : `/${totalRounds}`}`}
+                </span>
+                {isTimedOverlay && typeof buyPhaseSecondsLeft === 'number' && (
+                  <span
+                    className={`rounded border border-[#0D0E17] px-1 py-0.5 font-pixel text-[10px] tabular-nums shrink-0 ${
+                      buyPhaseSecondsLeft <= 5
+                        ? 'bg-[#EB5358] text-[#EFEAD8] animate-pulse'
+                        : 'bg-[#52D6DE] text-[#0D0E17]'
+                    }`}
+                  >
+                    {String(Math.max(0, buyPhaseSecondsLeft)).padStart(2, '0')}s
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#0D0E17] bg-[#11121F] px-2 py-1 font-mono-keeb text-sm font-extrabold text-[#F0B93C] leading-none tabular-nums">
+                  <PixelCashNoteIcon size={14} />
+                  ${cash}
+                </span>
+                <button
+                  type="button"
+                  disabled={waitingReady || restActive}
+                  onClick={commitContinue}
+                  className="pixel-btn inline-flex items-center gap-1 rounded-xl bg-[#52D6DE] px-2.5 py-1.5 font-mono-keeb text-[11px] font-extrabold text-[#0D0E17] cursor-pointer whitespace-nowrap disabled:opacity-60 min-h-[34px]"
+                >
+                  <span>
+                    {waitingReady
+                      ? lang === 'id'
+                        ? 'Tunggu'
+                        : 'Wait'
+                      : lang === 'id'
+                      ? '→ Lanjut'
+                      : '→ Next'}
+                  </span>
+                </button>
+              </div>
+            </header>
+
+            {/* Compact 1-Line Round Result + Notice */}
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-[#0D0E17] bg-[#11121F]/80 px-2.5 py-1 font-mono-keeb text-[10px] tabular-nums">
+              <span className={`font-bold truncate ${summary.won ? 'text-[#78C87A]' : 'text-[#EB5358]'}`}>
+                {summary.won ? (lang === 'id' ? 'MENANG' : 'CLEAR') : (lang === 'id' ? 'KALAH' : 'LOST')} · {summary.avgWpm} WPM · {summary.accuracy}%
+              </span>
+              <span className="text-[#F0B93C] font-bold shrink-0">
+                +${summary.cashEarned}
+                {startingShieldBonus > 0 ? ` · +${startingShieldBonus}SHD` : ''}
+              </span>
+            </div>
+
+            {notice && (
+              <div className="rounded-lg border border-[#F0B93C]/70 bg-[#2C2514] px-2.5 py-1 font-sans text-[11px] font-bold text-[#F0B93C] leading-snug">
+                {notice}
+              </div>
+            )}
+
+            {/* 2. Equipped Squad Strip (Single 4-Column Row!) */}
+            <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-2 space-y-1.5">
+              <div className="flex items-center justify-between font-mono-keeb text-[10px] font-bold text-[#9BA3C2]">
+                <span className="font-pixel text-[10px] text-[#EFEAD8]">
+                  {lang === 'id'
+                    ? `TERPASANG (${artisans.length}/${maxSkillSlots})`
+                    : `EQUIPPED (${artisans.length}/${maxSkillSlots})`}
+                </span>
+                <span className="text-[#52D6DE]">
+                  Deck: {deck.length}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5">
+                {Array.from({ length: maxSkillSlots }).map((_, slotIdx) => {
+                  const art = artisans[slotIdx];
+                  if (!art) {
+                    return (
+                      <div
+                        key={`empty_${slotIdx}`}
+                        className="h-[66px] rounded-lg border-2 border-dashed border-[#2F3454] bg-[#11121F]/65 flex flex-col items-center justify-center text-[#9BA3C2]/55"
+                      >
+                        <span className="font-pixel text-[10px]">#{slotIdx + 1}</span>
+                      </div>
+                    );
+                  }
+                  const rStyle = RARITY_STYLES[art.rarity] || RARITY_STYLES.BIASA;
+                  const isSelected =
+                    effectiveInspect?.kind === 'equipped' &&
+                    effectiveInspect.index === slotIdx;
+                  return (
+                    <button
+                      key={`${art.id}_${slotIdx}`}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playKeystroke(1);
+                        setSelectedInspect({ kind: 'equipped', index: slotIdx });
+                      }}
+                      style={{
+                        ...rStyle.cardStyle,
+                        borderColor: isSelected
+                          ? '#52D6DE'
+                          : art.isFoil
+                          ? '#F0B93C'
+                          : rStyle.cardStyle.borderColor,
+                      }}
+                      className={`relative min-h-[66px] py-1 rounded-lg border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-transform ${
+                        isSelected ? 'ring-2 ring-[#52D6DE] -translate-y-0.5' : ''
+                      }`}
+                    >
+                      <span className="absolute top-0.5 left-1 font-pixel text-[10px] text-[#EFEAD8]/85">
+                        #{slotIdx + 1}
+                      </span>
+                      {art.isFoil && (
+                        <span className="absolute top-0.5 right-1 font-pixel text-[10px] text-[#F0B93C]">
+                          ✦
+                        </span>
+                      )}
+                      <SkillCardArt id={art.id} size={34} />
+                      <span className="font-sans text-[10px] font-bold text-[#EFEAD8] line-clamp-2 text-center max-w-full px-1 leading-tight">
+                        {art.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Franken-Merge pill ONLY when a recipe pair is ready */}
+              {availableMerges.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {availableMerges.map((recipe, rIdx) => (
+                    <button
+                      key={recipe.id}
+                      type="button"
+                      onClick={() => handleMergeRecipe(recipe)}
+                      className="pixel-btn flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[#F0B93C] px-2 py-1 font-mono-keeb text-[10px] font-extrabold text-[#0D0E17] cursor-pointer"
+                    >
+                      <Sparkles className="w-3 h-3 shrink-0" />
+                      <span className="truncate">
+                        {rIdx === 0 ? '[M] ' : ''}
+                        {lang === 'id' ? 'GABUNGKAN' : 'MERGE'}: {recipe.result.name}!
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 3. Tap-to-Inspect Detail Strip (Compact 2-line Horizontal Inspector Bar) */}
+            <div className="rounded-xl border-2 border-[#52D6DE]/75 bg-[#11121F]/88 p-2.5 flex flex-col gap-1.5 min-h-[78px]">
+              {inspectedShopSlot ? (
+                <>
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <div className="shrink-0">
+                        <SkillCardArt id={getSlotArtId(inspectedShopSlot)} size={38} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span className="font-display text-xs font-extrabold text-[#EFEAD8] leading-tight">
+                            {getShortSlotTitle(inspectedShopSlot)}
+                          </span>
+                          <span
+                            className="rounded border border-[#0D0E17] px-1 py-0.5 font-mono-keeb text-[10px] font-extrabold leading-none shrink-0"
+                            style={{
+                              backgroundColor: RARITY_STYLES[getSlotRarity(inspectedShopSlot)].pillBg,
+                              color: RARITY_STYLES[getSlotRarity(inspectedShopSlot)].pillText,
+                            }}
+                          >
+                            {lang === 'id'
+                              ? RARITY_STYLES[getSlotRarity(inspectedShopSlot)].label
+                              : RARITY_STYLES[getSlotRarity(inspectedShopSlot)].labelEn}
+                          </span>
+                        </div>
+                        <p className="font-sans text-[11px] text-[#EFEAD8]/85 leading-snug line-clamp-2 mt-0.5">
+                          {getSlotDesc(inspectedShopSlot)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-1.5">
+                    {onPinQuickbuy && !inspectedShopSlot.sold && toQuickbuyItem(inspectedShopSlot) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const qb = toQuickbuyItem(inspectedShopSlot);
+                          if (!qb) return;
+                          soundEngine.playKeystroke(2);
+                          onPinQuickbuy(pinnedQuickbuy?.id === qb.id ? null : qb);
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#0D0E17] px-2 py-1 font-mono-keeb text-[10px] font-extrabold cursor-pointer ${
+                          pinnedQuickbuy?.id === inspectedShopSlot.id
+                            ? 'bg-[#F0B93C] text-[#0D0E17]'
+                            : 'bg-[#242740] text-[#F0B93C]'
+                        }`}
+                      >
+                        <Pin className="w-3 h-3" />
+                        <span>{pinnedQuickbuy?.id === inspectedShopSlot.id ? 'Pinned' : 'Pin'}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={inspectedShopSlot.sold || cash < inspectedShopSlot.price}
+                      onClick={() => handleBuySlot(inspectedShopSlot)}
+                      className="pixel-btn inline-flex items-center gap-1 rounded-lg bg-[#78C87A] px-3 py-1 font-mono-keeb text-[11px] font-extrabold text-[#0D0E17] disabled:bg-[#2F3454] disabled:text-[#9BA3C2] cursor-pointer whitespace-nowrap"
+                    >
+                      {inspectedShopSlot.sold
+                        ? lang === 'id'
+                          ? 'TERJUAL'
+                          : 'SOLD'
+                        : lang === 'id'
+                        ? `Beli $${inspectedShopSlot.price}`
+                        : `Buy $${inspectedShopSlot.price}`}
+                    </button>
+                  </div>
+                </>
+              ) : inspectedEquipped && inspectedEquippedIdx !== null ? (
+                <>
+                  <div className="flex items-start gap-2 min-w-0">
+                    <div className="shrink-0">
+                      <SkillCardArt id={inspectedEquipped.id} size={38} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="font-display text-xs font-extrabold text-[#EFEAD8] leading-tight">
+                          {inspectedEquipped.name}
+                        </span>
+                        <span
+                          className="rounded border border-[#0D0E17] px-1 py-0.5 font-mono-keeb text-[10px] font-extrabold leading-none shrink-0"
+                          style={{
+                            backgroundColor: (RARITY_STYLES[inspectedEquipped.rarity] || RARITY_STYLES.BIASA).pillBg,
+                            color: (RARITY_STYLES[inspectedEquipped.rarity] || RARITY_STYLES.BIASA).pillText,
+                          }}
+                        >
+                          {lang === 'id'
+                            ? (RARITY_STYLES[inspectedEquipped.rarity] || RARITY_STYLES.BIASA).label
+                            : (RARITY_STYLES[inspectedEquipped.rarity] || RARITY_STYLES.BIASA).labelEn}
+                        </span>
+                      </div>
+                      <p className="font-sans text-[11px] text-[#EFEAD8]/85 leading-snug line-clamp-2 mt-0.5">
+                        {inspectedEquipped.description[lang]}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={inspectedEquippedIdx === 0}
+                        onClick={() => {
+                          moveArtisan(inspectedEquippedIdx, -1);
+                          setSelectedInspect({
+                            kind: 'equipped',
+                            index: Math.max(0, inspectedEquippedIdx - 1),
+                          });
+                        }}
+                        className="rounded-lg border-2 border-[#0D0E17] bg-[#242740] px-2 py-1 text-[#EFEAD8] disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={inspectedEquippedIdx === artisans.length - 1}
+                        onClick={() => {
+                          moveArtisan(inspectedEquippedIdx, 1);
+                          setSelectedInspect({
+                            kind: 'equipped',
+                            index: Math.min(artisans.length - 1, inspectedEquippedIdx + 1),
+                          });
+                        }}
+                        className="rounded-lg border-2 border-[#0D0E17] bg-[#242740] px-2 py-1 text-[#EFEAD8] disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playKeystroke(2);
+                          setInspectedSkill({
+                            id: inspectedEquipped.id,
+                            artId: inspectedEquipped.id,
+                            name: inspectedEquipped.name,
+                            category: inspectedEquipped.category,
+                            rarity: inspectedEquipped.rarity,
+                            cost: inspectedEquipped.cost,
+                            description: inspectedEquipped.description,
+                          });
+                        }}
+                        className="rounded-lg border-2 border-[#0D0E17] bg-[#242740] p-1 text-[#52D6DE] cursor-pointer"
+                        aria-label="Info"
+                      >
+                        <Info className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sellArtisan(inspectedEquippedIdx);
+                        setSelectedInspect(null);
+                      }}
+                      className="pixel-btn rounded-lg bg-[#EB5358] px-2.5 py-1 font-mono-keeb text-[10px] font-extrabold text-[#EFEAD8] cursor-pointer whitespace-nowrap"
+                    >
+                      {lang === 'id' ? 'Jual' : 'Sell'} +${Math.floor(inspectedEquipped.cost * 0.5)}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center font-sans text-[11px] text-[#9BA3C2] py-3">
+                  {lang === 'id'
+                    ? 'Ketuk kartu untuk melihat detail & membeli.'
+                    : 'Tap a card to inspect & buy.'}
+                </div>
+              )}
+            </div>
+
+            {/* 4. Shop Shelf (Single 4-Column Row! Tap to inspect, tap again to buy!) */}
+            <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-2 space-y-1.5">
+              <div className="flex items-center justify-between font-mono-keeb text-[10px] text-[#9BA3C2]">
+                <span className="font-pixel text-[10px] text-[#F0B93C]">
+                  {lang === 'id' ? 'RAK BENGKEL' : 'SHOP SHELF'}
+                </span>
+                <span>
+                  {lang === 'id' ? 'Ketuk 2× beli cepat' : 'Tap 2× quick buy'}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {slots.map((slot) => {
+                  const rStyle = RARITY_STYLES[getSlotRarity(slot)];
+                  const isSelected =
+                    effectiveInspect?.kind === 'shop' &&
+                    effectiveInspect.slotId === slot.id;
+                  const isPinned = pinnedQuickbuy?.id === slot.id;
+                  const affordable = cash >= slot.price;
+                  return (
+                    <button
+                      key={`mob_${slot.id}`}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected && !slot.sold) {
+                          handleBuySlot(slot);
+                        } else {
+                          soundEngine.playKeystroke(1);
+                          setSelectedInspect({ kind: 'shop', slotId: slot.id });
+                        }
+                      }}
+                      style={
+                        slot.sold
+                          ? undefined
+                          : {
+                              ...rStyle.cardStyle,
+                              borderColor: isSelected
+                                ? '#52D6DE'
+                                : slot.artisan?.isFoil
+                                ? '#F0B93C'
+                                : rStyle.cardStyle.borderColor,
+                            }
+                      }
+                      className={`relative rounded-lg border-2 p-1.5 flex flex-col items-center justify-between gap-1 min-h-[82px] cursor-pointer transition-transform ${
+                        slot.sold
+                          ? 'bg-[#11121F]/65 border-[#0D0E17] opacity-40'
+                          : isSelected
+                          ? 'ring-2 ring-[#52D6DE] -translate-y-0.5'
+                          : ''
+                      }`}
+                    >
+                      {isPinned && !slot.sold && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#F0B93C] border border-[#0D0E17]"
+                        />
+                      )}
+                      {slot.artisan?.isFoil && !slot.sold && (
+                        <span className="absolute top-0.5 left-1 font-pixel text-[10px] text-[#F0B93C]">
+                          ✦
+                        </span>
+                      )}
+                      <SkillCardArt id={getSlotArtId(slot)} size={36} />
+                      <span className="font-sans text-[10px] font-bold text-[#EFEAD8] leading-tight line-clamp-2 text-center max-w-full">
+                        {getShortSlotTitle(slot)}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold leading-none tabular-nums ${
+                          slot.sold
+                            ? 'bg-[#242740] text-[#9BA3C2]'
+                            : affordable
+                            ? 'bg-[#11121F] text-[#F0B93C]'
+                            : 'bg-[#361F24] text-[#EB5358]'
+                        }`}
+                      >
+                        {slot.sold ? (lang === 'id' ? 'HABIS' : 'SOLD') : `$${slot.price}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 5. Bottom Utility Strip */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button
+                type="button"
+                onClick={handleFixKeyboard}
+                disabled={repairDisabled}
+                className="pixel-btn flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[#78C87A] px-2 py-2 font-mono-keeb text-[10px] font-extrabold text-[#0D0E17] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+              >
+                <Wrench className="w-3 h-3 shrink-0" />
+                <span>{lang === 'id' ? 'Servis $3' : 'Repair $3'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleReroll}
+                disabled={cash < rerollCost}
+                className="pixel-btn flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[#F0B93C] px-2 py-2 font-mono-keeb text-[10px] font-extrabold text-[#0D0E17] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+              >
+                <RefreshCw className="w-3 h-3 shrink-0" />
+                <span>{lang === 'id' ? `Acak $${rerollCost}` : `Reroll $${rerollCost}`}</span>
+              </button>
+              {canMidRunGearSwitch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playKeystroke(2);
+                    setShowGearModal(true);
+                  }}
+                  className="pixel-btn inline-flex items-center justify-center gap-1 rounded-lg bg-[#19303B] px-2.5 py-2 font-mono-keeb text-[10px] font-bold text-[#52D6DE] cursor-pointer whitespace-nowrap"
+                >
+                  <Palette className="w-3 h-3 shrink-0" />
+                  <span>Gear</span>
+                </button>
+              )}
+              {onOpenCompendium && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playKeystroke(2);
+                    onOpenCompendium();
+                  }}
+                  className="pixel-btn inline-flex items-center justify-center gap-1 rounded-lg bg-[#2D2144] px-2.5 py-2 font-mono-keeb text-[10px] font-bold text-[#F0B93C] cursor-pointer whitespace-nowrap"
+                >
+                  <BookOpen className="w-3 h-3 shrink-0" />
+                  <span>{lang === 'id' ? 'Buku' : 'Guide'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowQuitConfirm(true)}
+                className="pixel-btn rounded-lg bg-[#242740] px-2.5 py-2 font-mono-keeb text-[10px] font-bold text-[#EB5358] cursor-pointer whitespace-nowrap"
+              >
+                {lang === 'id' ? 'Akhiri' : 'End'}
+              </button>
+            </div>
+          </div>
+
+          {/* Desktop Workshop Layout (sm+) */}
+          <div className="hidden sm:block space-y-4">
           {/* Header Summary Banner (Slim 2-row sticky bar on < md mobile, full desktop layout on md+) */}
           <div className="sticky top-0 z-30 md:static rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#20202C] p-2 sm:p-5 keeb-shadow flex flex-col gap-1.5 md:gap-4 lg:flex-row lg:items-center lg:justify-between">
             {/* Mobile < md Tight Row 1: Title + Timer + Cash + Next */}
             <div className="flex md:hidden items-center justify-between gap-1.5 w-full min-w-0">
               <div className="min-w-0 flex-1 flex items-center gap-1.5">
-                <span className="font-pixel text-[9px] text-[#F5C84C] truncate leading-tight">
+                <span className="font-pixel text-[10px] text-[#F5C84C] truncate leading-tight">
                   {isTimedOverlay
                     ? lang === 'id'
                       ? `BELANJA · F${roundCompleted}`
@@ -737,7 +1272,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                 </span>
                 {isTimedOverlay && typeof buyPhaseSecondsLeft === 'number' && (
                   <span
-                    className={`rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[9px] tabular-nums shrink-0 ${
+                    className={`rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[10px] tabular-nums shrink-0 ${
                       buyPhaseSecondsLeft <= 5
                         ? 'bg-[#FF5559] text-white animate-pulse'
                         : 'bg-[#57DCE0] text-[#181822]'
@@ -937,7 +1472,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
 
         {lanShopToasts.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#181822] bg-[#181A24] px-3 py-2">
-            <span className="font-pixel text-[9px] text-[#57DCE0]">LIVE SHOP:</span>
+            <span className="font-pixel text-[10px] text-[#57DCE0]">LIVE SHOP:</span>
             {lanShopToasts.map((t) => (
               <span
                 key={t.id}
@@ -1033,17 +1568,17 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
         {nextBoss && (
           <div className="rounded-xl border-2 border-[#FF5559] bg-[#36232B] px-4 py-2.5 text-sm flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold text-[#FF5559]">
-              {lang === 'id' ? 'Aturan Boss Berikutnya:' : 'Upcoming Boss Rule:'} {nextBoss.name}
+              {lang === 'id' ? 'Aturan Boss Berikutnya:' : 'Upcoming Boss Rule:'} {nextBoss.name[lang]}
             </span>
             <span className="text-[#F4EBDD]">{nextBoss.description[lang]}</span>
           </div>
         )}
 
         {/* Equipped Skill Cards + Lab Frankenswitch */}
-        <div className="rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-4 keeb-shadow space-y-3">
+        <div className="rounded-2xl border-2 sm:border-[3px] border-[#181822] bg-[#2F2F40] p-2.5 sm:p-4 keeb-shadow space-y-2 sm:space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-pixel text-sm text-white">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h3 className="font-mono-keeb text-xs font-extrabold sm:font-pixel sm:text-sm text-white">
                 {lang === 'id'
                   ? `KARTU SKILL TERPASANG (${artisans.length}/${maxSkillSlots})`
                   : `EQUIPPED SKILL CARDS (${artisans.length}/${maxSkillSlots})`}
@@ -1096,7 +1631,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                           }
                         : {}),
                     }}
-                    className="relative overflow-hidden rounded-xl border-2 sm:border-[3px] p-2 sm:p-3.5 flex flex-col justify-between gap-1.5 sm:gap-2.5 keeb-shadow-sm"
+                    className="relative overflow-hidden rounded-xl border-2 sm:border-[3px] p-2 sm:p-3.5 flex flex-col justify-between gap-1 sm:gap-2.5 keeb-shadow-sm"
                   >
                     <button
                       type="button"
@@ -1121,7 +1656,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                     {rarityStyle.hasSparkle && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-1.5 right-9 font-pixel text-[9px] text-[#F5C84C] animate-pulse"
+                        className="absolute top-1.5 right-9 font-pixel text-[10px] text-[#F5C84C] animate-pulse"
                       >
                         ✦
                       </span>
@@ -1132,33 +1667,33 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         className="pointer-events-none absolute -top-6 -right-6 w-20 h-20 rotate-45 bg-white/10"
                       />
                     )}
-                    <div className="relative z-10 flex flex-col gap-1.5 sm:gap-2 pt-0.5">
+                    <div className="relative z-10 flex flex-col gap-1 sm:gap-2 pt-0.5">
                       {/* Category & Rarity pills (clear of top-right [i] button) */}
                       <div className="flex flex-wrap items-center gap-1 pr-7 sm:pr-8">
                         <span
-                          className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold text-[#181822] leading-none"
+                          className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822] leading-none"
                           style={{ backgroundColor: catStyle.color }}
                         >
-                          [{catStyle.tag}]
+                          [{lang === 'id' ? catStyle.tag : catStyle.tagEn}]
                         </span>
                         <span
-                          className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold leading-none"
+                          className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold leading-none"
                           style={{
                             backgroundColor: rarityStyle.pillBg,
                             color: rarityStyle.pillText,
                           }}
                         >
-                          {rarityStyle.label}
+                          {lang === 'id' ? rarityStyle.label : rarityStyle.labelEn}
                         </span>
                       </div>
 
-                      {/* Responsive 56px mobile / 80px desktop Pixel Illustration */}
+                      {/* Responsive 38px mobile / 76px desktop Pixel Illustration */}
                       {renderResponsiveSkillArt(art.id)}
 
                       <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center flex items-center justify-center gap-1 flex-wrap">
                         <span>{art.name}</span>
                         {art.isFoil && (
-                          <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.5 font-mono-keeb text-[9px] font-extrabold text-[#181822]">
+                          <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822]">
                             ✦ FOIL ×1.25
                           </span>
                         )}
@@ -1353,7 +1888,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                             : {}),
                         }
                   }
-                  className={`relative overflow-hidden rounded-xl border-2 sm:border-[3px] p-2 sm:p-3.5 flex flex-col justify-between gap-2 sm:gap-3 transition-transform duration-150 ${
+                  className={`relative overflow-hidden rounded-xl border-2 sm:border-[3px] p-2 sm:p-3.5 flex flex-col justify-between gap-1 sm:gap-3 transition-transform duration-150 ${
                     slot.sold
                       ? 'bg-[#20202C] border-[#181822] opacity-45'
                       : 'hover:-translate-y-1 keeb-shadow-sm'
@@ -1406,7 +1941,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                   {!slot.sold && rarityStyle.hasSparkle && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-1.5 right-9 font-pixel text-[9px] text-[#F5C84C] animate-pulse"
+                      className="absolute top-1.5 right-9 font-pixel text-[10px] text-[#F5C84C] animate-pulse"
                     >
                       ✦
                     </span>
@@ -1417,7 +1952,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                       className="pointer-events-none absolute -top-6 -right-6 w-20 h-20 rotate-45 bg-white/10"
                     />
                   )}
-                  <div className="relative z-10 flex flex-col gap-2">
+                  <div className="relative z-10 flex flex-col gap-1 sm:gap-2">
                     <div className="flex items-center justify-between gap-1 text-[11px] font-mono-keeb pr-7">
                       <span className="font-extrabold text-[#57DCE0]">
                         [{slotIdx + 1}]
@@ -1429,19 +1964,31 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
 
                     <div className="flex flex-wrap items-center gap-1 pr-7 sm:pr-8">
                       <span
-                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold text-[#181822] leading-none"
+                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822] leading-none"
                         style={{ backgroundColor: catInfo ? catInfo.color : '#94A3B8' }}
                       >
-                        [{catInfo ? catInfo.tag : slot.kind === 'word_pack' ? 'KATA' : 'HAPUS'}]
+                        [
+                        {catInfo
+                          ? lang === 'id'
+                            ? catInfo.tag
+                            : catInfo.tagEn
+                          : slot.kind === 'word_pack'
+                          ? lang === 'id'
+                            ? 'KATA'
+                            : 'WORD'
+                          : lang === 'id'
+                          ? 'HAPUS'
+                          : 'TRIM'}
+                        ]
                       </span>
                       <span
-                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] sm:text-[10px] font-extrabold leading-none"
+                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold leading-none"
                         style={{
                           backgroundColor: rarityStyle.pillBg,
                           color: rarityStyle.pillText,
                         }}
                       >
-                        {rarityStyle.label}
+                        {lang === 'id' ? rarityStyle.label : rarityStyle.labelEn}
                       </span>
                     </div>
 
@@ -1451,7 +1998,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                         <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight text-center flex items-center justify-center gap-1 flex-wrap">
                           <span>{slot.artisan.name}</span>
                           {slot.artisan.isFoil && (
-                            <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.5 font-mono-keeb text-[9px] font-extrabold text-[#181822]">
+                            <span className="inline-flex items-center gap-0.5 rounded border border-[#181822] bg-gradient-to-r from-[#F5C84C] via-[#FFF3B0] to-[#F5C84C] px-1 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822]">
                               ✦ FOIL ×1.25
                             </span>
                           )}
@@ -1473,7 +2020,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                               key={w.uid}
                               className="rounded-lg border border-[#181822] bg-[#181822]/55 px-1.5 sm:px-2 py-1"
                             >
-                              {w.word} ({w.tier})
+                              {w.word} ({WORD_TIER_LABELS[w.tier][lang]})
                             </div>
                           ))}
                         </div>
@@ -1556,9 +2103,10 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
               );
             })}
           </div>
-        </div>
+          </div>
+          </div>
 
-        {/* Deck Card Picker Modal */}
+          {/* Deck Card Picker Modal */}
         {pendingAction && (
           <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
             <div className="w-full max-w-[780px] max-h-[85vh] overflow-y-auto rounded-2xl border-[3px] border-[#181822] bg-[#292936] p-5 keeb-shadow-lg">
@@ -1609,7 +2157,7 @@ export const WorkshopShop: React.FC<WorkshopShopProps> = ({
                       )}
                     </div>
                     <div className="text-[11px] font-mono-keeb text-[#F4EBDD]/65 mt-1">
-                      {card.tier}
+                      {WORD_TIER_LABELS[card.tier][lang]}
                       {card.enhancement ? ` · ${card.enhancement.toUpperCase()}` : ''}
                       {card.clip ? ` · ${card.clip.toUpperCase()}` : ''}
                     </div>

@@ -6,12 +6,13 @@ import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
 import {
   ArrowLeft,
+  Globe,
   HelpCircle,
-  Volume2,
-  VolumeX,
   Music,
   Sliders,
   Smartphone,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 
 interface SettingsScreenProps {
@@ -35,43 +36,43 @@ const BGM_PRESETS: { id: BgmPreset; label: string; bpm: string; sub: Record<Lang
     id: 'lofi_warnet',
     label: 'Lo-Fi Warnet',
     bpm: '96',
-    sub: { id: 'Hangat & santai temani ketikan', en: 'Warm & relaxed workshop groove' },
+    sub: { id: 'Hangat & santai', en: 'Warm workshop groove' },
   },
   {
     id: 'arcade_16bit',
     label: '16-Bit Arcade',
     bpm: '120',
-    sub: { id: 'Chiptune klasik penuh energi', en: 'Energetic 16-bit chiptune pulse' },
+    sub: { id: 'Chiptune energik', en: 'Energetic chiptune' },
   },
   {
     id: 'synthwave_cyber',
     label: 'Synthwave',
     bpm: '122',
-    sub: { id: 'Synth retro berirama cepat', en: 'Driving retro synth pulse' },
+    sub: { id: 'Synth retro cepat', en: 'Driving retro synth' },
   },
   {
     id: 'cyber_breakbeat',
-    label: 'Breakbeat Bengkel',
+    label: 'Breakbeat',
     bpm: '134',
-    sub: { id: 'Breakbeat sinkopasi & sub-bass FM', en: 'Syncopated breakbeat & FM lead' },
+    sub: { id: 'Breakbeat & FM bass', en: 'Syncopated breakbeat' },
   },
   {
     id: 'bossa_workshop',
-    label: 'Bossa Kafe Santai',
+    label: 'Bossa Kafe',
     bpm: '96',
-    sub: { id: 'Kord Bossa Nova & bass akustik', en: 'Warm Bossa chords & walking bass' },
+    sub: { id: 'Bossa Nova santai', en: 'Warm Bossa chords' },
   },
   {
     id: 'chiptune_jazz',
-    label: 'Jazz Fusion 8-Bit',
+    label: 'Jazz 8-Bit',
     bpm: '118',
-    sub: { id: 'Bass slap 8-bit & riff kord 7th/9th', en: 'Slap-triangle bass & 7th/9th riffs' },
+    sub: { id: 'Bass slap & 7th/9th', en: 'Slap bass & 7th riffs' },
   },
   {
     id: 'asmr_only',
-    label: 'ASMR Switch Only',
+    label: 'ASMR Switch',
     bpm: '—',
-    sub: { id: 'Matikan BGM, fokus bunyi switch', en: 'No BGM, pure mechanical switches' },
+    sub: { id: 'Fokus suara switch', en: 'Switches only' },
   },
 ];
 
@@ -147,60 +148,235 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   return (
     <div
-      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-4 py-6 sm:px-8 flex items-center justify-center overflow-x-hidden`}
+      className={`relative min-h-screen w-full ${activeDeskmat.cssClass} px-2.5 pt-2.5 pb-20 sm:px-8 sm:py-6 flex items-center justify-center overflow-x-hidden`}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
-        <div className="absolute inset-0 bg-black/25" />
+        <div className="hidden lg:block">
+          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#11121F]/78 lg:bg-black/25" />
       </div>
-      <div className="relative z-10 w-full max-w-[880px] space-y-5">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b-2 border-[#3A3A4E] pb-4">
-          <div className="flex items-center gap-3">
+
+      <div className="relative z-10 w-full max-w-[880px] space-y-3 sm:space-y-4">
+        {/* Compact Header */}
+        <header className="flex items-center justify-between gap-2 border-b-2 border-[#2F3454] pb-2.5 sm:pb-3.5">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => {
                 soundEngine.playKeystroke(0);
                 onBack();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#2F2F40] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#3A3A50] cursor-pointer whitespace-nowrap"
+              className="pixel-btn inline-flex items-center gap-1.5 rounded-xl bg-[#242740] px-2.5 py-2 sm:px-3.5 text-xs font-bold text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>{lang === 'id' ? 'Kembali [ESC]' : 'Back [ESC]'}</span>
+              <span className="hidden sm:inline">{lang === 'id' ? 'Kembali [ESC]' : 'Back [ESC]'}</span>
             </button>
-            <div>
-              <h1 className="font-pixel text-xl text-white">
-                {lang === 'id' ? 'PENGATURAN ARENA' : 'GAME SETTINGS'}
+            <div className="min-w-0">
+              <h1 className="font-mono-keeb font-extrabold text-[15px] sm:font-pixel sm:text-xl text-[#EFEAD8] truncate">
+                {lang === 'id' ? 'Pengaturan Arena' : 'Game Settings'}
               </h1>
-              <p className="text-xs text-[#F4EBDD]/70">
+              <p className="hidden sm:block text-xs text-[#9BA3C2]">
                 {lang === 'id'
-                  ? 'Pilih bahasa, preset musik BGM, serta volume BGM dan efek switch terpisah.'
-                  : 'Choose language, BGM preset, and independent BGM/SFX volume sliders.'}
+                  ? 'Pilih bahasa, preset musik BGM, kontrol HP, serta volume terpisah.'
+                  : 'Choose language, BGM preset, mobile input mode, and independent volumes.'}
               </p>
             </div>
           </div>
-          {onOpenWelcome && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playKeystroke(1);
-                onOpenWelcome();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#202334] px-3 py-2 text-xs font-bold text-[#57DCE0] hover:border-[#57DCE0] cursor-pointer shrink-0"
-            >
-              <HelpCircle className="w-4 h-4" />
-              <span>{lang === 'id' ? 'Info Awal & Akun' : 'Welcome & Account'}</span>
-            </button>
-          )}
-        </div>
+        </header>
 
-        {/* Settings Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* [1] Language & [3] Separate Volumes + Mute */}
-          <div className="rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-5 keeb-shadow space-y-4">
-            <div className="space-y-2">
-              <div className="font-pixel text-xs text-[#57DCE0]">
-                {lang === 'id' ? '[1] PILIHAN BAHASA' : '[1] LANGUAGE'}
+        {/* 3 Compact .pixel-panel Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+          {/* Card 1: Audio & 7 Genre BGM */}
+          <section className="md:col-span-7 pixel-panel p-3 sm:p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-pixel text-[11px] sm:text-xs text-[#9F7AEA] inline-flex items-center gap-1.5">
+                <Music className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'AUDIO & 7 GENRE BGM' : 'AUDIO & 7 BGM GENRES'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !muted;
+                  setMuted(next);
+                  soundEngine.setMuted(next);
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#0D0E17] px-2.5 py-1 font-mono-keeb text-[11px] font-bold cursor-pointer ${
+                  muted ? 'bg-[#36232B] text-[#EB5358]' : 'bg-[#11121F] text-[#78C87A]'
+                }`}
+              >
+                {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                <span>{muted ? (lang === 'id' ? 'BISU' : 'MUTE') : (lang === 'id' ? 'AKTIF' : 'ON')}</span>
+              </button>
+            </div>
+
+            {/* Volume Sliders */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-[#0D0E17] bg-[#11121F]/70 p-2.5">
+              <div className="space-y-1">
+                <div className="flex justify-between font-mono-keeb text-[11px] sm:text-xs">
+                  <span className="text-[#9BA3C2] inline-flex items-center gap-1">
+                    <Sliders className="w-3 h-3" /> BGM
+                  </span>
+                  <span className="font-bold text-[#52D6DE] tabular-nums">{bgmVolume}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={bgmVolume}
+                  onChange={(e) => onChangeBgmVolume(Number(e.target.value))}
+                  className="w-full accent-[#52D6DE] cursor-pointer"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex justify-between font-mono-keeb text-[11px] sm:text-xs">
+                  <span className="text-[#9BA3C2]">Switch SFX</span>
+                  <span className="font-bold text-[#F0B93C] tabular-nums">{sfxVolume}%</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={sfxVolume}
+                    onChange={(e) => onChangeSfxVolume(Number(e.target.value))}
+                    className="flex-1 accent-[#F0B93C] cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.unlock();
+                      soundEngine.playKeystroke(3);
+                    }}
+                    className="rounded-lg border border-[#0D0E17] bg-[#242740] px-2 py-0.5 font-mono-keeb text-[10px] font-bold text-[#F0B93C] hover:bg-[#2F3454] cursor-pointer shrink-0"
+                  >
+                    {lang === 'id' ? 'Tes' : 'Test'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Sleek 2-Col BGM Preset Pills */}
+            <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+              {BGM_PRESETS.map((preset) => {
+                const active = preset.id === bgmPreset;
+                const isAuditioning = auditioningPreset === preset.id && !muted;
+                const isFullSpan = preset.id === 'asmr_only';
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => auditionBgmPreset(preset.id)}
+                    className={`rounded-xl border-2 border-[#0D0E17] p-2 text-left cursor-pointer transition-colors ${
+                      isFullSpan ? 'col-span-2' : ''
+                    } ${
+                      active
+                        ? 'bg-[#9F7AEA] text-[#0D0E17]'
+                        : 'bg-[#242740] text-[#EFEAD8] hover:bg-[#2F3454]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-display text-[11px] sm:text-xs font-extrabold leading-tight truncate">
+                        {preset.label}
+                      </span>
+                      <span
+                        className={`rounded border px-1 py-0.5 font-mono-keeb text-[10px] font-extrabold shrink-0 ${
+                          active
+                            ? 'border-[#0D0E17] bg-[#11121F] text-[#52D6DE]'
+                            : 'border-[#2F3454] bg-[#11121F] text-[#9BA3C2]'
+                        }`}
+                      >
+                        {preset.id === 'asmr_only'
+                          ? lang === 'id'
+                            ? 'OFF'
+                            : 'OFF'
+                          : isAuditioning
+                          ? '● LIVE'
+                          : `${preset.bpm}`}
+                      </span>
+                    </div>
+                    <div
+                      className={`font-sans text-[10px] mt-0.5 leading-snug truncate ${
+                        active ? 'text-[#0D0E17]/80 font-semibold' : 'text-[#9BA3C2]'
+                      }`}
+                    >
+                      {preset.sub[lang]}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Right Column: Card 2 (Kontrol & Keyboard HP) + Card 3 (Info Awal & Bahasa) */}
+          <div className="md:col-span-5 flex flex-col gap-3 sm:gap-4">
+            {/* Card 2: Kontrol & Keyboard HP */}
+            <section className="pixel-panel p-3 sm:p-4 space-y-2.5">
+              <div className="font-pixel text-[11px] sm:text-xs text-[#78C87A] inline-flex items-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'KONTROL & KEYBOARD HP' : 'CONTROLS & MOBILE PAD'}</span>
+              </div>
+              {onChangeMobileKeyboardMode ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playKeystroke(2);
+                      onChangeMobileKeyboardMode('web_pad');
+                    }}
+                    className={`rounded-xl border-2 border-[#0D0E17] p-2.5 text-left cursor-pointer transition-colors ${
+                      mobileKeyboardMode === 'web_pad'
+                        ? 'bg-[#52D6DE] text-[#0D0E17]'
+                        : 'bg-[#242740] text-[#EFEAD8] hover:bg-[#2F3454]'
+                    }`}
+                  >
+                    <div className="font-display text-xs font-extrabold">
+                      {lang === 'id' ? 'Pad Web' : 'Web Pad'}
+                    </div>
+                    <div className={`text-[10px] mt-0.5 leading-snug ${mobileKeyboardMode === 'web_pad' ? 'text-[#0D0E17]/80' : 'text-[#9BA3C2]'}`}>
+                      {lang === 'id' ? 'Keycap arcade bawaan' : 'Built-in arcade keys'}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playKeystroke(2);
+                      onChangeMobileKeyboardMode('device_keyboard');
+                    }}
+                    className={`rounded-xl border-2 border-[#0D0E17] p-2.5 text-left cursor-pointer transition-colors ${
+                      mobileKeyboardMode === 'device_keyboard'
+                        ? 'bg-[#F0B93C] text-[#0D0E17]'
+                        : 'bg-[#242740] text-[#EFEAD8] hover:bg-[#2F3454]'
+                    }`}
+                  >
+                    <div className="font-display text-xs font-extrabold">
+                      {lang === 'id' ? 'Keyboard HP' : 'Phone Keys'}
+                    </div>
+                    <div className={`text-[10px] mt-0.5 leading-snug ${mobileKeyboardMode === 'device_keyboard' ? 'text-[#0D0E17]/80' : 'text-[#9BA3C2]'}`}>
+                      Gboard / Samsung / iOS
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[11px] sm:text-xs text-[#9BA3C2] leading-snug">
+                  {lang === 'id'
+                    ? 'Pintasan PC: [1] Bahasa · [2] Ganti BGM · [3] Bisu · [ESC] Kembali.'
+                    : 'PC keys: [1] Language · [2] Cycle BGM · [3] Mute · [ESC] Back.'}
+                </p>
+              )}
+              <div className="rounded-lg border border-[#0D0E17] bg-[#11121F]/70 px-2.5 py-1.5 font-mono-keeb text-[10px] text-[#9BA3C2]">
+                {lang === 'id'
+                  ? 'Pintasan: [1] Bahasa · [2] BGM · [3] Bisu · [ENTER] Selesai'
+                  : 'Shortcuts: [1] Lang · [2] BGM · [3] Mute · [ENTER] Done'}
+              </div>
+            </section>
+
+            {/* Card 3: Info Awal & Bahasa */}
+            <section className="pixel-panel p-3 sm:p-4 space-y-2.5">
+              <div className="font-pixel text-[11px] sm:text-xs text-[#52D6DE] inline-flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'INFO AWAL & BAHASA' : 'LANGUAGE & WELCOME'}</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {(['id', 'en'] as Language[]).map((l) => (
@@ -211,211 +387,30 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       soundEngine.playKeystroke(1);
                       onChangeLang(l);
                     }}
-                    className={`rounded-xl border-2 border-[#181822] py-2.5 font-pixel text-xs cursor-pointer ${
+                    className={`rounded-xl border-2 border-[#0D0E17] py-2 font-mono-keeb text-[11px] sm:text-xs font-extrabold cursor-pointer ${
                       lang === l
-                        ? 'bg-[#57DCE0] text-[#181822]'
-                        : 'bg-[#20202C] text-[#F4EBDD] hover:bg-[#272736]'
+                        ? 'bg-[#52D6DE] text-[#0D0E17]'
+                        : 'bg-[#242740] text-[#EFEAD8] hover:bg-[#2F3454]'
                     }`}
                   >
-                    {l === 'id' ? 'INDONESIA (ID)' : 'ENGLISH (EN)'}
+                    {l === 'id' ? 'Indonesia (ID)' : 'English (EN)'}
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="space-y-3 pt-3 border-t border-[#3E3E54]">
-              <div className="flex items-center justify-between">
-                <span className="font-pixel text-xs text-[#F5C84C] inline-flex items-center gap-1.5">
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'VOLUME BGM & SWITCH' : 'BGM & SWITCH VOLUME'}</span>
-                </span>
+              {onOpenWelcome && (
                 <button
                   type="button"
                   onClick={() => {
-                    const next = !muted;
-                    setMuted(next);
-                    soundEngine.setMuted(next);
+                    soundEngine.playKeystroke(1);
+                    onOpenWelcome();
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] px-2.5 py-1 font-mono-keeb text-[11px] font-bold cursor-pointer ${
-                    muted ? 'bg-[#36232B] text-[#FF5559]' : 'bg-[#20202C] text-[#8CCF8A]'
-                  }`}
+                  className="pixel-btn w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#242740] px-3 py-2 text-[11px] sm:text-xs font-bold text-[#52D6DE] hover:bg-[#2F3454] cursor-pointer"
                 >
-                  {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                  <span>
-                    {muted
-                      ? lang === 'id'
-                        ? 'BISU [3]'
-                        : 'MUTE [3]'
-                      : lang === 'id'
-                      ? 'AKTIF [3]'
-                      : 'ON [3]'}
-                  </span>
+                  <HelpCircle className="w-4 h-4 shrink-0" />
+                  <span>{lang === 'id' ? 'Buka Info Awal & Akun' : 'Open Welcome & Account'}</span>
                 </button>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex justify-between font-mono-keeb text-xs">
-                  <span className="text-[#F4EBDD]/80">
-                    {lang === 'id' ? 'Volume Musik BGM' : 'BGM Volume'}
-                  </span>
-                  <span className="font-bold text-[#57DCE0] tabular-nums">{bgmVolume}%</span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={bgmVolume}
-                  onChange={(e) => onChangeBgmVolume(Number(e.target.value))}
-                  className="w-full accent-[#57DCE0] cursor-pointer"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex justify-between font-mono-keeb text-xs">
-                  <span className="text-[#F4EBDD]/80">
-                    {lang === 'id' ? 'Volume Efek Switch' : 'Switch SFX Volume'}
-                  </span>
-                  <span className="font-bold text-[#F5C84C] tabular-nums">{sfxVolume}%</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={sfxVolume}
-                    onChange={(e) => onChangeSfxVolume(Number(e.target.value))}
-                    className="flex-1 accent-[#F5C84C] cursor-pointer"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.unlock();
-                      soundEngine.playKeystroke(3);
-                    }}
-                    className="rounded-lg border-2 border-[#181822] bg-[#20202C] px-2.5 py-1 font-mono-keeb text-[11px] font-bold text-[#F5C84C] hover:bg-[#272736] cursor-pointer whitespace-nowrap"
-                  >
-                    {lang === 'id' ? 'Tes' : 'Test'}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {onChangeMobileKeyboardMode && (
-              <div className="space-y-2 pt-3 border-t border-[#3E3E54]">
-                <div className="font-pixel text-xs text-[#8CCF8A] inline-flex items-center gap-1.5">
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span>
-                    {lang === 'id' ? 'KEYBOARD HP / SENTUH' : 'MOBILE / TOUCH KEYBOARD'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playKeystroke(2);
-                      onChangeMobileKeyboardMode('web_pad');
-                    }}
-                    className={`rounded-xl border-2 border-[#181822] px-2.5 py-2 text-left cursor-pointer transition-colors ${
-                      mobileKeyboardMode === 'web_pad'
-                        ? 'bg-[#57DCE0] text-[#181822]'
-                        : 'bg-[#20202C] text-[#F4EBDD] hover:bg-[#272736]'
-                    }`}
-                  >
-                    <div className="font-pixel text-[10px]">
-                      {lang === 'id' ? 'Pad Web' : 'Web Pad'}
-                    </div>
-                    <div className="font-mono-keeb text-[9px] opacity-80 mt-0.5 leading-snug">
-                      {lang === 'id'
-                        ? 'Keycap arcade bawaan'
-                        : 'Built-in arcade keycaps'}
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playKeystroke(2);
-                      onChangeMobileKeyboardMode('device_keyboard');
-                    }}
-                    className={`rounded-xl border-2 border-[#181822] px-2.5 py-2 text-left cursor-pointer transition-colors ${
-                      mobileKeyboardMode === 'device_keyboard'
-                        ? 'bg-[#F5C84C] text-[#181822]'
-                        : 'bg-[#20202C] text-[#F4EBDD] hover:bg-[#272736]'
-                    }`}
-                  >
-                    <div className="font-pixel text-[10px]">
-                      {lang === 'id' ? 'Keyboard HP' : 'Device Keyboard'}
-                    </div>
-                    <div className="font-mono-keeb text-[9px] opacity-80 mt-0.5 leading-snug">
-                      {lang === 'id'
-                        ? 'Gboard / Samsung / iOS'
-                        : 'Gboard / Samsung / iOS'}
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* [2] BGM Preset Selector */}
-          <div className="rounded-2xl border-[3px] border-[#181822] bg-[#2F2F40] p-5 keeb-shadow space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="font-pixel text-xs text-[#A98BEF] inline-flex items-center gap-1.5">
-                <Music className="w-3.5 h-3.5" />
-                <span>{lang === 'id' ? '[2] PRESET MUSIK BGM' : '[2] BGM PRESET'}</span>
-              </span>
-              <span className="text-[11px] font-mono-keeb text-[#F4EBDD]/65">
-                {lang === 'id' ? 'Tekan 2' : 'Press 2'}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {BGM_PRESETS.map((preset) => {
-                const active = preset.id === bgmPreset;
-                const isAuditioning = auditioningPreset === preset.id && !muted;
-                const isFullSpan = preset.id === 'asmr_only';
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => auditionBgmPreset(preset.id)}
-                    className={`rounded-xl border-2 border-[#181822] p-2.5 text-left cursor-pointer transition-colors ${
-                      isFullSpan ? 'sm:col-span-2' : ''
-                    } ${
-                      active
-                        ? 'bg-[#A98BEF] text-[#181822]'
-                        : 'bg-[#20202C] text-white hover:bg-[#272736]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="font-display text-xs sm:text-[13px] font-extrabold leading-tight">
-                        {preset.label}
-                      </span>
-                      <span
-                        className={`rounded border px-1 py-[1px] font-mono-keeb text-[8px] font-extrabold shrink-0 ${
-                          active
-                            ? 'border-[#181822] bg-[#181822]/90 text-[#57DCE0]'
-                            : 'border-[#39415A] bg-[#171A26] text-[#F4EBDD]/65'
-                        }`}
-                      >
-                        {preset.id === 'asmr_only'
-                          ? lang === 'id'
-                            ? 'TANPA BGM'
-                            : 'NO BGM'
-                          : isAuditioning
-                          ? '● LIVE'
-                          : `${preset.bpm} BPM`}
-                      </span>
-                    </div>
-                    <div
-                      className={`font-mono-keeb text-[10px] mt-0.5 leading-snug ${
-                        active ? 'text-[#181822]/85 font-semibold' : 'text-[#F4EBDD]/68'
-                      }`}
-                    >
-                      {preset.sub[lang]}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+              )}
+            </section>
           </div>
         </div>
 
@@ -426,9 +421,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               soundEngine.playKeystroke(2);
               onBack();
             }}
-            className="rounded-xl border-[3px] border-[#181822] bg-[#57DCE0] px-6 py-3 font-pixel text-xs text-[#181822] keeb-shadow-sm cursor-pointer whitespace-nowrap"
+            className="pixel-btn rounded-xl bg-[#52D6DE] px-6 py-2.5 font-pixel text-xs text-[#0D0E17] cursor-pointer whitespace-nowrap min-h-[40px]"
           >
-            {lang === 'id' ? 'SIMPAN & KEMBALI [ENTER]' : 'DONE [ENTER]'}
+            {lang === 'id' ? 'SIMPAN & KEMBALI' : 'SAVE & DONE'}
           </button>
         </div>
       </div>

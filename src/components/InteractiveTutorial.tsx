@@ -491,93 +491,80 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
 
     const meta = stepMeta[step];
 
-    // Smart placement so callout NEVER covers spotlighted target word / action dock;
-    // on mobile (< lg), dock steps 1-5 at top-14 so the Android keyboard never obscures guidance.
-    const positionClass =
-      step === 1
-        ? 'top-14 inset-x-3 mx-auto lg:top-auto lg:inset-x-auto lg:bottom-5 lg:right-5 max-w-[440px]'
-        : step === 2
-        ? 'top-14 inset-x-3 mx-auto lg:top-auto lg:inset-x-auto lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 max-w-[540px]'
-        : step === 3
-        ? 'top-14 inset-x-3 mx-auto lg:inset-x-auto lg:top-16 lg:right-5 max-w-[460px]'
-        : step === 4
-        ? 'top-14 inset-x-3 mx-auto lg:inset-x-auto lg:top-16 lg:left-1/2 lg:-translate-x-1/2 max-w-[480px]'
-        : step === 5
-        ? 'top-14 inset-x-3 mx-auto lg:top-auto lg:inset-x-auto lg:bottom-3 lg:right-3 max-w-[430px]'
-        : 'inset-0 flex items-center justify-center p-4 pointer-events-none';
-
     if (step === 6) {
       return (
-        <div className={`fixed z-[60] ${positionClass}`}>
-          <div className="pointer-events-auto w-full max-w-[640px] rounded-2xl border-[3px] border-[#F5C84C] bg-[#20202C] p-6 keeb-shadow-lg space-y-4">
+        <div className="fixed z-[60] inset-0 flex items-center justify-center p-3 sm:p-4 pointer-events-none">
+          <div className="pointer-events-auto w-full max-w-[640px] max-h-[90vh] overflow-y-auto rounded-2xl border-2 sm:border-[3px] border-[#F0B93C] bg-[#1A1C2E] p-4 sm:p-6 keeb-shadow-lg space-y-3 sm:space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="rounded-lg border-2 border-[#181822] bg-[#F5C84C] px-2.5 py-1 font-pixel text-[11px] text-[#181822]">
-                {step}/6 · {lang === 'id' ? 'RINGKASAN MONTIR' : 'WORKSHOP SUMMARY'}
+              <span className="rounded-lg border-2 border-[#0D0E17] bg-[#F0B93C] px-2.5 py-1 font-pixel text-[10px] sm:text-[11px] text-[#0D0E17]">
+                {step}/6 · {lang === 'id' ? 'RINGKASAN' : 'SUMMARY'}
               </span>
               <button
                 type="button"
                 onClick={onExit}
-                className="inline-flex items-center gap-1 rounded-lg border-2 border-[#3A3A4E] bg-[#2F2F40] px-2.5 py-1 font-pixel text-[10px] text-[#F4EBDD] hover:bg-[#3A3A50] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border-2 border-[#2F3454] bg-[#242740] px-2.5 py-1 font-pixel text-[10px] text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
-                <span>[ESC] {lang === 'id' ? 'Menu' : 'Menu'}</span>
+                <span>[ESC]</span>
               </button>
             </div>
 
-            <h2 className="font-pixel text-lg text-[#57DCE0]">{meta.title[lang]}</h2>
+            <h2 className="font-mono-keeb font-extrabold text-base sm:font-pixel sm:text-lg text-[#52D6DE]">
+              {meta.title[lang]}
+            </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border-2 border-[#181822] bg-[#2B2B3B] p-3 space-y-1">
-                <div className="font-bold text-[#F5C84C]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11.5px] sm:text-xs">
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-3 space-y-1">
+                <div className="font-bold text-[#F0B93C]">
                   10 {lang === 'id' ? 'Karakter + Skin Kosmetik' : 'Characters + Cosmetic Skins'}
                 </div>
-                <p className="text-[#F4EBDD]/80 leading-snug">
+                <p className="text-[#EFEAD8]/80 leading-snug">
                   {lang === 'id'
-                    ? 'Tiap bentuk keyboard punya suara switch & 1 pasif seimbang. Ganti Tema Warna & Deskmat tanpa pay-to-win!'
+                    ? 'Tiap bentuk keyboard punya suara switch & 1 pasif seimbang. Ganti Tema Warna & Deskmat bebas pay-to-win!'
                     : 'Each shape brings unique switch sound & 1 balanced trait. Swap Skins & Deskmats freely with zero pay-to-win!'}
                 </p>
               </div>
-              <div className="rounded-xl border-2 border-[#181822] bg-[#2B2B3B] p-3 space-y-1">
-                <div className="font-bold text-[#8CCF8A]">
-                  $ Dana vs 🪙 Koin Bengkel
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-3 space-y-1">
+                <div className="font-bold text-[#78C87A]">
+                  $ Dana vs Koin Bengkel
                 </div>
-                <p className="text-[#F4EBDD]/80 leading-snug">
+                <p className="text-[#EFEAD8]/80 leading-snug">
                   {lang === 'id'
-                    ? '$ Dana dipakai merakit Skill Card tiap 20s Fase Belanja. 🪙 Koin Bengkel tersimpan permanen untuk buka Karakter & Deskmat!'
-                    : '$ Cash buys Skill Cards in 20s Shop Phases. 🪙 Workshop Coins persist permanently for Characters & Deskmats!'}
+                    ? '$ Dana dipakai merakit Skill Card tiap 20s Fase Belanja. Koin Bengkel tersimpan permanen untuk buka Karakter & Deskmat!'
+                    : '$ Cash buys Skill Cards in 20s Shop Phases. Workshop Coins persist permanently for Characters & Deskmats!'}
                 </p>
               </div>
-              <div className="rounded-xl border-2 border-[#181822] bg-[#2B2B3B] p-3 space-y-1">
-                <div className="font-bold text-[#57DCE0] flex items-center gap-1.5">
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-3 space-y-1">
+                <div className="font-bold text-[#52D6DE] flex items-center gap-1.5">
                   <Coffee className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'Rehat Ngopi 15s & Latihan 10 Jari' : '15s Break & 10-Finger Practice'}</span>
+                  <span>{lang === 'id' ? 'Rehat Ngopi 15s & Latihan' : '15s Break & Practice'}</span>
                 </div>
-                <p className="text-[#F4EBDD]/80 leading-snug">
+                <p className="text-[#EFEAD8]/80 leading-snug">
                   {lang === 'id'
                     ? 'Nikmati Rehat Ngopi 15s di Bengkel Solo, plus Mode Latihan 10 Jari & Evaluasi Typo di Menu Utama.'
                     : 'Take 15s Coffee Breaks in Solo Shop, plus 10-Finger Practice & Error Reflection from the Main Menu.'}
                 </p>
               </div>
-              <div className="rounded-xl border-2 border-[#181822] bg-[#2B2B3B] p-3 space-y-1">
-                <div className="font-bold text-[#A98BEF] flex items-center gap-1.5">
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-3 space-y-1">
+                <div className="font-bold text-[#9F7AEA] flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'Buku Montir [P] (+15 🪙)' : 'Compendium [P] (+15 🪙)'}</span>
+                  <span>{lang === 'id' ? 'Buku Montir [P] (+15 Koin)' : 'Compendium [P] (+15 Coins)'}</span>
                 </div>
-                <p className="text-[#F4EBDD]/80 leading-snug">
+                <p className="text-[#EFEAD8]/80 leading-snug">
                   {lang === 'id'
-                    ? 'Setiap item atau resep Merge baru yang ditemukan memberi +15 🪙 Koin Bengkel permanen!'
-                    : 'Every newly discovered item or Merge recipe grants +15 permanent 🪙 Workshop Coins!'}
+                    ? 'Setiap item atau resep Merge baru yang ditemukan memberi +15 Koin Bengkel permanen!'
+                    : 'Every newly discovered item or Merge recipe grants +15 permanent Workshop Coins!'}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={onExit}
-                className="rounded-xl border-2 border-[#181822] bg-[#2F2F40] px-4 py-2.5 font-pixel text-xs text-white hover:bg-[#3A3A50] cursor-pointer"
+                className="pixel-btn rounded-xl bg-[#242740] px-4 py-2 font-pixel text-[11px] text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer"
               >
-                [ESC] {lang === 'id' ? 'Kembali ke Menu' : 'Back to Menu'}
+                {lang === 'id' ? 'Menu' : 'Menu'}
               </button>
               <button
                 type="button"
@@ -585,10 +572,10 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   soundEngine.playKeystroke(3);
                   onComplete();
                 }}
-                className="inline-flex items-center gap-2 rounded-xl border-2 border-[#181822] bg-[#8CCF8A] px-5 py-2.5 font-pixel text-xs text-[#181822] keeb-shadow-sm hover:brightness-105 cursor-pointer"
+                className="pixel-btn inline-flex items-center gap-2 rounded-xl bg-[#78C87A] px-5 py-2 font-pixel text-[11px] text-[#0D0E17] cursor-pointer"
               >
                 <Play className="w-4 h-4" />
-                <span>[ENTER] {lang === 'id' ? 'Mulai Main!' : 'Start Playing!'}</span>
+                <span>{lang === 'id' ? 'Mulai Main!' : 'Start Playing!'}</span>
               </button>
             </div>
           </div>
@@ -597,38 +584,32 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
     }
 
     return (
-      <div className={`fixed z-[60] w-[min(92vw,540px)] ${positionClass}`}>
-        <div className="rounded-2xl border-[3px] border-[#F5C84C] bg-[#1C1D2A]/98 p-3 sm:p-4 keeb-shadow-lg space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="rounded-md border border-[#181822] bg-[#F5C84C] px-2 py-0.5 font-pixel text-[10px] text-[#181822]">
+      <div className="relative z-[55] shrink-0 max-w-[1360px] w-full mx-auto rounded-xl border-2 border-[#F0B93C] bg-[#1A1C2E] p-2.5 keeb-shadow-sm space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="rounded border border-[#0D0E17] bg-[#F0B93C] px-1.5 py-0.5 font-pixel text-[10px] text-[#0D0E17] shrink-0 tabular-nums">
               {step}/6
             </span>
-            <button
-              type="button"
-              onClick={onExit}
-              className="rounded-lg border border-[#3A3A4E] bg-[#2B2B3B] px-2 py-0.5 font-mono-keeb text-[10px] font-bold text-[#F4EBDD]/80 hover:text-white cursor-pointer"
-            >
-              [ESC] {lang === 'id' ? 'Lewati Tutorial' : 'Skip Tutorial'}
-            </button>
+            <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
+              {([1, 2, 3, 4, 5, 6] as TutorialStep[]).map((n) => (
+                <span
+                  key={n}
+                  className={`h-1.5 rounded-full transition-all ${
+                    n === step
+                      ? 'w-4 bg-[#F0B93C]'
+                      : n < step
+                      ? 'w-1.5 bg-[#78C87A]'
+                      : 'w-1.5 bg-[#2F3454]'
+                  }`}
+                />
+              ))}
+            </div>
+            <h2 className="font-mono-keeb font-extrabold text-xs sm:text-sm text-[#52D6DE] leading-tight truncate">
+              {meta.title[lang]}
+            </h2>
           </div>
 
-          <h2 className="font-pixel text-sm text-[#57DCE0] leading-snug">
-            {meta.title[lang]}
-          </h2>
-          <p className="text-xs text-[#F4EBDD]/90 leading-relaxed">{meta.desc[lang]}</p>
-
-          {feedbackBanner && (
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#8CCF8A] bg-[#163424] px-2.5 py-1.5 text-[11px] font-bold text-[#8CCF8A]">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{feedbackBanner}</span>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#2E3044]">
-            <span className="rounded border border-[#57DCE0]/40 bg-[#141724] px-2.5 py-1 font-mono-keeb text-[11px] font-extrabold text-[#F5C84C]">
-              {meta.hint[lang]}
-            </span>
-
+          <div className="flex items-center gap-1.5 shrink-0">
             {step === 1 && (
               <button
                 type="button"
@@ -636,13 +617,36 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   soundEngine.playKeystroke(3);
                   goToStep(2);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#181822] bg-[#8CCF8A] px-3 py-1.5 font-pixel text-[10px] text-[#181822] cursor-pointer"
+                className="pixel-btn inline-flex items-center gap-1 rounded-lg bg-[#78C87A] px-2.5 py-1 font-pixel text-[10px] text-[#0D0E17] cursor-pointer whitespace-nowrap"
               >
-                <span>{lang === 'id' ? 'Lanjut [ENTER]' : 'Next [ENTER]'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'Lanjut' : 'Next'}</span>
+                <ArrowRight className="w-3 h-3" />
               </button>
             )}
+            <button
+              type="button"
+              onClick={onExit}
+              className="rounded-lg border border-[#2F3454] bg-[#242740] px-2 py-1 font-mono-keeb text-[10px] font-bold text-[#9BA3C2] hover:text-[#EFEAD8] cursor-pointer whitespace-nowrap"
+            >
+              {lang === 'id' ? 'Lewati' : 'Skip'}
+            </button>
           </div>
+        </div>
+
+        <p className="font-sans text-[11px] sm:text-xs text-[#EFEAD8]/85 leading-snug line-clamp-2">
+          {meta.desc[lang]}
+        </p>
+
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="rounded border border-[#52D6DE]/40 bg-[#11121F] px-2 py-0.5 font-mono-keeb text-[10px] sm:text-[11px] font-extrabold text-[#F0B93C]">
+            {meta.hint[lang]}
+          </span>
+          {feedbackBanner && (
+            <span className="inline-flex items-center gap-1 rounded border border-[#78C87A] bg-[#163424] px-2 py-0.5 text-[10px] font-bold text-[#78C87A]">
+              <CheckCircle2 className="w-3 h-3 shrink-0" />
+              <span className="truncate max-w-[260px]">{feedbackBanner}</span>
+            </span>
+          )}
         </div>
       </div>
     );
@@ -673,47 +677,48 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
     >
       <input {...mobileTyping.inputProps} />
       {/* Spotlight Dimmed Backdrop */}
-      <div className="fixed inset-0 z-40 bg-black/78 pointer-events-none" />
+      <div className="fixed inset-0 z-40 bg-[#11121F]/76 pointer-events-none" />
 
       {/* Top Arena HUD Strip */}
-      <header className="relative z-10 shrink-0 max-w-[1360px] w-full mx-auto rounded-xl border-[3px] border-[#181822] bg-[#20202C] px-3 sm:px-4 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-center gap-2 sm:gap-3 font-pixel text-[10px] sm:text-xs">
-          <span className="rounded border border-[#181822] bg-[#57DCE0] px-2 py-0.5 text-[#181822]">
-            v0.7.0 // KEYCAP SIEGE
+      <header className="relative z-10 shrink-0 max-w-[1360px] w-full mx-auto rounded-xl border-2 border-[#0D0E17] bg-[#1A1C2E] px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-mono-keeb text-[10px] sm:text-xs min-w-0">
+          <span className="hidden sm:inline rounded border border-[#0D0E17] bg-[#52D6DE] px-2 py-0.5 font-pixel text-[10px] text-[#0D0E17]">
+            KEYCAP SIEGE
           </span>
-          <span className="text-[#F4EBDD]">
-            {lang === 'id' ? 'Simulasi Arena Langsung' : 'Live Arena Coach'}
+          <span className="text-[#EFEAD8] font-bold truncate">
+            {lang === 'id' ? 'Tutorial Arena' : 'Live Tutorial'}
           </span>
         </div>
 
-        <div className="flex items-center gap-4 font-mono-keeb text-xs font-extrabold tabular-nums">
-          <span className="text-[#F5C84C] flex items-center gap-1">
-            <Coins className="w-3.5 h-3.5" /> ${emasCollected ? 15 : 12} {lang === 'id' ? 'Dana' : 'Cash'}
+        <div className="flex items-center gap-2 sm:gap-4 font-mono-keeb text-[10px] sm:text-xs font-extrabold tabular-nums shrink-0">
+          <span className="text-[#F0B93C] flex items-center gap-0.5">
+            <Coins className="w-3 h-3" /> ${emasCollected ? 15 : 12}
           </span>
-          <span className="text-[#57DCE0]">
-            PCB: 110 | 240 | 110
-          </span>
-          <span className="text-[#FF5559]">
-            {lang === 'id' ? 'PCB Lawan:' : 'Rival PCB:'} {rivalMainHp} HP
+          <span className="text-[#52D6DE]">110|240|110</span>
+          <span className="text-[#EB5358] hidden sm:inline">
+            vs 100|{rivalMainHp}|100
           </span>
         </div>
 
         <button
           type="button"
           onClick={onExit}
-          className="relative z-[55] rounded-lg border-2 border-[#181822] bg-[#2F2F40] px-3 py-1 font-pixel text-[10px] text-white hover:bg-[#3A3A50] cursor-pointer"
+          className="relative z-[55] rounded-lg border border-[#2F3454] bg-[#242740] px-2 py-1 font-pixel text-[10px] text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer shrink-0"
         >
-          [ESC] {lang === 'id' ? 'Lewati' : 'Skip'}
+          {lang === 'id' ? 'Tutup' : 'Exit'}
         </button>
       </header>
 
+      {/* Docked Coach Callout Card — strictly ABOVE the 3-Row Stage so words are NEVER obscured */}
+      {step < 6 && renderCalloutContent()}
+
       {/* Main 3-Column Side-vs-Side Simulated Arena */}
-      <main className="flex-1 min-h-0 max-w-[1360px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[255px_minmax(0,1fr)_255px] gap-3 items-stretch">
-        {/* Left Deskmat: Player KeyboardVisual (Spotlighted on Step 1; hidden on mobile Steps 2-4) */}
+      <main className="flex-1 min-h-0 max-w-[1360px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[255px_minmax(0,1fr)_255px] gap-2 sm:gap-3 items-stretch">
+        {/* Left Deskmat: Player KeyboardVisual (ONLY Step 1 on < lg mobile; always visible on lg+) */}
         <aside
           className={`${
             step === 1 ? 'flex' : 'hidden lg:flex'
-          } flex-col justify-between rounded-2xl border-[3px] border-[#181822] bg-[#242738] p-3 keeb-shadow ${
+          } flex-col justify-between rounded-2xl border-2 sm:border-[3px] border-[#0D0E17] bg-[#242740] p-2.5 sm:p-3 keeb-shadow ${
             highlightKeyboard ? SPOTLIGHT_CLS : 'z-10'
           }`}
         >
@@ -782,7 +787,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                 {typedWord || '_'}
               </span>
               {step === 3 && !stepCompleted && (
-                <span className="rounded border border-[#8CCF8A] bg-[#163B28] px-1.5 py-0.5 font-pixel text-[8px] text-[#8CCF8A] animate-pulse">
+                <span className="rounded border border-[#8CCF8A] bg-[#163B28] px-1.5 py-0.5 font-pixel text-[10px] text-[#8CCF8A] animate-pulse">
                   {lang === 'id' ? '⚡ TANGKIS BALIK SIAP!' : '⚡ PARRY READY!'}
                 </span>
               )}
@@ -798,7 +803,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                     e.stopPropagation();
                     mobileTyping.focusMobileInput();
                   }}
-                  className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#181822] px-2.5 py-1 font-pixel text-[9px] cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#181822] px-2.5 py-1 font-pixel text-[10px] cursor-pointer ${
                     mobileTyping.isMobileFocused
                       ? 'bg-[#8CCF8A] text-[#181822]'
                       : 'bg-[#57DCE0] text-[#181822] animate-pulse'
@@ -971,7 +976,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
             <div className="flex items-center justify-between gap-1 text-[10px] font-pixel text-[#8CCF8A]">
               <span>{lang === 'id' ? 'TANGKIS' : 'PARRY'}</span>
               {step === 3 && !stepCompleted ? (
-                <span className="rounded bg-[#8CCF8A] px-1 py-0.5 text-[7px] text-[#181822] animate-pulse">
+                <span className="rounded bg-[#8CCF8A] px-1 py-0.5 text-[10px] text-[#181822] animate-pulse">
                   {lang === 'id' ? 'BALIK SIAP' : 'PARRY'}
                 </span>
               ) : (
@@ -1119,16 +1124,16 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                   >
                     <div className="flex flex-wrap justify-center gap-1">
                       <span
-                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold text-[#181822]"
+                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822]"
                         style={{ backgroundColor: catInfo.color }}
                       >
-                        [{catInfo.tag}]
+                        [{lang === 'id' ? catInfo.tag : catInfo.tagEn}]
                       </span>
                       <span
-                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold"
+                        className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold"
                         style={{ backgroundColor: rStyle.pillBg, color: rStyle.pillText }}
                       >
-                        {rStyle.label}
+                        {lang === 'id' ? rStyle.label : rStyle.labelEn}
                       </span>
                     </div>
                     <SkillCardArt id={card.id} size={76} />
@@ -1180,8 +1185,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
         </div>
       )}
 
-      {/* Floating Coach Mark Callout */}
-      {renderCalloutContent()}
+      {/* Step 6 Summary Modal (only rendered as centered overlay) */}
+      {step === 6 && renderCalloutContent()}
     </div>
   );
 };

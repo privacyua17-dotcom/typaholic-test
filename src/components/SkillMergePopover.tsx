@@ -68,22 +68,22 @@ export const SkillMergePopover: React.FC<SkillMergePopoverProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[540px] rounded-2xl border-[3px] border-[#181822] bg-[#20202C] keeb-shadow-lg overflow-hidden"
+        className="w-full max-w-sm sm:max-w-[540px] max-h-[88vh] overflow-y-auto pixel-panel"
       >
         {/* Top Bar */}
         <div
-          className="flex items-center justify-between gap-3 px-4 py-3 border-b-2 border-[#181822]"
+          className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 border-b-2 border-[#0D0E17] sticky top-0 z-10"
           style={rarityStyle.cardStyle}
         >
-          <div className="flex items-center gap-2">
-            <Info className="w-4 h-4 text-[#F5C84C]" />
-            <span className="font-pixel text-xs text-white">
-              {lang === 'id' ? 'DETAIL KARTU & PEDOMAN MERGE' : 'CARD INFO & MERGE SYNERGY'}
+          <div className="flex items-center gap-2 min-w-0">
+            <Info className="w-4 h-4 text-[#F0B93C] shrink-0" />
+            <span className="font-mono-keeb text-xs font-extrabold text-[#EFEAD8] truncate">
+              {lang === 'id' ? 'Detail Kartu & Merge' : 'Card Info & Merge'}
             </span>
           </div>
           <button
@@ -92,16 +92,16 @@ export const SkillMergePopover: React.FC<SkillMergePopoverProps> = ({
               soundEngine.playKeystroke(0);
               onClose();
             }}
-            className="inline-flex items-center gap-1 rounded-lg border-2 border-[#181822] bg-[#181822]/85 px-2.5 py-1 font-pixel text-[9px] text-white hover:bg-[#2F2F40] cursor-pointer"
+            className="pixel-btn inline-flex items-center justify-center gap-1 rounded-lg bg-[#1A1C2E]/90 px-2.5 py-1 font-mono-keeb text-[11px] font-bold text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer min-h-[38px] shrink-0"
           >
             <X className="w-3.5 h-3.5" />
-            <span>[ESC]</span>
+            <span className="hidden sm:inline">[ESC]</span>
           </button>
         </div>
 
         {/* Main Card Showcase (88px Sprite + Category + Rarity + Description) */}
-        <div className="p-5 space-y-4">
-          <div className="flex items-start gap-4 rounded-xl border-2 border-[#181822] bg-[#29293A] p-4">
+        <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+          <div className="flex items-start gap-3 rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-3">
             <SkillCardArt id={skill.artId || skill.id} size={88} />
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -109,13 +109,13 @@ export const SkillMergePopover: React.FC<SkillMergePopoverProps> = ({
                   className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822]"
                   style={{ backgroundColor: catStyle.color }}
                 >
-                  [{catStyle.tag}]
+                  [{lang === 'id' ? catStyle.tag : catStyle.tagEn}]
                 </span>
                 <span
-                  className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[8px]"
+                  className="rounded border border-[#181822] px-1.5 py-0.5 font-pixel text-[10px]"
                   style={{ backgroundColor: rarityStyle.pillBg, color: rarityStyle.pillText }}
                 >
-                  {rarityStyle.label}
+                  {lang === 'id' ? rarityStyle.label : rarityStyle.labelEn}
                 </span>
                 {typeof skill.cost === 'number' && skill.cost > 0 && (
                   <span className="ml-auto font-mono-keeb text-xs font-extrabold text-[#F5C84C]">
@@ -195,7 +195,7 @@ export const SkillMergePopover: React.FC<SkillMergePopoverProps> = ({
                           <>
                             <div className="flex items-center gap-1.5">
                               <span
-                                className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold text-[#181822]"
+                                className="rounded border border-[#181822] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#181822]"
                                 style={{ backgroundColor: resStyle.pillBg }}
                               >
                                 [HYBRID]
@@ -251,7 +251,7 @@ export const SkillMergePopover: React.FC<SkillMergePopoverProps> = ({
                           {ing?.name || ingId}
                         </div>
                         {ingOwned && (
-                          <span className="inline-block mt-0.5 rounded bg-[#8CCF8A] px-1.5 py-0.5 font-mono-keeb text-[9px] font-extrabold text-[#14261C]">
+                          <span className="inline-block mt-0.5 rounded bg-[#8CCF8A] px-1.5 py-0.5 font-mono-keeb text-[10px] font-extrabold text-[#14261C]">
                             {lang === 'id' ? 'Sudah ada di Skuad!' : 'In Squad!'}
                           </span>
                         )}

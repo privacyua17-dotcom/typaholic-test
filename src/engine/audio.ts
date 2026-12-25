@@ -839,17 +839,18 @@ class SoundEngine {
     }
 
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running' || !Number.isFinite(ctx.currentTime)) return;
 
-    // Catch up cleanly if the browser tab was throttled
-    if (this.nextNoteTime < ctx.currentTime - 0.25) {
+    // Catch up cleanly if the browser tab was throttled or nextNoteTime was invalid
+    if (!Number.isFinite(this.nextNoteTime) || this.nextNoteTime < ctx.currentTime - 0.25) {
       this.nextNoteTime = ctx.currentTime + 0.03;
     }
 
     const scene = this.bgmScene;
     const preset = this.bgmPreset;
     const bpm = getSceneBpm(scene, preset, this.bgmIntensity);
-    const sixteenthSec = 60 / bpm / 4;
+    const safeBpm = Number.isFinite(bpm) && bpm > 20 ? bpm : 100;
+    const sixteenthSec = 60 / safeBpm / 4;
 
     while (this.nextNoteTime < ctx.currentTime + SCHEDULE_AHEAD_SEC) {
       this.scheduleBgmStep(scene, this.bgmStep, this.nextNoteTime, sixteenthSec);
@@ -941,40 +942,48 @@ class SoundEngine {
       detuneCents = 0,
       cutoff = dynCutoff
     ) => {
-      if (!Number.isFinite(freq) || freq <= 0 || !Number.isFinite(when) || !Number.isFinite(dur)) {
+      if (
+        !Number.isFinite(freq) ||
+        freq <= 0 ||
+        !Number.isFinite(when) ||
+        !Number.isFinite(dur) ||
+        dur <= 0
+      ) {
         return;
       }
-      const clampedFreq = Math.min(freq, 990);
+      const clampedFreq = Math.max(20, Math.min(freq, 990));
       const safeCutoff = Number.isFinite(cutoff) ? cutoff : 900;
       const clampedCutoff = Math.max(80, Math.min(1150, safeCutoff));
       const safeVol = Number.isFinite(vol) ? vol : 0.0005;
       const scaledVol = Math.max(0.0005, safeVol);
+      const safeDetune = Number.isFinite(detuneCents) ? detuneCents : 0;
+      const safeWhen = Math.max(ctx.currentTime, when);
 
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(clampedCutoff, when);
+      lp.frequency.setValueAtTime(clampedCutoff, safeWhen);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.linearRampToValueAtTime(scaledVol, when + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0006, when + Math.max(0.04, dur));
+      gain.gain.setValueAtTime(0.0001, safeWhen);
+      gain.gain.linearRampToValueAtTime(scaledVol, safeWhen + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0006, safeWhen + Math.max(0.04, dur));
 
       const oscA = ctx.createOscillator();
       oscA.type = type;
-      oscA.frequency.setValueAtTime(clampedFreq, when);
-      if (detuneCents !== 0) oscA.detune.setValueAtTime(-detuneCents, when);
+      oscA.frequency.setValueAtTime(clampedFreq, safeWhen);
+      if (safeDetune !== 0) oscA.detune.setValueAtTime(-safeDetune, safeWhen);
       oscA.connect(lp);
-      oscA.start(when);
-      oscA.stop(when + dur + 0.03);
+      oscA.start(safeWhen);
+      oscA.stop(safeWhen + dur + 0.03);
 
-      if (detuneCents !== 0) {
+      if (safeDetune !== 0) {
         const oscB = ctx.createOscillator();
         oscB.type = type;
-        oscB.frequency.setValueAtTime(clampedFreq, when);
-        oscB.detune.setValueAtTime(detuneCents, when);
+        oscB.frequency.setValueAtTime(clampedFreq, safeWhen);
+        oscB.detune.setValueAtTime(safeDetune, safeWhen);
         oscB.connect(lp);
-        oscB.start(when);
-        oscB.stop(when + dur + 0.03);
+        oscB.start(safeWhen);
+        oscB.stop(safeWhen + dur + 0.03);
       }
 
       lp.connect(gain);

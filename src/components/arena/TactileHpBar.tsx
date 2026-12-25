@@ -126,7 +126,7 @@ export const TactileHpBar: React.FC<TactileHpBarProps> = ({
       {/* Critical PCB Utama Tag (desktop/full bars only so mobile HP numbers stay uncovered) */}
       {isMainPcb && isCritical && !compactPopup && (
         <span
-          className="pointer-events-none absolute -top-2.5 right-0 rounded bg-[#FF3B4E] border border-[#181822] px-1 font-pixel text-[7px] leading-tight text-white animate-pulse z-20"
+          className="pointer-events-none absolute -top-2.5 right-0 rounded bg-[#FF3B4E] border border-[#181822] px-1 font-pixel text-[10px] leading-tight text-white animate-pulse z-20"
         >
           {lang === 'en' ? 'CRIT!' : 'KRITIS!'}
         </span>
@@ -137,7 +137,7 @@ export const TactileHpBar: React.FC<TactileHpBarProps> = ({
         <span
           key={dmgPop.id}
           className={`pointer-events-none absolute -top-3 right-0 font-mono-keeb font-extrabold text-[#FFF3B0] drop-shadow-[0_1px_1px_#181822] animate-pop-dmg-badge z-30 ${
-            compactPopup ? 'text-[8px]' : 'text-[10px]'
+            compactPopup ? 'text-[10px]' : 'text-[10px]'
           }`}
         >
           -{dmgPop.amount}

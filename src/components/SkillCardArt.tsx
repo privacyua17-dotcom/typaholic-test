@@ -35,7 +35,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'krytox_205g0':
         return (
           <>
-            <rect x="4" y="5" width="6" height="9" fill="#181822" />
+            <rect x="4" y="5" width="6" height="9" fill="#0D0E17" />
             <rect x="5" y="6" width="4" height="7" fill="#F4EBDD" />
             <rect x="5" y="9" width="4" height="4" fill="#57DCE0" />
             <rect x="5" y="3" width="4" height="2" fill="#292936" />
@@ -46,20 +46,20 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'brass_plate':
         return (
           <>
-            <rect x="2" y="3" width="12" height="10" fill="#181822" />
+            <rect x="2" y="3" width="12" height="10" fill="#0D0E17" />
             <rect x="3" y="4" width="10" height="8" fill="#F5C84C" />
-            <rect x="4" y="5" width="2" height="2" fill="#181822" />
-            <rect x="7" y="5" width="2" height="2" fill="#181822" />
-            <rect x="10" y="5" width="2" height="2" fill="#181822" />
-            <rect x="4" y="8" width="2" height="2" fill="#181822" />
-            <rect x="7" y="8" width="2" height="2" fill="#181822" />
-            <rect x="10" y="8" width="2" height="2" fill="#181822" />
+            <rect x="4" y="5" width="2" height="2" fill="#0D0E17" />
+            <rect x="7" y="5" width="2" height="2" fill="#0D0E17" />
+            <rect x="10" y="5" width="2" height="2" fill="#0D0E17" />
+            <rect x="4" y="8" width="2" height="2" fill="#0D0E17" />
+            <rect x="7" y="8" width="2" height="2" fill="#0D0E17" />
+            <rect x="10" y="8" width="2" height="2" fill="#0D0E17" />
           </>
         );
       case 'tempest_tape':
         return (
           <>
-            <rect x="3" y="4" width="10" height="8" fill="#181822" />
+            <rect x="3" y="4" width="10" height="8" fill="#0D0E17" />
             <rect x="4" y="5" width="8" height="6" fill="#F5C84C" />
             <rect x="6" y="6" width="4" height="4" fill="#7C6447" />
             <rect x="11" y="2" width="2" height="3" fill="#FF5559" />
@@ -68,7 +68,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'poron_foam':
         return (
           <>
-            <rect x="2" y="3" width="12" height="10" fill="#181822" />
+            <rect x="2" y="3" width="12" height="10" fill="#0D0E17" />
             <rect x="3" y="4" width="10" height="8" fill="#1F4A37" />
             <rect x="4" y="5" width="8" height="2" fill="#8CCF8A" />
             <rect x="4" y="8" width="8" height="1" fill="#57DCE0" />
@@ -78,7 +78,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'pe_foam':
         return (
           <>
-            <rect x="2" y="4" width="12" height="8" fill="#181822" />
+            <rect x="2" y="4" width="12" height="8" fill="#0D0E17" />
             <rect x="3" y="5" width="10" height="6" fill="#F4EBDD" />
             <rect x="4" y="6" width="8" height="2" fill="#FFFFFF" />
             <rect x="4" y="9" width="8" height="1" fill="#8CCF8A" />
@@ -87,7 +87,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'holee_mod':
         return (
           <>
-            <rect x="2" y="6" width="12" height="4" fill="#181822" />
+            <rect x="2" y="6" width="12" height="4" fill="#0D0E17" />
             <rect x="3" y="7" width="10" height="2" fill="#C4B7A6" />
             <rect x="5" y="4" width="6" height="8" fill="#FF91B5" />
             <rect x="6" y="5" width="4" height="6" fill="#F4EBDD" />
@@ -99,8 +99,8 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
             <rect x="4" y="3" width="2" height="2" fill="#FF9159" />
             <rect x="10" y="3" width="2" height="2" fill="#FF9159" />
             <rect x="4" y="5" width="8" height="8" fill="#F4EBDD" />
-            <rect x="5" y="7" width="1" height="1" fill="#181822" />
-            <rect x="10" y="7" width="1" height="1" fill="#181822" />
+            <rect x="5" y="7" width="1" height="1" fill="#0D0E17" />
+            <rect x="10" y="7" width="1" height="1" fill="#0D0E17" />
             <rect x="6" y="10" width="4" height="2" fill="#F5C84C" />
           </>
         );
@@ -108,7 +108,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'kopi_tumpah':
         return (
           <>
-            <rect x="5" y="4" width="6" height="10" fill="#181822" />
+            <rect x="5" y="4" width="6" height="10" fill="#0D0E17" />
             <rect x="6" y="5" width="4" height="4" fill="#F4EBDD" />
             <rect x="6" y="9" width="4" height="4" fill="#7C4E2D" />
             <rect x="8" y="1" width="1" height="4" fill="#8CCF8A" />
@@ -129,7 +129,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
         return (
           <>
             <rect x="6" y="2" width="4" height="3" fill="#FF5559" />
-            <rect x="4" y="5" width="8" height="7" fill="#181822" />
+            <rect x="4" y="5" width="8" height="7" fill="#0D0E17" />
             <rect x="5" y="6" width="6" height="5" fill="#F4EBDD" />
             <rect x="7" y="7" width="2" height="3" fill="#FF5559" />
             <rect x="5" y="12" width="1" height="2" fill="#F5C84C" />
@@ -143,8 +143,8 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
             <rect x="5" y="4" width="6" height="1" fill="#8CCF8A" />
             <rect x="4" y="5" width="8" height="7" fill="#143A42" />
             <rect x="5" y="6" width="6" height="5" fill="#F5C84C" />
-            <rect x="6" y="8" width="1" height="1" fill="#181822" />
-            <rect x="9" y="8" width="1" height="1" fill="#181822" />
+            <rect x="6" y="8" width="1" height="1" fill="#0D0E17" />
+            <rect x="9" y="8" width="1" height="1" fill="#0D0E17" />
             <rect x="5" y="12" width="1" height="2" fill="#57DCE0" />
             <rect x="10" y="12" width="1" height="2" fill="#57DCE0" />
           </>
@@ -167,8 +167,8 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
             <rect x="3" y="4" width="10" height="3" fill="#F5C84C" />
             <rect x="3" y="7" width="10" height="3" fill="#F4EBDD" />
             <rect x="3" y="10" width="10" height="2" fill="#57DCE0" />
-            <rect x="5" y="5" width="2" height="1" fill="#181822" />
-            <rect x="9" y="5" width="2" height="1" fill="#181822" />
+            <rect x="5" y="5" width="2" height="1" fill="#0D0E17" />
+            <rect x="9" y="5" width="2" height="1" fill="#0D0E17" />
           </>
         );
       case 'tanker_brass_build':
@@ -188,9 +188,9 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
             <rect x="3" y="2" width="2" height="2" fill="#F5C84C" />
             <rect x="11" y="2" width="2" height="2" fill="#F5C84C" />
             <rect x="3" y="4" width="10" height="8" fill="#FF9159" />
-            <rect x="4" y="6" width="3" height="2" fill="#181822" />
-            <rect x="9" y="6" width="3" height="2" fill="#181822" />
-            <rect x="7" y="6" width="2" height="1" fill="#181822" />
+            <rect x="4" y="6" width="3" height="2" fill="#0D0E17" />
+            <rect x="9" y="6" width="3" height="2" fill="#0D0E17" />
+            <rect x="7" y="6" width="2" height="1" fill="#0D0E17" />
             <rect x="6" y="9" width="4" height="2" fill="#F4EBDD" />
             <rect x="11" y="10" width="3" height="4" fill="#7C4E2D" />
             <rect x="11" y="9" width="3" height="1" fill="#FFFFFF" />
@@ -200,7 +200,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'solderan_konslet':
         return (
           <>
-            <rect x="2" y="4" width="12" height="8" fill="#181822" />
+            <rect x="2" y="4" width="12" height="8" fill="#0D0E17" />
             <rect x="3" y="5" width="4" height="6" fill="#292936" />
             <rect x="9" y="5" width="4" height="6" fill="#FF5559" />
             <rect x="4" y="7" width="2" height="2" fill="#F4EBDD" />
@@ -221,7 +221,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
         return (
           <>
             <rect x="6" y="2" width="4" height="3" fill="#FF5559" />
-            <rect x="4" y="5" width="8" height="4" fill="#181822" />
+            <rect x="4" y="5" width="8" height="4" fill="#0D0E17" />
             <rect x="5" y="6" width="6" height="2" fill="#323442" />
             <rect x="4" y="9" width="8" height="3" fill="#F4EBDD" />
             <rect x="6" y="7" width="1" height="1" fill="#FF5559" />
@@ -248,7 +248,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
                   : '#57DCE0'
               }
             />
-            <rect x="4" y="5" width="8" height="7" fill="#181822" />
+            <rect x="4" y="5" width="8" height="7" fill="#0D0E17" />
             <rect
               x="5"
               y="6"
@@ -272,7 +272,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'coiled_aviator':
         return (
           <>
-            <rect x="2" y="5" width="12" height="6" fill="#181822" />
+            <rect x="2" y="5" width="12" height="6" fill="#0D0E17" />
             <rect x="3" y="6" width="2" height="4" fill="#A98BEF" />
             <rect x="6" y="6" width="2" height="4" fill="#57DCE0" />
             <rect x="9" y="6" width="2" height="4" fill="#FF91B5" />
@@ -282,32 +282,41 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'double_shot_pbt':
         return (
           <>
+            <rect x="2" y="3" width="12" height="10" fill="#0D0E17" />
             <rect x="3" y="4" width="10" height="8" fill="#169DB6" />
-            <rect x="4" y="4" width="8" height="5" fill="#57DCE0" />
-            <rect x="6" y="5" width="4" height="3" fill="#F4EBDD" />
+            <rect x="4" y="4" width="8" height="5" fill="#52D6DE" />
+            <rect x="4" y="4" width="3" height="1" fill="#D4F9FC" />
+            <rect x="6" y="5" width="4" height="3" fill="#EFEAD8" />
           </>
         );
       case 'bandaged':
         return (
           <>
-            <rect x="4" y="3" width="8" height="2" fill="#FF5559" />
-            <rect x="3" y="5" width="10" height="8" fill="#F4EBDD" />
-            <rect x="7" y="7" width="2" height="4" fill="#8CCF8A" />
-            <rect x="6" y="8" width="4" height="2" fill="#8CCF8A" />
+            <rect x="3" y="2" width="10" height="3" fill="#0D0E17" />
+            <rect x="2" y="4" width="12" height="10" fill="#0D0E17" />
+            <rect x="4" y="3" width="8" height="2" fill="#EB5358" />
+            <rect x="3" y="5" width="10" height="8" fill="#EFEAD8" />
+            <rect x="3" y="5" width="3" height="2" fill="#FFFFFF" />
+            <rect x="7" y="7" width="2" height="4" fill="#78C87A" />
+            <rect x="6" y="8" width="4" height="2" fill="#78C87A" />
           </>
         );
       case 'gold':
         return (
           <>
+            <rect x="1" y="3" width="14" height="10" fill="#0D0E17" />
+            <rect x="2" y="2" width="12" height="10" fill="#0D0E17" />
             <rect x="2" y="4" width="12" height="8" fill="#B5891C" />
-            <rect x="3" y="3" width="10" height="7" fill="#F5C84C" />
-            <rect x="4" y="4" width="3" height="2" fill="#FFF8D6" />
-            <rect x="7" y="6" width="2" height="2" fill="#292936" />
+            <rect x="3" y="3" width="10" height="7" fill="#F0B93C" />
+            <rect x="3" y="3" width="4" height="2" fill="#FFF8D6" />
+            <rect x="7" y="6" width="2" height="2" fill="#242740" />
           </>
         );
       case 'glass':
         return (
           <>
+            <rect x="1" y="3" width="14" height="10" fill="#0D0E17" />
+            <rect x="2" y="2" width="12" height="10" fill="#0D0E17" />
             <rect x="2" y="4" width="12" height="8" fill="#169DB6" />
             <rect x="3" y="3" width="10" height="7" fill="#9EEEF2" />
             <rect x="4" y="4" width="2" height="4" fill="#FFFFFF" />
@@ -317,27 +326,35 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'steel':
         return (
           <>
+            <rect x="1" y="3" width="14" height="10" fill="#0D0E17" />
+            <rect x="2" y="2" width="12" height="10" fill="#0D0E17" />
             <rect x="2" y="4" width="12" height="8" fill="#475569" />
             <rect x="3" y="3" width="10" height="7" fill="#94A3B8" />
             <rect x="4" y="4" width="8" height="2" fill="#CBD5E1" />
+            <rect x="4" y="3" width="4" height="1" fill="#F1F5F9" />
             <rect x="6" y="7" width="4" height="2" fill="#1E293B" />
           </>
         );
       case 'ceramic':
         return (
           <>
+            <rect x="1" y="3" width="14" height="10" fill="#0D0E17" />
+            <rect x="2" y="2" width="12" height="10" fill="#0D0E17" />
             <rect x="2" y="4" width="12" height="8" fill="#C4B7A6" />
-            <rect x="3" y="3" width="10" height="7" fill="#F4EBDD" />
-            <rect x="5" y="5" width="6" height="3" fill="#57DCE0" />
-            <rect x="8" y="4" width="1" height="4" fill="#292936" />
+            <rect x="3" y="3" width="10" height="7" fill="#EFEAD8" />
+            <rect x="3" y="3" width="3" height="1" fill="#FFFFFF" />
+            <rect x="5" y="5" width="6" height="3" fill="#52D6DE" />
+            <rect x="8" y="4" width="1" height="4" fill="#242740" />
           </>
         );
       case 'soaked':
         return (
           <>
+            <rect x="2" y="3" width="12" height="10" fill="#0D0E17" />
             <rect x="3" y="4" width="10" height="8" fill="#169DB6" />
-            <rect x="4" y="4" width="8" height="5" fill="#57DCE0" />
-            <rect x="7" y="2" width="2" height="2" fill="#57DCE0" />
+            <rect x="4" y="4" width="8" height="5" fill="#52D6DE" />
+            <rect x="4" y="4" width="3" height="1" fill="#D4F9FC" />
+            <rect x="7" y="2" width="2" height="2" fill="#52D6DE" />
             <rect x="5" y="10" width="2" height="3" fill="#9EEEF2" />
             <rect x="10" y="9" width="2" height="4" fill="#9EEEF2" />
           </>
@@ -356,7 +373,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'gasket_mount_poron':
         return (
           <>
-            <rect x="2" y="3" width="12" height="10" fill="#181822" />
+            <rect x="2" y="3" width="12" height="10" fill="#0D0E17" />
             <rect x="3" y="4" width="10" height="2" fill="#8CCF8A" />
             <rect x="3" y="7" width="10" height="2" fill="#57DCE0" />
             <rect x="3" y="10" width="10" height="2" fill="#8CCF8A" />
@@ -367,11 +384,11 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'tactile_panda_raw':
         return (
           <>
-            <rect x="4" y="2" width="2" height="2" fill="#181822" />
-            <rect x="10" y="2" width="2" height="2" fill="#181822" />
+            <rect x="4" y="2" width="2" height="2" fill="#0D0E17" />
+            <rect x="10" y="2" width="2" height="2" fill="#0D0E17" />
             <rect x="4" y="4" width="8" height="8" fill="#F4EBDD" />
-            <rect x="5" y="6" width="2" height="2" fill="#181822" />
-            <rect x="9" y="6" width="2" height="2" fill="#181822" />
+            <rect x="5" y="6" width="2" height="2" fill="#0D0E17" />
+            <rect x="9" y="6" width="2" height="2" fill="#0D0E17" />
             <rect x="7" y="9" width="2" height="2" fill="#FF9159" />
           </>
         );
@@ -400,7 +417,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       case 'macro_pad_usb':
         return (
           <>
-            <rect x="2" y="3" width="12" height="10" fill="#181822" />
+            <rect x="2" y="3" width="12" height="10" fill="#0D0E17" />
             <rect x="3" y="4" width="4" height="4" fill="#57DCE0" />
             <rect x="9" y="4" width="4" height="4" fill="#F5C84C" />
             <rect x="3" y="9" width="4" height="3" fill="#A98BEF" />
@@ -482,11 +499,15 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
             : '#F5C84C';
         return (
           <>
+            <rect x="4" y="2" width="8" height="4" fill="#0D0E17" />
+            <rect x="2" y="4" width="4" height="8" fill="#0D0E17" />
+            <rect x="10" y="4" width="4" height="8" fill="#0D0E17" />
+            <rect x="4" y="10" width="8" height="4" fill="#0D0E17" />
             <rect x="5" y="3" width="6" height="2" fill={ringColor} />
             <rect x="3" y="5" width="2" height="6" fill={ringColor} />
             <rect x="11" y="5" width="2" height="6" fill={ringColor} />
             <rect x="5" y="11" width="6" height="2" fill={ringColor} />
-            <rect x="6" y="5" width="2" height="1" fill="#FFFFFF" />
+            <rect x="5" y="3" width="3" height="1" fill="#FFFFFF" />
           </>
         );
       }
@@ -503,7 +524,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       default:
         return (
           <>
-            <rect x="2" y="5" width="12" height="6" fill="#181822" />
+            <rect x="2" y="5" width="12" height="6" fill="#0D0E17" />
             <rect x="3" y="6" width="2" height="4" fill="#A98BEF" />
             <rect x="6" y="6" width="2" height="4" fill="#57DCE0" />
             <rect x="9" y="6" width="2" height="4" fill="#FF91B5" />
@@ -519,7 +540,7 @@ export const SkillCardArt: React.FC<SkillCardArtProps> = ({
       height={size}
       viewBox="0 0 16 16"
       shapeRendering="crispEdges"
-      className="pixelated shrink-0 rounded-lg border-2 border-[#181822] bg-[#141620] drop-shadow-[2px_2px_0_#181822]"
+      className="pixelated shrink-0 rounded-lg border-2 border-[#0D0E17] bg-[#11121F] drop-shadow-[2px_2px_0_#0D0E17]"
       aria-hidden="true"
     >
       {renderPixels()}

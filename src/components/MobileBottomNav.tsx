@@ -26,10 +26,10 @@ const TABS: Array<{
   accent: string;
   isCenter?: boolean;
 }> = [
-  { id: 'STATE_COLLECTION', label: { id: 'Toko', en: 'Shop' }, icon: ShoppingBag, accent: '#A98BEF' },
-  { id: 'STATE_TYPING_PRACTICE', label: { id: 'Latihan', en: 'Drill' }, icon: Keyboard, accent: '#8CCF8A' },
-  { id: 'STATE_MENU', label: { id: 'ARENA', en: 'ARENA' }, icon: Swords, accent: '#57DCE0', isCenter: true },
-  { id: 'STATE_LEADERBOARD', label: { id: 'Rank', en: 'Rank' }, icon: Trophy, accent: '#F5C84C' },
+  { id: 'STATE_COLLECTION', label: { id: 'Toko', en: 'Shop' }, icon: ShoppingBag, accent: '#9F7AEA' },
+  { id: 'STATE_TYPING_PRACTICE', label: { id: 'Latihan', en: 'Drill' }, icon: Keyboard, accent: '#78C87A' },
+  { id: 'STATE_MENU', label: { id: 'ARENA', en: 'ARENA' }, icon: Swords, accent: '#52D6DE', isCenter: true },
+  { id: 'STATE_LEADERBOARD', label: { id: 'Rank', en: 'Rank' }, icon: Trophy, accent: '#F0B93C' },
   { id: 'STATE_PROFILE', label: { id: 'Profil', en: 'Profile' }, icon: User, accent: '#FF70A6' },
 ];
 
@@ -61,7 +61,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label={lang === 'id' ? 'Navigasi Utama Mobile' : 'Mobile Main Navigation'}
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t-[3px] border-[#181822] bg-[#161824]/96 backdrop-blur-md px-1.5 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] shadow-[0_-6px_22px_rgba(0,0,0,0.48)] overflow-visible"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t-[3px] border-[#0D0E17] bg-[#1A1C2E]/96 backdrop-blur-md px-1.5 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] shadow-[0_-6px_22px_rgba(13,14,23,0.65)] overflow-visible"
     >
       <div className="mx-auto grid max-w-[540px] grid-cols-5 items-end gap-1 overflow-visible">
         {TABS.map((tab) => {
@@ -83,17 +83,17 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 className="relative -mt-4 flex min-h-[54px] flex-col items-center justify-end gap-0.5 cursor-pointer group"
               >
                 <span
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl border-[3px] transition-transform duration-150 group-active:scale-95 ${
+                  className={`pixel-btn flex h-12 w-12 items-center justify-center rounded-2xl border-[3px] transition-transform duration-150 group-active:scale-95 ${
                     active
-                      ? 'border-[#57DCE0] bg-gradient-to-b from-[#1E5066] to-[#112A38] text-[#57DCE0] ring-2 ring-[#57DCE0]/60 shadow-[0_0_18px_rgba(87,220,224,0.55),0_4px_0_#181822]'
-                      : 'border-[#181822] bg-gradient-to-b from-[#2A3248] to-[#1C2132] text-[#F4EBDD] shadow-[0_4px_0_#0E1018]'
+                      ? 'border-[#52D6DE] bg-gradient-to-b from-[#1E5066] to-[#112A38] text-[#52D6DE] ring-2 ring-[#52D6DE]/55 shadow-[0_0_14px_rgba(82,214,222,0.4),0_4px_0_#0D0E17]'
+                      : 'border-[#0D0E17] bg-gradient-to-b from-[#2F3454] to-[#242740] text-[#EFEAD8]'
                   }`}
                 >
                   <Icon className="w-6 h-6 shrink-0" />
                 </span>
                 <span
-                  className={`font-pixel text-[8.5px] leading-none tracking-tight ${
-                    active ? 'text-[#57DCE0]' : 'text-[#F4EBDD]/75'
+                  className={`font-pixel text-[10px] leading-none tracking-tight ${
+                    active ? 'text-[#52D6DE]' : 'text-[#EFEAD8]/80'
                   }`}
                 >
                   {tab.label[lang]}
@@ -113,8 +113,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }}
               className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 px-1 transition-all cursor-pointer ${
                 active
-                  ? 'bg-[#23273A] text-white'
-                  : 'text-[#F4EBDD]/60 hover:text-[#F4EBDD]'
+                  ? 'bg-[#242740] text-[#EFEAD8] border border-[#0D0E17]'
+                  : 'text-[#9BA3C2] hover:text-[#EFEAD8]'
               }`}
             >
               {active && (
@@ -129,8 +129,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 style={{ color: active ? tab.accent : undefined }}
               />
               <span
-                className={`font-pixel text-[9px] leading-none tracking-tight ${
-                  active ? 'text-white' : 'text-[#F4EBDD]/60'
+                className={`font-pixel text-[10px] leading-none tracking-tight ${
+                  active ? 'text-[#EFEAD8]' : 'text-[#9BA3C2]'
                 }`}
               >
                 {tab.label[lang]}

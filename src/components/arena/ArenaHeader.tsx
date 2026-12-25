@@ -149,12 +149,12 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
         }`}
       >
         <div
-          className="flex items-center justify-center gap-[1px] font-mono-keeb text-[9.5px] sm:text-[10.5px] font-extrabold tabular-nums leading-none"
+          className="flex items-center justify-center gap-[1px] font-mono-keeb text-[10px] sm:text-[10.5px] font-extrabold tabular-nums leading-none"
           style={{ color: numColor }}
         >
           <span>{b.v}</span>
           {isCrit && (
-            <span aria-hidden="true" className="text-[8px] leading-none">
+            <span aria-hidden="true" className="text-[10px] leading-none">
               ⚠️
             </span>
           )}
@@ -175,18 +175,18 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
 
   return (
     <>
-      {/* Crisp 2-Row Mobile Duel Header (46px–50px, < 1024px) */}
-      <header className="lg:hidden shrink-0 w-full rounded-xl border-2 border-[#181822] bg-[#1E2130]/96 px-1.5 sm:px-2 py-1 keeb-shadow flex flex-col gap-[3px]">
+      {/* Crisp 2-Row Mobile Duel Header (~42px, < 1024px) */}
+      <header className="lg:hidden shrink-0 w-full rounded-xl border-2 border-[#181822] bg-[#1E2130]/96 px-1.5 sm:px-2 py-0.5 keeb-shadow flex flex-col gap-[2px]">
         {/* Row 1: KAMU [L][PCB][R] + 🛡️ | 00:45 Timer | LAWAN [L][PCB][R] */}
-        <div className="flex items-center justify-between gap-1 min-w-0 h-[22px]">
+        <div className="flex items-center justify-between gap-1 min-w-0 h-[19px]">
           {/* Left: KAMU */}
           <div className="flex items-center gap-[3px] min-w-0">
-            <span className="hidden min-[400px]:inline font-pixel text-[7px] text-[#57DCE0] leading-none shrink-0 mr-0.5">
+            <span className="hidden min-[400px]:inline font-pixel text-[10px] text-[#57DCE0] leading-none shrink-0 mr-0.5">
               {lang === 'id' ? 'KAMU' : 'YOU'}
             </span>
             {mobilePBlocks.map((b) => renderMobileBlockPill(b, 'player'))}
             <span
-              className="rounded border border-[#181822] bg-[#111520] px-1 py-[3px] font-mono-keeb text-[9px] font-extrabold leading-none text-[#8CCF8A] tabular-nums shrink-0"
+              className="rounded border border-[#181822] bg-[#111520] px-1 py-[2px] font-mono-keeb text-[10px] font-extrabold leading-none text-[#8CCF8A] tabular-nums shrink-0"
               aria-label={`${lang === 'id' ? 'Tameng' : 'Shield'} ${playerGuard}`}
             >
               🛡️{playerGuard}
@@ -195,7 +195,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
 
           {/* Center: Bold Timer */}
           <div
-            className={`shrink-0 rounded-md border-2 border-[#181822] px-1.5 sm:px-2 py-[3px] font-pixel text-[11px] font-bold tabular-nums leading-none ${
+            className={`shrink-0 rounded-md border-[1.5px] border-[#181822] px-1.5 py-[2px] font-pixel text-[10px] font-bold tabular-nums leading-none ${
               timeLeft <= 10 ? 'bg-[#FF5559] text-white animate-pulse' : 'bg-[#12141E] text-[#57DCE0]'
             }`}
           >
@@ -205,14 +205,14 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
           {/* Right: LAWAN */}
           <div className="flex items-center gap-[3px] min-w-0 justify-end">
             {mobileRBlocks.map((b) => renderMobileBlockPill(b, 'rival'))}
-            <span className="hidden min-[410px]:inline font-pixel text-[7px] text-[#FF5559] leading-none shrink-0 ml-0.5">
+            <span className="hidden min-[410px]:inline font-pixel text-[10px] text-[#FF5559] leading-none shrink-0 ml-0.5">
               {lang === 'id' ? 'LAWAN' : 'FOE'}
             </span>
           </div>
         </div>
 
         {/* Row 2: $10 · 98 WPM · Stage | [🔊] [⏸️] | vs Opponent */}
-        <div className="flex items-center justify-between gap-1.5 border-t border-[#2A2F42] pt-[3px] h-[20px] font-mono-keeb text-[9.5px] font-extrabold tabular-nums leading-none min-w-0">
+        <div className="flex items-center justify-between gap-1.5 border-t border-[#2A2F42] pt-[2px] h-[17px] font-mono-keeb text-[10px] font-extrabold tabular-nums leading-none min-w-0">
           <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden whitespace-nowrap">
             <span className="text-[#F5C84C] shrink-0">${matchCash}</span>
             <span className="text-[#F4EBDD]/35 shrink-0">·</span>
@@ -230,26 +230,26 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
             <button
               type="button"
               onClick={onToggleMute}
-              className="inline-flex items-center justify-center w-[22px] h-[18px] rounded border border-[#181822] bg-[#2F2F40] text-white cursor-pointer"
+              className="inline-flex items-center justify-center w-[20px] h-[15px] rounded border border-[#181822] bg-[#2F2F40] text-white cursor-pointer"
               aria-label={isMuted ? 'Unmute Sound' : 'Mute Sound'}
             >
               {isMuted ? (
-                <VolumeX className="w-3 h-3 text-[#FF5559]" />
+                <VolumeX className="w-2.5 h-2.5 text-[#FF5559]" />
               ) : (
-                <Volume2 className="w-3 h-3 text-[#8CCF8A]" />
+                <Volume2 className="w-2.5 h-2.5 text-[#8CCF8A]" />
               )}
             </button>
             <button
               type="button"
               onClick={onPause}
-              className="inline-flex items-center justify-center w-[22px] h-[18px] rounded border border-[#181822] bg-[#2F2F40] text-[#F5C84C] cursor-pointer"
+              className="inline-flex items-center justify-center w-[20px] h-[15px] rounded border border-[#181822] bg-[#2F2F40] text-[#F5C84C] cursor-pointer"
               aria-label={lang === 'id' ? 'Jeda' : 'Pause'}
             >
-              <Pause className="w-3 h-3" />
+              <Pause className="w-2.5 h-2.5" />
             </button>
           </div>
 
-          <span className="text-[9.5px] font-mono-keeb font-bold text-[#FF91B5] truncate max-w-[92px] sm:max-w-[140px] text-right shrink-0">
+          <span className="text-[10px] font-mono-keeb font-bold text-[#FF91B5] truncate max-w-[92px] sm:max-w-[140px] text-right shrink-0">
             vs {safeRivalLabel}
           </span>
         </div>
@@ -276,7 +276,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                   {is2v2 ? `${arenaText.teamAqua} · ${playerName}` : playerName}
                 </div>
                 {playerCharacterName && (
-                  <div className="font-mono-keeb text-[9px] text-[#F4EBDD]/65 truncate leading-none">
+                  <div className="font-mono-keeb text-[10px] text-[#F4EBDD]/65 truncate leading-none">
                     · {playerCharacterName}
                   </div>
                 )}
@@ -330,7 +330,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                         bar.isPcb ? 'bg-[#12202E]/70 ring-1 ring-[#57DCE0]/30' : ''
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-0.5 font-mono-keeb text-[7px] xl:text-[8px] font-bold text-[#F4EBDD]/85 leading-none tabular-nums">
+                      <div className="flex items-center justify-between gap-0.5 font-mono-keeb text-[10px] xl:text-[10px] font-bold text-[#F4EBDD]/85 leading-none tabular-nums">
                         <span className="truncate">{bar.tag}</span>
                         <span>{bar.val}</span>
                       </div>
@@ -355,7 +355,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                   }
                   className="w-[56px] xl:w-[64px] shrink-0 rounded-lg border border-[#2D354C] bg-[#0E111B] p-1 space-y-0.5"
                 >
-                  <div className="flex items-center justify-between gap-0.5 font-mono-keeb text-[7px] xl:text-[8px] font-bold text-[#8CCF8A] leading-none tabular-nums">
+                  <div className="flex items-center justify-between gap-0.5 font-mono-keeb text-[10px] xl:text-[10px] font-bold text-[#8CCF8A] leading-none tabular-nums">
                     <span className="truncate">{lang === 'id' ? 'TAMENG' : 'SHIELD'}</span>
                     <span>{playerGuard}</span>
                   </div>
@@ -420,14 +420,14 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
         {/* Center Timer + Phase + Overtime + Controls */}
         <div className="lg:col-span-3 flex items-center justify-center gap-1 flex-nowrap min-w-0">
           <span
-            className="rounded-lg border border-[#181822] bg-[#F5C84C] px-1.5 py-1 font-pixel text-[8px] xl:text-[9px] text-[#181822] whitespace-nowrap truncate max-w-[140px]"
+            className="rounded-lg border border-[#181822] bg-[#F5C84C] px-1.5 py-1 font-pixel text-[10px] xl:text-[10px] text-[#181822] whitespace-nowrap truncate max-w-[140px]"
             title={lang === 'id' ? 'Tahap / Ronde & Fase pertempuran saat ini' : 'Current Stage / Round & Combat Phase'}
           >
             {stageTitle} · {lang === 'id' ? `F${phase}` : `P${phase}`}
           </span>
           {isRanked && (
             <span
-              className="hidden xl:inline-block rounded-lg border border-[#8CCF8A]/50 bg-[#15281F] px-1.5 py-0.5 font-mono-keeb text-[9px] font-bold text-[#8CCF8A] whitespace-nowrap shrink-0"
+              className="hidden xl:inline-block rounded-lg border border-[#8CCF8A]/50 bg-[#15281F] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#8CCF8A] whitespace-nowrap shrink-0"
               title={
                 lang === 'id'
                   ? 'Mode Ranked: 0% Efek Skin & Deskmat (Adil!)'
@@ -450,7 +450,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
           {overtimeSpeedMult > 1 && (
             <span
               title={lang === 'id' ? 'Overtime: Paket melaju lebih cepat!' : 'Overtime: Packets move faster!'}
-              className="rounded-lg border border-[#181822] bg-[#FF5559] px-1 py-0.5 font-pixel text-[8px] text-white whitespace-nowrap shrink-0 animate-pulse"
+              className="rounded-lg border border-[#181822] bg-[#FF5559] px-1 py-0.5 font-pixel text-[10px] text-white whitespace-nowrap shrink-0 animate-pulse"
             >
               OT ×{overtimeSpeedMult.toFixed(1)}
             </span>
@@ -486,13 +486,13 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
               title={bossInfo.description[lang]}
               className="rounded border border-[#181822] bg-[#3A2029] px-1.5 py-0.5 font-mono-keeb text-[10px] font-bold text-[#FF91B5] truncate shrink-0 max-w-[95px]"
             >
-              {bossInfo.name}
+              {bossInfo.name[lang]}
             </span>
           )}
           <div className="min-w-0 flex-1 text-right space-y-0.5">
             <div className="flex items-center justify-end gap-1.5 min-w-0 whitespace-nowrap">
               {rivalCharacterName && (
-                <div className="font-mono-keeb text-[9px] text-[#F4EBDD]/65 truncate leading-none">
+                <div className="font-mono-keeb text-[10px] text-[#F4EBDD]/65 truncate leading-none">
                   {rivalCharacterName} ·
                 </div>
               )}
@@ -540,7 +540,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                       bar.isPcb ? 'bg-[#2A141A]/70 ring-1 ring-[#FF5559]/35' : ''
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-0.5 font-mono-keeb text-[7px] xl:text-[8px] font-bold text-[#F4EBDD]/85 leading-none tabular-nums">
+                    <div className="flex items-center justify-between gap-0.5 font-mono-keeb text-[10px] xl:text-[10px] font-bold text-[#F4EBDD]/85 leading-none tabular-nums">
                       <span className="truncate">{bar.tag}</span>
                       <span>{bar.val}</span>
                     </div>
@@ -565,7 +565,7 @@ export const ArenaHeader: React.FC<ArenaHeaderProps> = ({
                 }
                 className="w-[56px] xl:w-[64px] shrink-0 rounded-lg border border-[#3B262D] bg-[#0E111B] p-1 space-y-0.5 text-left"
               >
-                <div className="flex items-center justify-between gap-0.5 font-mono-keeb text-[7px] xl:text-[8px] font-bold text-[#F5C84C] leading-none tabular-nums">
+                <div className="flex items-center justify-between gap-0.5 font-mono-keeb text-[10px] xl:text-[10px] font-bold text-[#F5C84C] leading-none tabular-nums">
                   <span className="truncate">{lang === 'id' ? 'TAMENG' : 'SHIELD'}</span>
                   <span>{rivalGuard}</span>
                 </div>

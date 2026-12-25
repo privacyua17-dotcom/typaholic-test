@@ -273,9 +273,13 @@ export interface KeyboardSkin {
   vfx: KeyboardSkinVfx;
 }
 
+export type KeyboardCategory = 'classic' | 'custom' | 'vintage';
+
 export interface KeyboardCharacter {
   id: KeyboardCharacterId;
   name: string;
+  shortName?: string;
+  category?: KeyboardCategory;
   isStarter?: boolean;
   cost: number; // 0 = starter, >0 = Koin Bengkel
   promoCode?: string;
@@ -501,9 +505,9 @@ export interface ORingClip {
 
 export interface BossBlind {
   id: BossBlindId;
-  name: string;
+  name: Record<Language, string>;
   description: Record<Language, string>;
-  badge: string;
+  badge: Record<Language, string>;
 }
 
 export interface WordEntry {
@@ -685,21 +689,21 @@ export const LAN_EMOTES: LanEmoteDef[] = [
   {
     id: 'gg',
     hotkey: 'F1',
-    label: { id: 'MANTAP!', en: 'GG!' },
+    label: { id: 'MANTAP!', en: 'NICE!' },
     variant: 'cat_happy',
     color: '#8CCF8A',
   },
   {
     id: 'fast',
     hotkey: 'F2',
-    label: { id: 'GAS!', en: 'GAS!' },
+    label: { id: 'GAS!', en: "LET'S GO!" },
     variant: 'cat_cool',
     color: '#57DCE0',
   },
   {
     id: 'ouch',
     hotkey: 'F3',
-    label: { id: 'WADUH!', en: 'WHOA!' },
+    label: { id: 'WADUH!', en: 'WHOOPS!' },
     variant: 'cat_sad',
     color: '#FF5559',
   },

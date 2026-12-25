@@ -103,7 +103,7 @@ export function getComboTierInfo(streak: number): ComboTierInfo {
       ultChargeMult: 1.2,
       cashEveryThree: false,
       label: { id: 'MEMBARA II', en: 'BLAZING II' },
-      shortLabel: 'MEMBARA II',
+      shortLabel: 'BLAZING II',
       color: '#FF9159',
       min: 6,
       nextMin: 10,
@@ -275,7 +275,7 @@ export function computeWordScore(input: ScoreComputationInput): ScoreBreakdown {
     xMultProduct *= comboInfo.dmgMult;
     if (comboInfo.cashEveryThree && cleanStreak >= 10 && cleanStreak % 3 === 0) {
       cashGain += 1;
-      notes.push(`${comboInfo.shortLabel} +$1`);
+      notes.push(`${comboInfo.label[lang]} +$1`);
     }
   }
 

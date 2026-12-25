@@ -1929,9 +1929,9 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
               { tag: lang === 'en' ? 'RIGHT' : 'KANAN', val: blocks.right, max: blocks.rightMax, isMain: false },
             ].map((b) => (
               <div key={b.tag} className="space-y-0.5">
-                <div className="flex items-center justify-between font-mono-keeb text-[9px] font-bold text-[#F4EBDD]/85 leading-none tabular-nums">
-                  <span className={compact ? 'text-[8px]' : 'text-[9px]'}>{b.tag}</span>
-                  <span className={compact ? 'text-[8px]' : 'text-[9px]'}>{b.val}</span>
+                <div className="flex items-center justify-between font-mono-keeb text-[10px] font-bold text-[#F4EBDD]/85 leading-none tabular-nums">
+                  <span className={compact ? 'text-[10px]' : 'text-[10px]'}>{b.tag}</span>
+                  <span className={compact ? 'text-[10px]' : 'text-[10px]'}>{b.val}</span>
                 </div>
                 <TactileHpBar
                   val={b.val}
@@ -1948,7 +1948,7 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
 
           {/* Crisp Shield Bar */}
           <div className="flex items-center gap-1.5">
-            <span className="font-pixel text-[7px] text-[#8CCF8A] shrink-0">
+            <span className="font-pixel text-[10px] text-[#8CCF8A] shrink-0">
               {lang === 'en' ? 'SHLD' : 'TMG'}
             </span>
             <div className="flex-1">
@@ -1962,7 +1962,7 @@ export const KeyboardVisual: React.FC<KeyboardVisualProps> = ({
                 lang={lang}
               />
             </div>
-            <span className="font-mono-keeb text-[9px] font-extrabold text-[#8CCF8A] tabular-nums shrink-0">
+            <span className="font-mono-keeb text-[10px] font-extrabold text-[#8CCF8A] tabular-nums shrink-0">
               {shieldAmount}
             </span>
           </div>

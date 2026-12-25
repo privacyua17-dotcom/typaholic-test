@@ -286,8 +286,9 @@ function buildVocabRecallQuiz(words: string[], lang: Language): VocabQuizQuestio
 
 const DualHandGuide: React.FC<{
   activeFinger: FingerCode | null;
+  targetChar?: string | null;
   lang: Language;
-}> = ({ activeFinger, lang }) => {
+}> = ({ activeFinger, targetChar, lang }) => {
   const fingerInfo = activeFinger ? FINGER_META[activeFinger] : null;
   const renderHand = (side: 'left' | 'right') => {
     const fingers: FingerCode[] =
@@ -305,8 +306,8 @@ const DualHandGuide: React.FC<{
           width="74"
           height="28"
           rx="10"
-          fill="#1D2030"
-          stroke="#353B56"
+          fill="#1A1C2E"
+          stroke="#2F3454"
           strokeWidth="2.5"
         />
         {fingers.map((fCode, i) => {
@@ -323,13 +324,13 @@ const DualHandGuide: React.FC<{
                 width="12"
                 height={h + 4}
                 rx="6"
-                fill={isActive ? col : '#262A3E'}
-                stroke={isActive ? '#FFFFFF' : col}
+                fill={isActive ? col : '#242740'}
+                stroke={isActive ? '#EFEAD8' : col}
                 strokeWidth={isActive ? '2.2' : '1.4'}
-                opacity={isActive ? 1 : 0.72}
+                opacity={isActive ? 1 : 0.75}
               />
               {isActive && (
-                <circle cx={x + 6} cy={y + 6} r="3" fill="#181822" />
+                <circle cx={x + 6} cy={y + 6} r="3" fill="#0D0E17" />
               )}
             </g>
           );
@@ -341,8 +342,8 @@ const DualHandGuide: React.FC<{
           width="16"
           height="10"
           rx="5"
-          fill="#262A3E"
-          stroke="#57DCE0"
+          fill="#242740"
+          stroke="#52D6DE"
           strokeWidth="1.2"
           opacity="0.7"
         />
@@ -351,22 +352,21 @@ const DualHandGuide: React.FC<{
   };
 
   return (
-    <div className="rounded-xl border border-[#2C2F45] bg-[#141622]/90 px-3 sm:px-4 py-2 sm:py-2.5">
-      {/* Mobile (< md) slim 1-line finger indicator bar */}
-      <div className="flex md:hidden items-center justify-between gap-2 font-mono-keeb text-xs">
-        <span className="inline-flex items-center gap-1.5 font-pixel text-[9px] text-[#F4EBDD]/70 shrink-0">
-          <Hand className="w-3.5 h-3.5 text-[#57DCE0]" />
-          <span>{lang === 'id' ? '10 JARI' : '10-FINGER'}</span>
-        </span>
+    <div className="rounded-xl border-2 border-[#0D0E17] bg-[#1A1C2E]/95 px-3 sm:px-4 py-2 sm:py-2.5">
+      {/* Mobile (< md) slim 1-line finger indicator pill */}
+      <div className="flex md:hidden items-center justify-center gap-2 font-mono-keeb text-[11.5px] font-bold">
+        <Hand className="w-3.5 h-3.5 text-[#52D6DE] shrink-0" />
         <span
-          className="font-display text-xs font-extrabold truncate"
-          style={{ color: fingerInfo ? fingerInfo.color : '#57DCE0' }}
+          className="truncate"
+          style={{ color: fingerInfo ? fingerInfo.color : '#52D6DE' }}
         >
           {fingerInfo
-            ? fingerInfo[lang]
+            ? targetChar
+              ? `${fingerInfo[lang]} → ${lang === 'id' ? 'Tekan' : 'Press'} [${targetChar.toUpperCase()}]`
+              : fingerInfo[lang]
             : lang === 'id'
-            ? 'Home Row (ASDF · JKL;)'
-            : 'Home Row (ASDF · JKL;)'}
+            ? 'Siap di Home Row (ASDF · JKL;)'
+            : 'Rest on Home Row (ASDF · JKL;)'}
         </span>
       </div>
 
@@ -374,16 +374,18 @@ const DualHandGuide: React.FC<{
       <div className="hidden md:flex flex-wrap items-center justify-center gap-4">
         {renderHand('left')}
         <div className="text-center min-w-[165px]">
-          <div className="font-pixel text-[9px] text-[#F4EBDD]/60 flex items-center justify-center gap-1">
-            <Hand className="w-3 h-3 text-[#57DCE0]" />
-            <span>{lang === 'id' ? 'PANDUAN 10 JARI' : '10-FINGER GUIDE'}</span>
+          <div className="font-mono-keeb text-[10.5px] font-bold uppercase tracking-wider text-[#9BA3C2] flex items-center justify-center gap-1">
+            <Hand className="w-3 h-3 text-[#52D6DE]" />
+            <span>{lang === 'id' ? 'Panduan 10 Jari' : '10-Finger Guide'}</span>
           </div>
           <div
             className="font-display text-sm font-extrabold mt-1"
-            style={{ color: fingerInfo ? fingerInfo.color : '#57DCE0' }}
+            style={{ color: fingerInfo ? fingerInfo.color : '#52D6DE' }}
           >
             {fingerInfo
-              ? fingerInfo[lang]
+              ? targetChar
+                ? `${fingerInfo[lang]} → [${targetChar.toUpperCase()}]`
+                : fingerInfo[lang]
               : lang === 'id'
               ? 'Siap di Home Row (ASDF · JKL;)'
               : 'Rest on Home Row (ASDF · JKL;)'}
@@ -441,13 +443,15 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
     return { weakLetters, weakWords };
   }, [initialSeed, profile.keyConfidence, profile.matchHistory]);
 
+  const hasWeakSeed =
+    Boolean(initialSeed) &&
+    ((initialSeed?.weakLetters?.length ?? 0) > 0 || (initialSeed?.weakWords?.length ?? 0) > 0);
   const [modeId, setModeId] = useState<PracticeModeId>(() =>
-    initialSeed &&
-    ((initialSeed.weakLetters?.length ?? 0) > 0 || (initialSeed.weakWords?.length ?? 0) > 0)
-      ? 'weakness_drill'
-      : 'home_row'
+    hasWeakSeed ? 'weakness_drill' : 'home_row'
   );
-  const [sessionPhase, setSessionPhase] = useState<'ready' | 'running' | 'summary'>('running');
+  const [sessionPhase, setSessionPhase] = useState<'ready' | 'running' | 'summary'>(() =>
+    hasWeakSeed ? 'running' : 'ready'
+  );
   const [drillQueue, setDrillQueue] = useState<string[]>(() =>
     buildDrillQueue(
       initialSeed &&
@@ -492,6 +496,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
   const sessionMissedWordsRef = useRef<Set<string>>(new Set());
   const [sessionMissedWords, setSessionMissedWords] = useState<string[]>([]);
   const [consistencyPct, setConsistencyPct] = useState(0);
+  const [liveConsistencyPct, setLiveConsistencyPct] = useState(0);
   const rewardClaimedThisRunRef = useRef(false);
   const quizBonusClaimedRef = useRef(false);
 
@@ -515,17 +520,19 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
     }
   }, [mobileKeyboardMode, profile.mobileKeyboardMode]);
 
+  const mobileInputModeRef = useRef(mobileInputMode);
+  mobileInputModeRef.current = mobileInputMode;
+
   const handleToggleMobileInputMode = useCallback(() => {
-    setMobileInputMode((prev) => {
-      const next = prev === 'arcade' ? 'os' : 'arcade';
-      try {
-        window.localStorage.setItem('typaholic_mobile_input_mode', next);
-      } catch {
-        // ignore storage errors
-      }
-      onChangeMobileKeyboardMode?.(next === 'os' ? 'device_keyboard' : 'web_pad');
-      return next;
-    });
+    const next: 'arcade' | 'os' = mobileInputModeRef.current === 'arcade' ? 'os' : 'arcade';
+    mobileInputModeRef.current = next;
+    setMobileInputMode(next);
+    try {
+      window.localStorage.setItem('typaholic_mobile_input_mode', next);
+    } catch {
+      // ignore storage errors
+    }
+    onChangeMobileKeyboardMode?.(next === 'os' ? 'device_keyboard' : 'web_pad');
   }, [onChangeMobileKeyboardMode]);
 
   const [vocabQuiz, setVocabQuiz] = useState<VocabQuizQuestion[]>([]);
@@ -567,6 +574,7 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       setVocabQuizBonusNow(false);
       setSessionMissedWords([]);
       setConsistencyPct(0);
+      setLiveConsistencyPct(0);
       sessionStartRef.current = null;
       lastStrokeAtRef.current = null;
       strokeDeltasRef.current = [];
@@ -798,6 +806,9 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
         soundEngine.playKeystroke(nextBuf.length - 1);
         if (typeof deltaMs === 'number' && deltaMs >= 40 && deltaMs <= 1800) {
           strokeDeltasRef.current.push(deltaMs);
+          if (strokeDeltasRef.current.length >= 2) {
+            setLiveConsistencyPct(computeKeystrokeConsistencyPct(strokeDeltasRef.current));
+          }
         }
         confidenceEventsRef.current.push({ expected: ch, correct: true, deltaMs });
         setCorrectStrokes((c) => c + 1);
@@ -831,6 +842,9 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
       soundEngine.playKeystroke(typedBuf.length);
       if (typeof deltaMs === 'number' && deltaMs >= 40 && deltaMs <= 1800) {
         strokeDeltasRef.current.push(deltaMs);
+        if (strokeDeltasRef.current.length >= 2) {
+          setLiveConsistencyPct(computeKeystrokeConsistencyPct(strokeDeltasRef.current));
+        }
       }
       confidenceEventsRef.current.push({ expected: targetCh, correct: true, deltaMs });
       setCorrectStrokes((c) => c + 1);
@@ -998,8 +1012,8 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
     },
     {
       id: 'wave_endurance',
-      title: { id: 'Ketahanan Gelombang', en: 'Wave Endurance' },
-      sub: { id: 'Gaya Shark Attack · 3 Sekring', en: 'Shark Attack style · 3 Fuses' },
+      title: { id: 'Gelombang Mengalir', en: 'Wave Endurance' },
+      sub: { id: 'Kata meluncur · 3 Sekring', en: 'Gliding words · 3 Fuses' },
       icon: Waves,
     },
     {
@@ -1010,122 +1024,190 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
     },
     {
       id: 'vocab_builder',
-      title: { id: 'Bangun Kosakata', en: 'Vocab Builder' },
+      title: { id: 'Kosakata & Arti', en: 'Vocab Builder' },
       sub: { id: 'Arti kata & kuis ingatan', en: 'Word meanings & recall quiz' },
       icon: BookOpen,
     },
   ];
 
+  const activeModeMeta = modes.find((m) => m.id === modeId) || modes[0];
+
   return (
     <div
-      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-4 pt-4 pb-20 sm:px-8 lg:pb-6 flex flex-col items-center`}
+      className={`relative min-h-app-screen w-full ${activeDeskmat.cssClass} px-2.5 pt-3 pb-20 sm:px-6 sm:pt-5 lg:pb-6 flex flex-col items-center`}
     >
       <input {...mobileTyping.inputProps} />
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
-        <div className="absolute inset-0 bg-black/35" />
+        <div className="hidden lg:block">
+          <DeskmatArtOverlay deskmatId={activeDeskmat.id} variant="stage" />
+        </div>
+        <div className="absolute inset-0 bg-[#11121F]/80 lg:bg-[#11121F]/50" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[1120px] space-y-4">
-        {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#3A3A4E] pb-3">
-          <div className="flex items-center gap-3">
+      <div className="relative z-10 w-full max-w-[1080px] space-y-3 sm:space-y-4">
+        {/* Slim Header / Active Drill Top Bar */}
+        {sessionPhase === 'running' ? (
+          <header className="pixel-panel flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <div className="flex items-center gap-2 min-w-0 font-mono-keeb text-[11.5px] sm:text-xs font-extrabold tabular-nums">
+              <span className="text-[#52D6DE]">{liveWpm} WPM</span>
+              <span className="text-[#9BA3C2]">·</span>
+              <span className="text-[#78C87A]">
+                {accuracyPct}% {lang === 'id' ? 'Akurasi' : 'Acc'}
+              </span>
+              <span className="text-[#9BA3C2]">·</span>
+              <span className="text-[#9F7AEA]">
+                {liveConsistencyPct}% {lang === 'id' ? 'Konsistensi' : 'Cons'}
+              </span>
+              {modeId === 'sprint_60' && (
+                <>
+                  <span className="text-[#9BA3C2]">·</span>
+                  <span className="text-[#F0B93C]">{sprintSecLeft}s</span>
+                </>
+              )}
+              {modeId === 'wave_endurance' && (
+                <>
+                  <span className="text-[#9BA3C2]">·</span>
+                  <span className="text-[#52D6DE]">W{waveStage}</span>
+                  <span className="inline-flex items-center gap-0.5 ml-1">
+                    {Array.from({ length: 3 }).map((_, idx) => (
+                      <Heart
+                        key={idx}
+                        className={`w-3.5 h-3.5 ${
+                          idx < waveFuses ? 'fill-[#EB5358] text-[#EB5358]' : 'text-[#9BA3C2]/30'
+                        }`}
+                      />
+                    ))}
+                  </span>
+                </>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => {
                 soundEngine.playKeystroke(0);
-                onBack();
+                setSessionPhase('ready');
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#181822] bg-[#242434] px-3.5 py-2 font-pixel text-[11px] text-white keeb-shadow-sm hover:bg-[#313148] cursor-pointer"
+              className="pixel-btn inline-flex items-center gap-1.5 rounded-lg bg-[#2F3454] px-2.5 py-1.5 font-mono-keeb text-[11px] font-bold text-[#EFEAD8] hover:bg-[#3A4068] cursor-pointer min-h-[34px]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{lang === 'id' ? 'MENU [ESC]' : 'MENU [ESC]'}</span>
+              <span>{lang === 'id' ? 'Keluar' : 'Exit'}</span>
             </button>
-            <div>
-              <h1 className="font-pixel text-sm sm:text-base text-[#8CCF8A] flex items-center gap-2">
-                <Keyboard className="w-4 h-4 text-[#57DCE0]" />
-                <span>
-                  {lang === 'id'
-                    ? 'LATIHAN NGETIK & PANDUAN 10 JARI'
-                    : 'TYPING PRACTICE & 10-FINGER TRAINER'}
-                </span>
-              </h1>
-              <p className="font-mono-keeb text-[11px] text-[#F4EBDD]/70">
-                {lang === 'id'
-                  ? 'Bebas tekanan duel · +10 Koin Harian setelah sesi latihan!'
-                  : 'Zero Ranked RP penalty · +10 Daily Coins after completing a session!'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono-keeb text-xs tabular-nums">
-            <span className="rounded-lg border border-[#181822] bg-[#161722] px-3 py-1.5 font-extrabold text-[#57DCE0]">
-              {liveWpm} WPM
-            </span>
-            <span className="rounded-lg border border-[#181822] bg-[#161722] px-3 py-1.5 font-extrabold text-[#8CCF8A]">
-              {accuracyPct}% {lang === 'id' ? 'Akurasi' : 'Acc'}
-            </span>
-            {modeId === 'sprint_60' && (
-              <span className="rounded-lg border border-[#F5C84C] bg-[#302815] px-3 py-1.5 font-extrabold text-[#F5C84C]">
-                {sprintSecLeft}s
-              </span>
-            )}
-            {modeId === 'wave_endurance' && (
-              <>
-                <span className="rounded-lg border border-[#57DCE0] bg-[#152933] px-3 py-1.5 font-extrabold text-[#57DCE0]">
-                  {lang === 'id' ? `Wave ${waveStage}` : `Wave ${waveStage}`} · {waveScore} pts
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#FF5559] bg-[#331820] px-2.5 py-1.5 font-extrabold text-[#FF8C8F]">
-                  {Array.from({ length: 3 }).map((_, idx) => (
-                    <Heart
-                      key={idx}
-                      className={`w-3.5 h-3.5 ${
-                        idx < waveFuses ? 'fill-[#FF5559] text-[#FF5559]' : 'opacity-25'
-                      }`}
-                    />
-                  ))}
-                </span>
-              </>
-            )}
-          </div>
-        </header>
-
-        {/* 6 Mode Tabs */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-          {modes.map((m) => {
-            const Icon = m.icon;
-            const active = modeId === m.id;
-            return (
+          </header>
+        ) : (
+          <header className="flex flex-wrap items-center justify-between gap-2.5 border-b-2 border-[#2F3454] pb-2.5 sm:pb-3">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
-                key={m.id}
                 type="button"
-                onClick={() => resetSession(m.id)}
-                className={`rounded-xl border-2 p-2.5 text-left transition-all cursor-pointer ${
-                  active
-                    ? 'border-[#8CCF8A] bg-[#182B20] keeb-shadow-sm'
-                    : 'border-[#181822] bg-[#20202C]/92 hover:bg-[#2A2B3D]'
-                }`}
+                onClick={() => {
+                  soundEngine.playKeystroke(0);
+                  onBack();
+                }}
+                className="pixel-btn inline-flex items-center gap-1.5 rounded-xl bg-[#242740] px-3 py-2 font-mono-keeb text-[11.5px] font-bold text-[#EFEAD8] hover:bg-[#2F3454] cursor-pointer min-h-[38px] shrink-0"
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span
-                    className={`font-display text-xs font-extrabold truncate ${
-                      active ? 'text-[#8CCF8A]' : 'text-white'
-                    }`}
-                  >
-                    {m.title[lang]}
-                  </span>
-                  <Icon className="w-3.5 h-3.5 shrink-0 text-[#57DCE0]" />
-                </div>
-                <div className="font-mono-keeb text-[10px] text-[#F4EBDD]/65 truncate mt-0.5">
-                  {m.sub[lang]}
-                </div>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'Menu' : 'Menu'}<span className="hidden sm:inline"> [ESC]</span></span>
               </button>
-            );
-          })}
-        </div>
+              <div className="min-w-0">
+                <h1 className="font-mono-keeb text-[15px] sm:text-base font-extrabold text-[#78C87A] flex items-center gap-1.5 sm:gap-2">
+                  <Keyboard className="w-4 h-4 text-[#52D6DE] shrink-0" />
+                  <span className="truncate">
+                    {lang === 'id'
+                      ? 'Latihan 10 Jari & Kecepatan'
+                      : 'Typing & 10-Finger Trainer'}
+                  </span>
+                </h1>
+                <p className="font-mono-keeb text-[11px] text-[#9BA3C2]">
+                  {lang === 'id'
+                    ? 'Bebas tekanan duel · +10 Koin Harian setelah sesi latihan'
+                    : 'Zero Ranked RP penalty · +10 Daily Coins per completed drill'}
+                </p>
+              </div>
+            </div>
+          </header>
+        )}
+
+        {/* Pre-Drill Program Picker (hidden while actively typing or in summary) */}
+        {sessionPhase === 'ready' && (
+          <section className="space-y-3">
+            <div className="pixel-panel p-3 sm:p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-mono-keeb text-xs sm:text-sm font-extrabold text-[#EFEAD8]">
+                  {lang === 'id' ? 'Pilih Program Latihan' : 'Choose a Practice Drill'}
+                </h2>
+                <span className="inline-flex items-center gap-1.5 font-mono-keeb text-[11px] text-[#F0B93C]">
+                  {profile.dailyPracticeBonusDate === getTodayDateKey() ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#78C87A]" />
+                      <span className="text-[#78C87A]">
+                        {lang === 'id' ? 'Bonus harian diklaim' : 'Daily bonus claimed'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Flame className="w-3.5 h-3.5 text-[#F0B93C]" />
+                      <span>{lang === 'id' ? '+10 Koin Harian siap' : '+10 Daily Coins ready'}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {modes.map((m) => {
+                  const Icon = m.icon;
+                  const active = modeId === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => resetSession(m.id)}
+                      className={`pixel-card-raised rounded-xl p-3 text-left transition-all cursor-pointer flex items-center gap-3 min-h-[60px] ${
+                        active
+                          ? '!border-[#78C87A] !bg-[#1A2D26]'
+                          : 'hover:!bg-[#2F3454]'
+                      }`}
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-lg border-2 border-[#0D0E17] flex items-center justify-center shrink-0 ${
+                          active ? 'bg-[#78C87A] text-[#0D0E17]' : 'bg-[#1A1C2E] text-[#52D6DE]'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-display text-[13px] font-extrabold text-[#EFEAD8] leading-tight">
+                          {m.title[lang]}
+                        </div>
+                        <div className="font-mono-keeb text-[11px] text-[#9BA3C2] mt-0.5 leading-snug">
+                          {m.sub[lang]}
+                        </div>
+                      </div>
+                      <Play className="w-4 h-4 text-[#52D6DE] shrink-0 opacity-80" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#2F3454]">
+                <span className="font-mono-keeb text-[11px] text-[#9BA3C2]">
+                  {lang === 'id'
+                    ? `Terpilih: ${activeModeMeta.title.id}`
+                    : `Selected: ${activeModeMeta.title.en}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => resetSession(modeId)}
+                  className="pixel-btn inline-flex items-center gap-2 rounded-xl bg-[#52D6DE] px-4 py-2 font-mono-keeb text-xs font-extrabold text-[#0D0E17] cursor-pointer min-h-[38px]"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>{lang === 'id' ? 'Mulai Latihan' : 'Start Drill'}</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Main Practice Arena or Summary */}
-        {sessionPhase === 'summary' ? (
+        {sessionPhase === 'ready' ? null : sessionPhase === 'summary' ? (
           <div className="rounded-2xl border-[3px] border-[#8CCF8A] bg-[#20202C]/96 p-6 keeb-shadow-lg space-y-5 text-center">
             <Award className="w-12 h-12 text-[#F5C84C] mx-auto" />
             <div className="space-y-1">
@@ -1620,10 +1702,10 @@ export const TypingPracticeScreen: React.FC<TypingPracticeScreenProps> = ({
             )}
 
             {/* Dual-Hand 10-Finger Visual Guide */}
-            <DualHandGuide activeFinger={activeFinger} lang={lang} />
+            <DualHandGuide activeFinger={activeFinger} targetChar={expectedChar} lang={lang} />
 
             {/* Live Progress Hint + Daily Coin Banner */}
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-keeb text-[11px] text-[#F4EBDD]/70">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-keeb text-[11px] text-[#9BA3C2]">
               <span className="inline-flex items-center gap-1.5">
                 {profile.dailyPracticeBonusDate === getTodayDateKey() ? (
                   <>
