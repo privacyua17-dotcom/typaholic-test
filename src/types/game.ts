@@ -347,6 +347,7 @@ export interface PlayerProfile {
   hasCompletedOnboarding?: boolean;
   dailyPracticeBonusDate?: string;
   masteredWords?: string[];
+  claimedAchievements?: string[];
   keyConfidence?: Record<string, KeyConfidenceEntry>;
   updatedAt?: number;
 }
@@ -609,6 +610,12 @@ export interface MatchStats {
   coinsEarned: number;
   streakBonusCoins?: number;
   dailyMissionCoins?: number;
+  achievementCoins?: number;
+  newlyUnlockedAchievements?: Array<{
+    id: string;
+    title: Record<Language, string>;
+    rewardCoins: number;
+  }>;
   xpEarned: number;
   newlyDiscoveredItems?: string[];
   isDailyRun?: boolean;

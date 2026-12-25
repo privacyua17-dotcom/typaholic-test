@@ -57,6 +57,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   unlockedSkins: ['office_matte_black', 'office_classic_white'],
   unlockedBackgrounds: ['polos_hitam', 'polos_putih_mint'],
   claimedCodes: [],
+  claimedAchievements: [],
   discoveredItems: [],
   discoveredMerges: [],
   bestDuelDamage: 0,
@@ -331,6 +332,7 @@ export function normalizePlayerProfile(rawObj: Partial<PlayerProfile>): PlayerPr
     unlockedSkins,
     unlockedBackgrounds,
     claimedCodes: uniqueStringArray(parsed.claimedCodes),
+    claimedAchievements: uniqueStringArray(parsed.claimedAchievements),
     discoveredItems: uniqueStringArray(parsed.discoveredItems),
     discoveredMerges: uniqueStringArray(parsed.discoveredMerges),
     masteredWords: uniqueStringArray(parsed.masteredWords),
@@ -631,6 +633,9 @@ export function mergePlayerProfiles(
   const claimedCodes = Array.from(
     new Set([...guest.claimedCodes, ...cloud.claimedCodes])
   );
+  const claimedAchievements = Array.from(
+    new Set([...(guest.claimedAchievements || []), ...(cloud.claimedAchievements || [])])
+  );
 
   // Pick higher (level, xp) progression
   const cloudXpTotal = cloud.level * 1_000_000 + cloud.xp;
@@ -722,6 +727,7 @@ export function mergePlayerProfiles(
     discoveredItems,
     discoveredMerges,
     claimedCodes,
+    claimedAchievements,
     equippedSkinByCharacter: mergedSkinMap,
     matchHistory,
     dailyBestDate: dailyBestStage > 0 || dailyBestWpm > 0 ? today : '',

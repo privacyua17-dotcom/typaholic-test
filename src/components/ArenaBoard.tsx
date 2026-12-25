@@ -2489,7 +2489,10 @@ export const ArenaBoard: React.FC<ArenaBoardProps> = ({
           return;
         }
         if (isLan) {
-          lanClient.send({ type: 'ROUND_RESULT', lostByKo: true });
+          next.main = 1;
+          playerBlocksRef.current = next;
+          setPlayerBlocks(next);
+          return;
         }
         finishRound(false, 'LOSS_KO');
       }

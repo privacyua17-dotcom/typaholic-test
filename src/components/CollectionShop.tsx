@@ -43,7 +43,7 @@ interface CollectionShopProps {
   equippedSkinId: SkinId;
   equippedBgId: ArenaBackgroundId;
   initialTab?: 'characters' | 'backgrounds' | 'promo';
-  onEquipCharacter: (id: KeyboardCharacterId) => void;
+  onEquipCharacter: (id: KeyboardCharacterId, previewSkinId?: SkinId) => void;
   onPurchaseCharacter: (id: KeyboardCharacterId, cost: number) => void;
   onEquipSkin: (id: SkinId) => void;
   onEquipBackground: (id: ArenaBackgroundId) => void;
@@ -538,7 +538,7 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                         onClick={() => {
                           soundEngine.unlock();
                           soundEngine.playKeystroke(3, inspectedChar.switchProfile);
-                          onEquipCharacter(inspectedChar.id);
+                          onEquipCharacter(inspectedChar.id, drawerSkin.id);
                         }}
                         className={`flex-1 rounded-lg border-2 border-[#181822] px-2.5 py-1.5 font-mono-keeb text-[10px] font-extrabold cursor-pointer whitespace-nowrap ${
                           inspectedCharEquipped
@@ -836,7 +836,10 @@ export const CollectionShop: React.FC<CollectionShopProps> = ({
                       onClick={() => {
                         soundEngine.unlock();
                         soundEngine.playKeystroke(3, inspectedChar.switchProfile);
-                        onEquipCharacter(inspectedChar.id);
+                        onEquipCharacter(
+                          inspectedChar.id,
+                          drawerSkinUnlocked ? drawerSkin.id : undefined
+                        );
                       }}
                       className={`flex-1 min-w-[180px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#181822] py-2.5 px-4 font-pixel text-xs cursor-pointer ${
                         inspectedCharEquipped

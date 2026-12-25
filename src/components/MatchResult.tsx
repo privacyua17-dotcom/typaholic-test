@@ -395,6 +395,15 @@ export const MatchResult: React.FC<MatchResultProps> = ({
                   +🪙 {stats.dailyMissionCoins} {lang === 'id' ? 'Misi Harian' : 'Daily Mission'}
                 </span>
               )}
+              {(stats.newlyUnlockedAchievements?.length || 0) > 0 && (
+                <span
+                  title={stats.newlyUnlockedAchievements!.map((a) => a.title[lang]).join(', ')}
+                  className="inline-flex items-center gap-1 rounded border border-[#F0B93C]/70 bg-[#3A2E14] px-2 py-0.5 text-[11px] text-[#F0B93C]"
+                >
+                  🏆 {lang === 'id' ? 'PENCAPAIAN BARU!' : 'NEW ACHIEVEMENT!'} +🪙{' '}
+                  {stats.achievementCoins || 0}
+                </span>
+              )}
               {(stats.streakBonusCoins || 0) > 0 && (
                 <span className="inline-flex items-center gap-1 rounded border border-[#F5C84C]/50 bg-[#F5C84C]/15 px-2 py-0.5 text-[11px] text-[#F5C84C]">
                   <Flame className="w-3 h-3" />

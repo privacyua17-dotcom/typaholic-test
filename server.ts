@@ -221,6 +221,7 @@ interface LanRoom {
   pausedPlayerId: string | null;
   pausedPlayerName: string | null;
   pauseExpiresAt: number | null;
+  matchActiveAt?: number;
   neutralWaveCounter: number;
   activeNeutralPackets: Map<string, NeutralPacketRecord>;
   processedEvents: Set<string>;
@@ -996,6 +997,9 @@ async function startServer() {
       }
 
       if (room.timerMode === 'combat') {
+        if (room.matchActiveAt && now < room.matchActiveAt) {
+          continue;
+        }
         room.combatSecondsLeft = Math.max(0, room.combatSecondsLeft - 1);
         broadcastTimerSync(room);
 
@@ -1230,6 +1234,7 @@ async function startServer() {
             pausedPlayerId: null,
             pausedPlayerName: null,
             pauseExpiresAt: null,
+            matchActiveAt: nowMs + 2600,
             neutralWaveCounter: 0,
             activeNeutralPackets: new Map(),
             processedEvents: new Set(),

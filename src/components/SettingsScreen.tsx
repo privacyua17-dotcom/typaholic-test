@@ -4,15 +4,19 @@ import { soundEngine } from '../engine/audio';
 import { ArenaBackgroundId, BgmPreset, Language } from '../types/game';
 import { anyModalOpen, isTextInputElement } from '../utils/inputGuard';
 import { DeskmatArtOverlay } from './DeskmatArtOverlay';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import {
   ArrowLeft,
+  Download,
   Globe,
   HelpCircle,
   Music,
+  Share,
   Sliders,
   Smartphone,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 
 interface SettingsScreenProps {
@@ -93,6 +97,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 }) => {
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [auditioningPreset, setAuditioningPreset] = useState<BgmPreset | null>(null);
+  const install = useInstallPrompt();
   const activeDeskmat = getDeskmatById(backgroundId);
 
   const auditionBgmPreset = React.useCallback(
@@ -410,6 +415,36 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   <span>{lang === 'id' ? 'Buka Info Awal & Akun' : 'Open Welcome & Account'}</span>
                 </button>
               )}
+              {!install.isInstalled && (
+                <div className="pt-2 border-t border-[#2F3454]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playKeystroke(2);
+                      void install.promptInstall();
+                    }}
+                    className="pixel-btn w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F0B93C] px-3 py-2 font-mono-keeb text-[11px] sm:text-xs font-extrabold text-[#0D0E17] hover:brightness-105 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4 shrink-0" />
+                    <span>
+                      {install.isIos
+                        ? lang === 'id'
+                          ? '📲 Install App (iOS Safari)'
+                          : '📲 Install App (iOS Safari)'
+                        : lang === 'id'
+                        ? '📲 Install App (Layar Utama)'
+                        : '📲 Install App (Home Screen)'}
+                    </span>
+                  </button>
+                  {!install.canInstall && (
+                    <p className="mt-1.5 font-mono-keeb text-[10px] text-[#9BA3C2] text-center leading-snug">
+                      {lang === 'id'
+                        ? 'Gunakan menu browser → Tambah ke Layar Utama / Install App.'
+                        : 'Use browser menu → Add to Home Screen / Install App.'}
+                    </p>
+                  )}
+                </div>
+              )}
             </section>
           </div>
         </div>
@@ -427,6 +462,57 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </button>
         </div>
       </div>
+
+      {install.showIosGuide && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={() => install.setShowIosGuide(false)}
+        >
+          <div
+            className="pixel-panel w-full max-w-sm rounded-2xl p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-pixel text-xs text-[#F0B93C]">
+                {lang === 'id' ? 'INSTALL DI SAFARI iOS' : 'INSTALL ON iOS SAFARI'}
+              </span>
+              <button
+                type="button"
+                onClick={() => install.setShowIosGuide(false)}
+                className="rounded-lg border-2 border-[#0D0E17] bg-[#242740] p-1 text-[#EFEAD8] cursor-pointer"
+                aria-label={lang === 'id' ? 'Tutup' : 'Close'}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-2 font-mono-keeb text-xs text-[#EFEAD8]">
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-2.5 flex items-center gap-2.5">
+                <Share className="w-4 h-4 text-[#52D6DE] shrink-0" />
+                <span>
+                  {lang === 'id'
+                    ? '1. Ketuk tombol Bagikan (Share) di bar bawah Safari.'
+                    : '1. Tap the Share button in Safari bottom bar.'}
+                </span>
+              </div>
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-2.5 flex items-center gap-2.5">
+                <Download className="w-4 h-4 text-[#78C87A] shrink-0" />
+                <span>
+                  {lang === 'id'
+                    ? '2. Pilih "Tambah ke Layar Utama" (Add to Home Screen).'
+                    : '2. Select "Add to Home Screen".'}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => install.setShowIosGuide(false)}
+              className="pixel-btn w-full rounded-xl bg-[#52D6DE] py-2 font-pixel text-xs text-[#0D0E17] cursor-pointer"
+            >
+              {lang === 'id' ? 'MENGERTI' : 'GOT IT'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

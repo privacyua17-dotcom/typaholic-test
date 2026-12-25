@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BOSS_CYCLE, getCharacterBalance } from './data/balance';
+import { evaluateAchievements } from './data/achievements';
 import {
   evaluateAvatarAndFrameUnlocks,
   sanitizeAvatarBgColor,
@@ -302,28 +303,50 @@ export default function App() {
   );
 
   const equipCharacter = useCallback(
-    (charId: KeyboardCharacterId, applySignatureSkin = false) => {
+    (
+      charId: KeyboardCharacterId,
+      applySignatureSkin = false,
+      overrideSkinId?: SkinId
+    ) => {
       const ch =
         KEYBOARD_CHARACTERS.find((c) => c.id === charId) || KEYBOARD_CHARACTERS[0];
       setSwitchProfile(ch.switchProfile);
+      const isValidOverride = Boolean(
+        overrideSkinId &&
+          profile.unlockedSkins.includes(overrideSkinId) &&
+          KEYBOARD_SKINS.some(
+            (s) => s.id === overrideSkinId && s.ownerCharacterId === ch.id
+          )
+      );
       const savedSkin = profile.equippedSkinByCharacter?.[ch.id];
       const isValidSaved =
         savedSkin &&
         profile.unlockedSkins.includes(savedSkin) &&
         KEYBOARD_SKINS.some((s) => s.id === savedSkin && s.ownerCharacterId === ch.id);
-      const nextSkinId = applySignatureSkin
+      const nextSkinId = isValidOverride
+        ? (overrideSkinId as SkinId)
+        : applySignatureSkin
         ? ch.skinId
         : isValidSaved
         ? savedSkin
         : ch.skinId;
       setSkinId(nextSkinId);
       updateProfile((prev) => {
+        const prevValidOverride = Boolean(
+          overrideSkinId &&
+            prev.unlockedSkins.includes(overrideSkinId) &&
+            KEYBOARD_SKINS.some(
+              (s) => s.id === overrideSkinId && s.ownerCharacterId === ch.id
+            )
+        );
         const prevSaved = prev.equippedSkinByCharacter?.[ch.id];
         const prevValid =
           prevSaved &&
           prev.unlockedSkins.includes(prevSaved) &&
           KEYBOARD_SKINS.some((s) => s.id === prevSaved && s.ownerCharacterId === ch.id);
-        const resolvedSkin = applySignatureSkin
+        const resolvedSkin = prevValidOverride
+          ? (overrideSkinId as SkinId)
+          : applySignatureSkin
           ? ch.skinId
           : prevValid
           ? prevSaved
@@ -742,11 +765,6 @@ export default function App() {
             ensureDailyMissionsOnProfile(profile).dailyMissions || [],
             draftStats
           );
-      const finalStats: MatchStats = {
-        ...draftStats,
-        dailyMissionCoins: missionOutcome.newlyClaimedCoins,
-      };
-      setMatchStats(finalStats);
 
       const historyEntry: MatchHistoryEntry = {
         id: `mh_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -810,11 +828,35 @@ export default function App() {
           (prevSynced.rankedWins || 0) + (mode === 'ranked_1v1' && wonMatch ? 1 : 0),
         rankedLosses:
           (prevSynced.rankedLosses || 0) + (mode === 'ranked_1v1' && !wonMatch ? 1 : 0),
+        matchHistory: [historyEntry, ...(prevSynced.matchHistory || [])].slice(0, 20),
+        bestDuelDamage: abandonedEarly
+          ? prevSynced.bestDuelDamage
+          : Math.max(prevSynced.bestDuelDamage, totalDamageDealt),
         bestEndlessStage: submitNextBestStage,
         bestWpm: abandonedEarly ? prevSynced.bestWpm : Math.max(prevSynced.bestWpm, avgWpm),
         totalWins: prevSynced.totalWins + (wonMatch ? 1 : 0),
       };
       const unlockCheck = evaluateAvatarAndFrameUnlocks(submitNextProfile);
+      const achPreview = abandonedEarly
+        ? {
+            newlyClaimed: [],
+            totalRewardCoins: 0,
+            claimedAchievements: prevSynced.claimedAchievements || [],
+          }
+        : evaluateAchievements({
+            ...submitNextProfile,
+            unlockedAvatars: unlockCheck.unlockedAvatars,
+            unlockedAvatarFrames: unlockCheck.unlockedAvatarFrames,
+          });
+
+      const finalStats: MatchStats = {
+        ...draftStats,
+        dailyMissionCoins: missionOutcome.newlyClaimedCoins,
+        achievementCoins: achPreview.totalRewardCoins,
+        newlyUnlockedAchievements: achPreview.newlyClaimed,
+      };
+      setMatchStats(finalStats);
+
       const newlyUnlockedTotal =
         unlockCheck.newlyUnlockedAvatars.length + unlockCheck.newlyUnlockedFrames.length;
       if (newlyUnlockedTotal > 0) {
@@ -886,8 +928,20 @@ export default function App() {
             : synced.dailyBestWpm,
         };
         const unlocked = evaluateAvatarAndFrameUnlocks(nextBase);
+        const achOutcome = abandonedEarly
+          ? {
+              totalRewardCoins: 0,
+              claimedAchievements: synced.claimedAchievements || [],
+            }
+          : evaluateAchievements({
+              ...nextBase,
+              unlockedAvatars: unlocked.unlockedAvatars,
+              unlockedAvatarFrames: unlocked.unlockedAvatarFrames,
+            });
         return {
           ...nextBase,
+          keebCoins: nextBase.keebCoins + achOutcome.totalRewardCoins,
+          claimedAchievements: achOutcome.claimedAchievements,
           unlockedAvatars: unlocked.unlockedAvatars,
           unlockedAvatarFrames: unlocked.unlockedAvatarFrames,
         };
@@ -897,8 +951,12 @@ export default function App() {
         void submitToLeaderboard(
           {
             ...submitNextProfile,
+            claimedAchievements: achPreview.claimedAchievements,
             keebCoins:
-              prevSynced.keebCoins + coinsEarned + prevAppliedMissions.newlyClaimedCoins,
+              prevSynced.keebCoins +
+              coinsEarned +
+              prevAppliedMissions.newlyClaimedCoins +
+              achPreview.totalRewardCoins,
           },
           cloudSession
         );
@@ -1353,7 +1411,9 @@ export default function App() {
           equippedSkinId={skinId}
           equippedBgId={backgroundId}
           initialTab={collectionTab}
-          onEquipCharacter={(id) => equipCharacter(id, false)}
+          onEquipCharacter={(id, previewSkinId) =>
+            equipCharacter(id, false, previewSkinId)
+          }
           onPurchaseCharacter={purchaseCharacter}
           onEquipSkin={equipSkin}
           onEquipBackground={equipBackground}

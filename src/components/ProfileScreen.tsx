@@ -24,6 +24,7 @@ import {
   STARTER_AVATAR_IDS,
   STARTER_FRAME_IDS,
 } from '../data/avatars';
+import { evaluateAchievements } from '../data/achievements';
 import {
   ArenaBackgroundId,
   AvatarFrameId,
@@ -512,35 +513,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     }
   };
 
-  const achievements = useMemo(() => {
-    const totalWins = profile.totalWins || 0;
-    const totalMatches = Math.max(totalWins, matchHistory.length);
-    const bestWpm = profile.bestWpm || 0;
-    const bestStage = profile.bestEndlessStage || 0;
-    const bestDmg = profile.bestDuelDamage || 0;
-    const parries = matchHistory.reduce((s, h) => s + (h.totalParries || 0), 0);
-    const words = matchHistory.reduce((s, h) => s + (h.wordsCompleted || 0), 0);
-    const bgCount = (profile.unlockedBackgrounds || []).length;
-    const avCount = unlockedAvatars.length;
-    const frCount = unlockedFrames.length;
-    const list = [
-      { id: 'first_win', title: { id: 'Kemenangan Perdana', en: 'First Victory' }, desc: { id: 'Menangkan 1 duel arena', en: 'Win 1 arena duel' }, cur: totalWins, target: 1, color: '#78C87A' },
-      { id: 'win_10', title: { id: 'Veteran Meja', en: 'Bench Veteran' }, desc: { id: 'Raih 10 total kemenangan', en: 'Reach 10 total wins' }, cur: totalWins, target: 10, color: '#52D6DE' },
-      { id: 'wpm_60', title: { id: 'Ritme Stabil', en: 'Steady Tempo' }, desc: { id: 'Capai rekor 60 WPM', en: 'Hit 60 peak WPM' }, cur: bestWpm, target: 60, color: '#52D6DE' },
-      { id: 'wpm_90', title: { id: 'Switch Kilat', en: 'Lightning Switch' }, desc: { id: 'Capai rekor 90 WPM', en: 'Hit 90 peak WPM' }, cur: bestWpm, target: 90, color: '#F0B93C' },
-      { id: 'endless_3', title: { id: 'Tahan Banting', en: 'Stage Runner' }, desc: { id: 'Capai Tahap 3 Endless', en: 'Reach Endless Stage 3' }, cur: bestStage, target: 3, color: '#78C87A' },
-      { id: 'endless_6', title: { id: 'Bos Bengkel', en: 'Boss Breaker' }, desc: { id: 'Capai Tahap 6 Endless', en: 'Reach Endless Stage 6' }, cur: bestStage, target: 6, color: '#EB5358' },
-      { id: 'dmg_400', title: { id: 'Hentakan Keras', en: 'Heavy Bottom-Out' }, desc: { id: 'Cetak 400 DMG dalam 1 duel', en: 'Deal 400 DMG in 1 match' }, cur: bestDmg, target: 400, color: '#EB5358' },
-      { id: 'rp_600', title: { id: 'Cherry Perak', en: 'Cherry Silver' }, desc: { id: 'Capai 600 RP di Ranked', en: 'Reach 600 Ranked RP' }, cur: rankPoints, target: 600, color: '#9F7AEA' },
-      { id: 'parry_10', title: { id: 'Tangkis Refleks', en: 'Parry Tactician' }, desc: { id: 'Kumpulkan 10 tangkis balik', en: 'Land 10 counter-parries' }, cur: parries, target: 10, color: '#78C87A' },
-      { id: 'words_100', title: { id: 'Jari Rajin', en: 'Active Fingers' }, desc: { id: 'Selesaikan 100 kata tercatat', en: 'Clear 100 recorded words' }, cur: words, target: 100, color: '#52D6DE' },
-      { id: 'collector_mat', title: { id: 'Kolektor Deskmat', en: 'Deskmat Collector' }, desc: { id: 'Miliki 4 deskmat berbeda', en: 'Own 4 different deskmats' }, cur: bgCount, target: 4, color: '#F0B93C' },
-      { id: 'stylist', title: { id: 'Gaya Montir', en: 'Workshop Stylist' }, desc: { id: 'Buka 6 avatar atau bingkai', en: 'Unlock 6 avatars or frames' }, cur: avCount + frCount + (totalMatches > 0 ? 1 : 0), target: 6, color: '#9F7AEA' },
-    ];
-    return list;
-  }, [matchHistory, profile, rankPoints, unlockedAvatars.length, unlockedFrames.length]);
-
-  const unlockedAchCount = achievements.filter((a) => a.cur >= a.target).length;
+  const achievementsEval = useMemo(
+    () =>
+      evaluateAchievements(profile, {
+        unlockedAvatarsCount: unlockedAvatars.length,
+        unlockedFramesCount: unlockedFrames.length,
+      }),
+    [profile, unlockedAvatars.length, unlockedFrames.length]
+  );
+  const achievements = achievementsEval.items;
+  const unlockedAchCount = achievementsEval.unlockedCount;
   const inspectedAvatar = AVATAR_CATALOG.find((a) => a.id === inspectedAvatarId) || AVATAR_CATALOG[0];
   const inspectedAvatarUnlocked = unlockedAvatars.includes(inspectedAvatar.id);
   const inspectedAvatarActive = selectedAvatar === inspectedAvatar.id && !profile.customAvatarDataUrl;
@@ -1367,8 +1349,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             {Math.min(ach.cur, ach.target)}/{ach.target}
                           </span>
                         </div>
-                        <div className="font-mono-keeb text-[10px] text-[#9BA3C2] leading-tight">
-                          {ach.desc[lang]}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono-keeb text-[10px] text-[#9BA3C2] leading-tight">
+                            {ach.desc[lang]}
+                          </span>
+                          <span
+                            className={`font-mono-keeb text-[10px] font-extrabold shrink-0 tabular-nums ${
+                              done ? 'text-[#78C87A]' : 'text-[#F0B93C]'
+                            }`}
+                          >
+                            {done ? '✓ ' : '+'}🪙 {ach.rewardCoins}
+                          </span>
                         </div>
                         <div className="h-1.5 rounded-full bg-[#11121F] overflow-hidden border border-[#0D0E17]">
                           <div

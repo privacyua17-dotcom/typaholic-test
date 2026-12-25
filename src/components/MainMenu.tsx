@@ -39,18 +39,21 @@ import {
   popModal,
   pushModal,
 } from '../utils/inputGuard';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import {
   BookOpen,
   CalendarCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   HelpCircle,
   History,
   Keyboard,
   Play,
   RefreshCw,
   Settings,
+  Share,
   ShoppingBag,
   Smartphone,
   Swords,
@@ -108,6 +111,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set());
   const [missionsDrawerOpen, setMissionsDrawerOpen] = useState(false);
   const [serverStats, setServerStats] = useState<ServerStats>(() => lanClient.getServerStats());
+  const install = useInstallPrompt();
 
   useEffect(() => {
     lanClient.ensurePresenceConnected();
@@ -376,13 +380,29 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         <section className="flex lg:hidden flex-1 flex-col justify-start gap-2.5 py-2 min-h-0">
           {/* Compact Brand Header + Rank Ribbon */}
           <div className="flex flex-col items-center gap-2 shrink-0">
-            <div className="flex items-center justify-center gap-1.5">
-              <span className="font-pixel text-[13px] tracking-widest text-[#F0B93C] drop-shadow leading-none">
-                TYPAHOLIC
-              </span>
-              <span className="font-mono-keeb text-[10px] font-bold text-[#9BA3C2] leading-none">
-                · {getCharacterShortName(activeChar)}
-              </span>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <div className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#0D0E17] bg-[#1A1C2E]/88 px-2.5 py-1">
+                <span className="font-pixel text-[13px] tracking-widest text-[#F0B93C] drop-shadow leading-none">
+                  TYPAHOLIC
+                </span>
+                <span className="font-mono-keeb text-[10px] font-bold text-[#9BA3C2] leading-none">
+                  · {getCharacterShortName(activeChar)}
+                </span>
+              </div>
+              {install.canInstall && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playKeystroke(2);
+                    void install.promptInstall();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#0D0E17] bg-[#F0B93C] px-2 py-1 font-mono-keeb text-[10px] font-extrabold text-[#0D0E17] active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-3 h-3 shrink-0" />
+                  <span>{lang === 'id' ? 'Install' : 'Install'}</span>
+                </button>
+              )}
             </div>
 
             {/* Compact Rank Tier Ribbon + RP Bar */}
@@ -744,6 +764,20 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 ? `Best Endless: Tahap ${bestStage}`
                 : `Best Endless: Stage ${bestStage}`}
             </div>
+            {install.canInstall && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playKeystroke(2);
+                  void install.promptInstall();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0D0E17] bg-[#F0B93C] px-3 py-2 font-mono-keeb font-extrabold text-[#0D0E17] hover:brightness-105 keeb-shadow-sm cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{lang === 'id' ? 'Install App' : 'Install App'}</span>
+              </button>
+            )}
             {onOpenWelcome && (
               <button
                 type="button"
@@ -1558,6 +1592,56 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {install.showIosGuide && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={() => install.setShowIosGuide(false)}
+        >
+          <div
+            className="pixel-panel w-full max-w-sm rounded-2xl p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-pixel text-xs text-[#F0B93C]">
+                {lang === 'id' ? 'INSTALL DI SAFARI iOS' : 'INSTALL ON iOS SAFARI'}
+              </span>
+              <button
+                type="button"
+                onClick={() => install.setShowIosGuide(false)}
+                className="rounded-lg border-2 border-[#0D0E17] bg-[#242740] p-1 text-[#EFEAD8] cursor-pointer"
+                aria-label={lang === 'id' ? 'Tutup' : 'Close'}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-2 font-mono-keeb text-xs text-[#EFEAD8]">
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-2.5 flex items-center gap-2.5">
+                <Share className="w-4 h-4 text-[#52D6DE] shrink-0" />
+                <span>
+                  {lang === 'id'
+                    ? '1. Ketuk tombol Bagikan (Share) di bar bawah Safari.'
+                    : '1. Tap the Share button in Safari bottom bar.'}
+                </span>
+              </div>
+              <div className="rounded-xl border-2 border-[#0D0E17] bg-[#242740] p-2.5 flex items-center gap-2.5">
+                <Download className="w-4 h-4 text-[#78C87A] shrink-0" />
+                <span>
+                  {lang === 'id'
+                    ? '2. Pilih "Tambah ke Layar Utama" (Add to Home Screen).'
+                    : '2. Select "Add to Home Screen".'}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => install.setShowIosGuide(false)}
+              className="pixel-btn w-full rounded-xl bg-[#52D6DE] py-2 font-pixel text-xs text-[#0D0E17] cursor-pointer"
+            >
+              {lang === 'id' ? 'MENGERTI' : 'GOT IT'}
+            </button>
           </div>
         </div>
       )}
